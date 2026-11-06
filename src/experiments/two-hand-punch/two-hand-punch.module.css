@@ -1,0 +1,517 @@
+.root {
+  position: fixed;
+  inset: 0;
+  /* 카메라 영상 위에서도 좌우 숫자가 읽히도록 양쪽 가장자리를 어둡게 */
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.78),
+    rgba(0, 0, 0, 0) 32%,
+    rgba(0, 0, 0, 0) 68%,
+    rgba(0, 0, 0, 0.78)
+  );
+  pointer-events: none;
+}
+
+/* ---------- 좌우 측정기 ---------- */
+
+.side {
+  position: absolute;
+  top: 88px;
+  bottom: 150px;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 40px);
+  max-width: calc(50% - var(--gutter));
+}
+
+.side[data-hand="Left"] {
+  left: var(--gutter);
+}
+
+/* 오른손은 좌우를 뒤집어 화면 바깥쪽에 게이지가 오도록 */
+.side[data-hand="Right"] {
+  right: var(--gutter);
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  height: min(44vh, 360px);
+}
+
+.side[data-hand="Right"] .gauge {
+  align-items: flex-end;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  width: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* 단계 막대는 그대로 두고 위쪽을 잘라 낸다: 속도가 오를수록 더 밝은 단계까지 드러난다 */
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--level-ramp);
+  clip-path: inset(100% 0 0 0);
+  opacity: 0.55;
+}
+
+.fill[data-swing] {
+  opacity: 1;
+}
+
+.tick {
+  position: absolute;
+  left: 100%;
+  width: 8px;
+  border-top: 1px solid var(--muted);
+}
+
+.tick span {
+  position: absolute;
+  top: -0.8em;
+  left: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.side[data-hand="Right"] .tick {
+  right: 100%;
+  left: auto;
+}
+
+.side[data-hand="Right"] .tick span {
+  right: 14px;
+  left: auto;
+}
+
+.gaugeSpeed {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.gaugeSpeed small {
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 눈금 글자가 게이지 안쪽으로 뻗어 나오므로 그만큼 띄운다 */
+.readout {
+  min-width: 0;
+  padding-left: 52px;
+}
+
+.side[data-hand="Right"] .readout {
+  padding-right: 52px;
+  padding-left: 0;
+}
+
+.sideHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.side[data-hand="Right"] .sideHead {
+  justify-content: flex-end;
+}
+
+.sideName {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.result {
+  margin-top: 6px;
+  animation: land 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes land {
+  from {
+    opacity: 0.4;
+    transform: scale(1.06);
+  }
+}
+
+.side[data-hand="Left"] .result {
+  transform-origin: left center;
+}
+
+.side[data-hand="Right"] .result {
+  transform-origin: right center;
+}
+
+.power {
+  font-family: var(--display);
+  font-size: clamp(48px, 7.5vw, 120px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  margin-left: 0.12em;
+  color: var(--muted);
+  font-size: 0.32em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.side[data-hand="Right"] .detail {
+  justify-content: flex-end;
+}
+
+.rank {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--line);
+}
+
+.result[data-rank="GOOD"] .rank {
+  color: var(--level-1);
+}
+
+.result[data-rank="GREAT"] .power,
+.result[data-rank="GREAT"] .rank {
+  color: var(--level-2);
+}
+
+.result[data-rank="CRITICAL"] .power,
+.result[data-rank="CRITICAL"] .rank {
+  color: var(--level-3);
+}
+
+.empty {
+  margin-top: 10px;
+  font-family: var(--display);
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 300;
+  color: var(--muted);
+}
+
+/* ---------- 손을 따라다니는 이름표 ---------- */
+
+/* 위치(transform)는 매 프레임 스크립트가 손바닥 중심으로 옮긴다 */
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+  will-change: transform;
+}
+
+.anchor[data-visible] {
+  opacity: 1;
+}
+
+/* 손바닥 위쪽에 띄워서 주먹을 가리지 않는다 */
+.chip {
+  position: absolute;
+  bottom: 64px;
+  left: 0;
+  width: 168px;
+  padding: 10px 12px 11px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.72);
+  transform: translateX(-50%);
+}
+
+.anchor[data-swing] .chip {
+  border-color: var(--line);
+}
+
+.chipHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chipName {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.fistState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fistState::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.fistState[data-fist] {
+  color: var(--line);
+}
+
+.fistState[data-fist]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.chipSpeed {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.chipSpeed small {
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 12px;
+}
+
+.meter {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--level-ramp);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.chipPunch {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.chipPunch b {
+  color: var(--line);
+  font-weight: 600;
+}
+
+.chip[data-rank="GREAT"] .chipPunch b {
+  color: var(--level-2);
+}
+
+.chip[data-rank="CRITICAL"] .chipPunch b {
+  color: var(--level-3);
+}
+
+/* 펀치가 확정되면 이름표가 잠깐 번쩍인다 */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: var(--line);
+  opacity: 0;
+  animation: flash 0.6s ease-out;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- 아래쪽 안내 · 손별 기록 ---------- */
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 16px var(--gutter) 24px;
+  border-top: 1px solid var(--rule);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.55));
+  pointer-events: auto;
+}
+
+.seen {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.seen::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.seen[data-seen="both"] {
+  color: var(--line);
+}
+
+.seen[data-seen="both"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.seen[data-seen="duplicate"] {
+  color: var(--line);
+}
+
+.seen[data-seen="duplicate"]::before {
+  border-style: dashed;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 48px;
+  margin-top: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+.stat dt {
+  min-width: 3.5em;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.stat dd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.statValue {
+  font-family: var(--display);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reset:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.reset kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .side {
+    gap: 12px;
+  }
+
+  .gauge {
+    height: 28vh;
+  }
+
+  .readout {
+    padding-left: 40px;
+  }
+
+  .side[data-hand="Right"] .readout {
+    padding-right: 40px;
+  }
+
+  .detail span:not(.rank) {
+    display: none;
+  }
+
+  .chip {
+    width: 140px;
+  }
+
+  .stats {
+    gap: 12px;
+  }
+
+  .reset {
+    margin-left: 0;
+  }
+}

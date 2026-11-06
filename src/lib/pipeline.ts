@@ -4,9 +4,10 @@ import { cursorAnchor, pinchRatio } from "./gesture/features";
 import { videoToScreen, zoneToViewport } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
 import { PunchTracker } from "./gesture/punch";
+import { TwoHandPunchTracker } from "./gesture/two-hand";
 import type { Size } from "./gesture/types";
 import { frame, type HandSample } from "./frame";
-import { emitPunch } from "./punch-events";
+import { emitHandPunch, emitPunch } from "./punch-events";
 import type { DetectionInfo } from "./vision/hand-tracker";
 
 /**
@@ -16,6 +17,7 @@ import type { DetectionInfo } from "./vision/hand-tracker";
 export class HandPipeline {
   private cursorFilter = new OneEuroFilter2D(config.cursorFilter);
   private punch = new PunchTracker();
+  private twoHand = new TwoHandPunchTracker();
 
   update(result: HandLandmarkerResult, info: DetectionInfo, video: Size, viewport: Size): void {
     const hands: HandSample[] = result.landmarks.map((landmarks, i) => {
@@ -74,5 +76,22 @@ export class HandPipeline {
       frame.lastPunch = p.punch;
       emitPunch(p.punch);
     }
+
+    // 양손 측정: 주 사용 손과 별개로 왼손·오른손을 각각 잰다. 위치는 화면에 보이는 손바닥 중심.
+    const both = this.twoHand.update(
+      hands
+        .filter((h) => h.world)
+        .map((h) => ({
+          landmarks: h.landmarks,
+          world: h.world,
+          handedness: h.handedness,
+          score: h.score,
+          screen: videoToScreen(cursorAnchor(h.landmarks, "palmCenter"), video, viewport),
+        })),
+      video,
+      info.frameTimeS,
+    );
+    frame.byHand = { Left: both.Left, Right: both.Right, duplicate: both.duplicate };
+    for (const { hand: side, punch } of both.punches) emitHandPunch(side, punch);
   }
 }

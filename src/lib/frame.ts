@@ -1,6 +1,7 @@
 import type { Landmark, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import type { FistAnalysis, PunchEvent, PunchRejection } from "./gesture/punch";
 import type { Size, Vec2 } from "./gesture/types";
+import { emptyHandMeasure, type HandMeasure } from "./gesture/two-hand";
 
 /**
  * 매 프레임 바뀌는 손 추적 데이터 (transient state).
@@ -42,6 +43,8 @@ export interface FrameState {
   lastRejection: PunchRejection | null;
   /** 마지막으로 확정된 펀치 */
   lastPunch: PunchEvent | null;
+  /** 왼손·오른손을 따로 잰 주먹·속도·화면 위치 (양손 측정기) */
+  byHand: { Left: HandMeasure; Right: HandMeasure; duplicate: boolean };
   videoSize: Size;
   timestampMs: number;
   /** 최근 인식 1회에 걸린 시간 */
@@ -71,6 +74,7 @@ function createInitialFrame(): FrameState {
     lastRejection: null,
     swinging: false,
     lastPunch: null,
+    byHand: { Left: emptyHandMeasure(), Right: emptyHandMeasure(), duplicate: false },
     videoSize: { width: 0, height: 0 },
     timestampMs: 0,
     detectMs: 0,

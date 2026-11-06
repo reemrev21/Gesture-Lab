@@ -33,7 +33,7 @@ const HAND_MESSAGE: Record<HandState, string> = {
   fist: "주먹을 쥐었어요. 휘둘러 보세요",
 };
 
-/** 002 펀치 측정기: 실시간 손 속도와 마지막 펀치의 타격력·등급, 최근 기록 */
+/** 003 펀치 측정기: 실시간 손 속도와 마지막 펀치의 타격력·등급, 최근 기록 */
 export default function PunchMeter() {
   const [history, setHistory] = useState<PunchEvent[]>([]);
   const [best, setBest] = useState<PunchEvent | null>(null);

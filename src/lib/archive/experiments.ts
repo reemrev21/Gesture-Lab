@@ -54,8 +54,26 @@ export const experiments: Experiment[] = [
     defaults: { debug: true },
   },
   {
-    slug: "punch-meter",
+    slug: "two-hand-punch",
     no: "002",
+    title: "양손 측정기",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "왼손과 오른손에 측정기를 하나씩 붙여 펀치를 따로 잽니다. 두 손이 모두 잡히는지, 왼손·오른손이 뒤바뀌지 않는지 확인합니다.",
+    glyph: { pose: "fist", pair: true },
+    howTo: [
+      "두 손을 모두 화면에 보여 주세요.",
+      "주먹 옆 이름표가 실제 손과 맞는지 확인하세요.",
+      "양손으로 번갈아 휘두르면 손마다 따로 측정됩니다.",
+      "R 키를 누르면 기록이 지워집니다.",
+    ],
+    defaults: { debug: false },
+  },
+  {
+    slug: "punch-meter",
+    no: "003",
     title: "펀치 측정기",
     kind: "research",
     status: "live",
@@ -72,7 +90,7 @@ export const experiments: Experiment[] = [
   },
   {
     slug: "monitor-smash",
-    no: "003",
+    no: "004",
     title: "모니터 부수기",
     kind: "game",
     status: "planned",
@@ -81,7 +99,7 @@ export const experiments: Experiment[] = [
   },
   {
     slug: "pinch-drag",
-    no: "004",
+    no: "005",
     title: "집어서 옮기기",
     kind: "research",
     status: "planned",
@@ -90,7 +108,7 @@ export const experiments: Experiment[] = [
   },
   {
     slug: "card-swipe",
-    no: "005",
+    no: "006",
     title: "카드 넘기기",
     kind: "research",
     status: "planned",
@@ -99,7 +117,7 @@ export const experiments: Experiment[] = [
   },
   {
     slug: "two-hand-zoom",
-    no: "006",
+    no: "007",
     title: "두 손 확대",
     kind: "research",
     status: "planned",

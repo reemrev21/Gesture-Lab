@@ -9,6 +9,7 @@ import type { ComponentType } from "react";
  */
 const VIEWS: Record<string, ComponentType> = {
   "hand-tracking": dynamic(() => import("@/experiments/hand-tracking/HandTracking"), { ssr: false }),
+  "two-hand-punch": dynamic(() => import("@/experiments/two-hand-punch/TwoHandPunch"), { ssr: false }),
   "punch-meter": dynamic(() => import("@/experiments/punch-meter/PunchMeter"), { ssr: false }),
 };
 
