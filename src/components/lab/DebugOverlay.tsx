@@ -36,19 +36,21 @@ export function DebugOverlay() {
       if (video.width === 0) return;
       const viewport = { width: vw, height: vh };
 
-      // 활성 영역: 이 사각형 안에서 손을 움직이면 커서가 화면 전체를 오간다
-      const t = coverTransform(video, viewport);
-      const z = config.activeZone;
-      ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(
-        t.offsetX + z.x0 * t.width,
-        t.offsetY + z.y0 * t.height,
-        (z.x1 - z.x0) * t.width,
-        (z.y1 - z.y0) * t.height,
-      );
-      ctx.setLineDash([]);
+      // 활성 영역: 이 사각형 안에서 손을 움직이면 커서가 화면 전체를 오간다 (zone 매핑일 때만 의미가 있다)
+      if (config.cursorMapping === "zone") {
+        const t = coverTransform(video, viewport);
+        const z = config.activeZone;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(
+          t.offsetX + z.x0 * t.width,
+          t.offsetY + z.y0 * t.height,
+          (z.x1 - z.x0) * t.width,
+          (z.y1 - z.y0) * t.height,
+        );
+        ctx.setLineDash([]);
+      }
 
       // 손 뼈대
       frame.hands.forEach((hand, i) => {

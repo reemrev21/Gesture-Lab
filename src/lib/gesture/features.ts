@@ -7,9 +7,10 @@ export const LM = {
   INDEX_MCP: 5,
   INDEX_TIP: 8,
   MIDDLE_MCP: 9,
+  PINKY_MCP: 17,
 } as const;
 
-export type CursorAnchor = "indexTip" | "indexMcp" | "pinchMid";
+export type CursorAnchor = "indexTip" | "indexMcp" | "pinchMid" | "palmCenter";
 
 function dist3(a: Vec3, b: Vec3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -31,6 +32,8 @@ export function pinchRatio(world: Vec3[]): number {
  * - indexTip: 직관적이지만 pinch 순간 검지가 움직여서 커서가 튄다
  * - indexMcp: 가장 안정적이지만 "가리키는" 느낌이 약하다
  * - pinchMid: 엄지와 검지 끝의 중점. pinch 할 때 양쪽이 서로 다가오므로 위치가 거의 유지된다
+ * - palmCenter: 손목·검지 MCP·새끼 MCP 의 평균. 손가락을 접거나 펴도(주먹, pinch) 거의 움직이지 않는다.
+ *   펀치 판정의 palmCenterPx 와 같은 점이다.
  */
 export function cursorAnchor(lms: Vec2[], anchor: CursorAnchor): Vec2 {
   switch (anchor) {
@@ -42,6 +45,11 @@ export function cursorAnchor(lms: Vec2[], anchor: CursorAnchor): Vec2 {
       return {
         x: (lms[LM.THUMB_TIP].x + lms[LM.INDEX_TIP].x) / 2,
         y: (lms[LM.THUMB_TIP].y + lms[LM.INDEX_TIP].y) / 2,
+      };
+    case "palmCenter":
+      return {
+        x: (lms[LM.WRIST].x + lms[LM.INDEX_MCP].x + lms[LM.PINKY_MCP].x) / 3,
+        y: (lms[LM.WRIST].y + lms[LM.INDEX_MCP].y + lms[LM.PINKY_MCP].y) / 3,
       };
   }
 }

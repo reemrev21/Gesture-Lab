@@ -247,9 +247,10 @@
 
 /* ---------- 디버그 수치판 ---------- */
 
+/* 상단 막대 바로 아래 왼쪽: 시선이 먼저 가는 자리라 수치를 읽기 쉽다 */
 .hud {
   position: fixed;
-  bottom: 16px;
+  top: 72px;
   left: var(--gutter);
   min-width: 210px;
   padding: 12px 14px;
@@ -286,5 +287,12 @@
     grid-row: 1;
     justify-self: start;
     width: 140px;
+  }
+}
+
+/* 좁은 화면에서는 상단 막대가 두 줄로 접히므로 그만큼 내린다 */
+@media (max-width: 480px) {
+  .hud {
+    top: 112px;
   }
 }

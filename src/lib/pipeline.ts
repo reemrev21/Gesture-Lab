@@ -1,7 +1,7 @@
 import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
 import { config } from "./config";
 import { cursorAnchor, pinchRatio } from "./gesture/features";
-import { zoneToViewport } from "./gesture/mapping";
+import { videoToScreen, zoneToViewport } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
 import { PunchTracker } from "./gesture/punch";
 import type { Size } from "./gesture/types";
@@ -41,7 +41,11 @@ export class HandPipeline {
     const hand = primaryIndex === -1 ? null : hands[primaryIndex];
 
     if (hand) {
-      const raw = zoneToViewport(cursorAnchor(hand.landmarks, config.cursorAnchor), config.activeZone, viewport);
+      const anchor = cursorAnchor(hand.landmarks, config.cursorAnchor);
+      const raw =
+        config.cursorMapping === "video"
+          ? videoToScreen(anchor, video, viewport)
+          : zoneToViewport(anchor, config.activeZone, viewport);
       frame.cursor.visible = true;
       frame.cursor.raw = raw;
       frame.cursor.filtered = this.cursorFilter.filter(raw, info.timestampMs);

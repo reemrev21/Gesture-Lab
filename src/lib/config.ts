@@ -15,9 +15,17 @@ export const config = {
   /** 커서를 움직이는 손. 이 손이 없으면 처음 감지된 손을 쓴다. */
   primaryHand: "Right" as "Left" | "Right",
 
-  cursorAnchor: "pinchMid" as CursorAnchor,
+  /** 손바닥 중심: 주먹·pinch 로 손가락을 움직여도 커서가 튀지 않는다 */
+  cursorAnchor: "palmCenter" as CursorAnchor,
 
-  /** 거울 화면 기준 활성 영역. 손이 편하게 닿는 범위를 화면 전체로 늘린다. */
+  /**
+   * 커서 좌표 계산 방식
+   * - video: 화면에 보이는 손 위치에 그대로 겹친다. 손과 커서가 같이 움직인다.
+   * - zone: activeZone 을 화면 전체로 늘린다. 손을 조금만 움직여도 끝까지 닿지만 가장자리로 갈수록 손과 벌어진다.
+   */
+  cursorMapping: "video" as "video" | "zone",
+
+  /** 거울 화면 기준 활성 영역 (cursorMapping 이 zone 일 때만). 손이 편하게 닿는 범위를 화면 전체로 늘린다. */
   activeZone: { x0: 0.2, y0: 0.15, x1: 0.8, y1: 0.8 } satisfies NormRect,
 
   /** 커서 필터 (픽셀 단위) */

@@ -35,4 +35,16 @@ describe("cursorAnchor", () => {
     expect(p.x).toBeCloseTo(0.3);
     expect(p.y).toBeCloseTo(0.3);
   });
+
+  it("palmCenter 는 손목·검지 MCP·새끼 MCP 의 평균이고 손가락 끝에 영향받지 않는다", () => {
+    const lms = hand({
+      [LM.WRIST]: { x: 0.5, y: 0.8, z: 0 },
+      [LM.INDEX_MCP]: { x: 0.4, y: 0.5, z: 0 },
+      [LM.PINKY_MCP]: { x: 0.6, y: 0.5, z: 0 },
+      [LM.INDEX_TIP]: { x: 0.1, y: 0.1, z: 0 },
+    });
+    const p = cursorAnchor(lms, "palmCenter");
+    expect(p.x).toBeCloseTo(0.5);
+    expect(p.y).toBeCloseTo(0.6);
+  });
 });
