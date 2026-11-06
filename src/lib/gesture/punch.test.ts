@@ -1,41 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
-  FistDetector,
   HandVelocityEstimator,
   PunchDetector,
   PunchTracker,
-  curledFingerCount,
   powerFromSpeed,
   rankFor,
   type PunchSample,
 } from "./punch";
+import { fistHand } from "./test-hands";
 import type { Vec2, Vec3 } from "./types";
 
 const DT = 1 / 30;
 
 /* ---------- 합성 손 ---------- */
 
-/** worldLandmarks: 손목 원점, 손가락은 +y 방향. curled 개수만큼 검지부터 접는다. */
-function worldHand(curled: number): Vec3[] {
-  const pts: Vec3[] = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
-  const fingers = [
-    [5, 6, 8],
-    [9, 10, 12],
-    [13, 14, 16],
-    [17, 18, 20],
-  ];
-  fingers.forEach(([mcp, pip, tip], i) => {
-    const x = (i - 1.5) * 0.02;
-    pts[mcp] = { x, y: 0.09, z: 0 };
-    pts[pip] = { x, y: 0.13, z: 0 };
-    pts[tip] = i < curled ? { x, y: 0.07, z: 0.03 } : { x, y: 0.18, z: 0 };
-  });
-  return pts;
-}
-
 /** 정규화 랜드마크: 1000×1000 비디오에서 손바닥 폭 widthPx, 중심 (cx, cy) px */
 function screenHand(cxPx: number, cyPx: number, widthPx = 80): Vec2[] {
-  const pts: Vec2[] = Array.from({ length: 21 }, () => ({ x: 0, y: 0 }));
+  // 나머지 랜드마크는 중심에 모아 둔다 (가장자리 판정이 (0,0)에 속지 않도록)
+  const pts: Vec2[] = Array.from({ length: 21 }, () => ({ x: cxPx / 1000, y: cyPx / 1000 }));
   const half = widthPx / 2;
   // 중심 = (wrist + mcp5 + mcp17) / 3 이 (cx, cy) 가 되도록 배치
   pts[5] = { x: (cxPx - half) / 1000, y: (cyPx - 20) / 1000 };
@@ -46,20 +28,53 @@ function screenHand(cxPx: number, cyPx: number, widthPx = 80): Vec2[] {
 
 const VIDEO = { width: 1000, height: 1000 };
 
-/** 속도 프로파일(m/s, x 방향)을 샘플로 변환 */
-function samples(speeds: number[], opts: { fist?: boolean; t0?: number } = {}): PunchSample[] {
+/** 손이 처음 잡힌 뒤 스윙을 시작할 수 있을 때까지의 프레임 수 (warmupS 0.2초 + 여유) */
+const WARMUP = 8;
+
+/**
+ * 속도 벡터(m/s) 시퀀스를 샘플로 변환.
+ * 기본으로 앞에 정지 프레임을 붙여 진입 직후 구간을 넘긴다. lead: 0 이면 손이 잡히자마자 움직임.
+ */
+function samplesV(vs: Vec3[], opts: { fist?: boolean; t0?: number; lead?: number } = {}): PunchSample[] {
   const t0 = opts.t0 ?? 0;
-  return speeds.map((v, i) => ({
+  const zero = { x: 0, y: 0, z: 0 };
+  const all = [...Array<Vec3>(opts.lead ?? WARMUP).fill(zero), ...vs];
+  return all.map((velocity, i) => ({
     t: t0 + i * DT,
-    velocity: { x: v, y: 0, z: 0 },
+    velocity,
     screen: { x: 100 + i * 50, y: 300 },
     fist: opts.fist ?? true,
   }));
 }
 
+/** x 방향 속도 프로파일 */
+function samples(speeds: number[], opts: { fist?: boolean; t0?: number; lead?: number } = {}): PunchSample[] {
+  return samplesV(
+    speeds.map((x) => ({ x, y: 0, z: 0 })),
+    opts,
+  );
+}
+
+const along = (axis: "x" | "y" | "z", speeds: number[]): Vec3[] =>
+  speeds.map((v) => ({ x: 0, y: 0, z: 0, [axis]: v }));
+
+/** 이어 붙이기: 각 구간의 t0 를 앞 구간 끝으로 맞춘다 (첫 구간만 lead 적용) */
+function chain(...parts: Vec3[][]): PunchSample[] {
+  const out: PunchSample[] = [];
+  parts.forEach((vs, i) => {
+    out.push(...samplesV(vs, { lead: i === 0 ? WARMUP : 0, t0: out.length * DT }));
+  });
+  return out;
+}
+
 function run(detector: PunchDetector, ss: PunchSample[]) {
   return ss.map((s) => detector.push(s)).filter((e) => e !== null);
 }
+
+/** 정권: 카메라 쪽(z 음수)으로 급가속 */
+const JAB = along("z", [-3, -6, -2, -0.3]);
+/** 거두기: 정권 반대 방향 */
+const RETRACT = along("z", [2, 4, 1.5, 0.3]);
 
 /* ---------- 파워 ---------- */
 
@@ -73,23 +88,6 @@ describe("powerFromSpeed / rankFor", () => {
     expect(rankFor(powerFromSpeed(3))).toBe("GOOD");
     expect(rankFor(powerFromSpeed(5))).toBe("GREAT");
     expect(rankFor(powerFromSpeed(7))).toBe("CRITICAL");
-  });
-});
-
-/* ---------- 주먹 ---------- */
-
-describe("주먹 판정", () => {
-  it("접힌 손가락 수를 센다", () => {
-    expect(curledFingerCount(worldHand(0))).toBe(0);
-    expect(curledFingerCount(worldHand(4))).toBe(4);
-  });
-
-  it("히스테리시스: 3개부터 켜지고 1개 이하에서 꺼진다", () => {
-    const f = new FistDetector();
-    expect(f.update(worldHand(2))).toBe(false);
-    expect(f.update(worldHand(3))).toBe(true);
-    expect(f.update(worldHand(2))).toBe(true); // 블러로 하나 풀려도 유지
-    expect(f.update(worldHand(1))).toBe(false);
   });
 });
 
@@ -144,14 +142,62 @@ describe("PunchDetector", () => {
 
   it("너무 느린 스윙은 펀치가 아니다", () => {
     const d = new PunchDetector();
-    expect(run(d, samples([0, 1.1, 1.3, 1.2, 0.3, 0]))).toHaveLength(0);
+    expect(run(d, samples([0, 1.1, 1.3, 1.6, 1.2, 0.3, 0]))).toHaveLength(0);
+    expect(d.lastRejection?.reason).toBe("slow");
   });
 
-  it("쿨다운 동안의 두 번째 스윙은 무시한다", () => {
-    const d = new PunchDetector({ cooldownS: 1 });
-    const first = samples([0, 3, 6, 2, 0]);
-    const second = samples([3, 6, 2, 0], { t0: first.at(-1)!.t + DT });
-    expect(run(d, [...first, ...second])).toHaveLength(1);
+  it("완만하게 빨라지는 동작(손을 들어 올리기)은 빨라도 펀치가 아니다", () => {
+    const d = new PunchDetector();
+    const lift = along("y", [-0.4, -0.8, -1.2, -1.6, -2, -2.4, -2.8, -2.6, -2, -1, -0.3, 0]);
+    expect(run(d, samplesV(lift))).toHaveLength(0);
+    expect(d.lastRejection?.reason).toBe("gradual");
+    expect(d.lastRejection!.peakSpeed).toBeGreaterThan(2);
+  });
+
+  it("같은 방향이라도 급가속하면(어퍼컷) 펀치다", () => {
+    const d = new PunchDetector();
+    const uppercut = along("y", [-0.5, -3, -6, -5, -1.5, -0.3, 0]);
+    expect(run(d, samplesV(uppercut))).toHaveLength(1);
+  });
+
+  it("멈추지 않고 뻗기→거두기→뻗기를 이어 가면 거두기만 빼고 모두 잰다", () => {
+    const d = new PunchDetector();
+    const events = run(d, chain(JAB, RETRACT, JAB, RETRACT, JAB));
+    expect(events).toHaveLength(3);
+  });
+
+  it("쿨다운이 없어도 거두기는 방향으로 걸러낸다", () => {
+    const d = new PunchDetector({ cooldownS: 0 });
+    const events = run(d, chain(JAB, RETRACT, JAB));
+    expect(events).toHaveLength(2);
+    expect(d.lastRejection?.reason).toBe("retract");
+  });
+
+  it("같은 방향으로 바로 이어지는 연타도 잰다", () => {
+    const d = new PunchDetector();
+    expect(run(d, chain(JAB, along("z", [0, 0, 0, 0, 0, 0]), JAB))).toHaveLength(2);
+  });
+
+  it("직전 펀치와 반대 방향이라도 시간이 지나서 시작하면 펀치다", () => {
+    const d = new PunchDetector();
+    const pause = along("z", Array<number>(25).fill(0));
+    const reverseHit = along("z", [3, 6, 2, 0.3]);
+    expect(run(d, chain(JAB, pause, reverseHit))).toHaveLength(2);
+  });
+
+  it("손이 잡히자마자 움직이는 건(화면에 들어오는 중) 펀치가 아니다", () => {
+    const d = new PunchDetector();
+    expect(run(d, samples([3, 6, 4, 2, 0.5, 0], { lead: 0 }))).toHaveLength(0);
+  });
+
+  it("손을 놓쳤다가 다시 잡으면 진입 직후 구간을 다시 기다린다", () => {
+    const d = new PunchDetector();
+    const first = samples([0, 0]);
+    run(d, first);
+    d.lost(first.at(-1)!.t + DT);
+    const t0 = first.at(-1)!.t + 2 * DT;
+    expect(run(d, samples([3, 6, 4, 2, 0.5, 0], { lead: 0, t0 }))).toHaveLength(0);
+    expect(run(d, samples([0, 3, 6, 2, 0.3, 0], { t0: t0 + 6 * DT }))).toHaveLength(1);
   });
 
   it("스윙 도중 손을 놓치면 보정 계수를 곱해 확정한다", () => {
@@ -165,6 +211,16 @@ describe("PunchDetector", () => {
     expect(e.peakSpeed).toBeCloseTo(peakBeforeLost * 1.2);
     expect(d.speed).toBe(0);
     expect(d.state).toBe("idle");
+  });
+
+  it("스윙 도중 화면 밖으로 나가 사라지면 취소한다", () => {
+    const d = new PunchDetector();
+    const ss = samples([0, 3, 5]);
+    run(d, ss);
+    expect(d.state).toBe("swing");
+    expect(d.lost(ss.at(-1)!.t + DT, true)).toBeNull();
+    expect(d.state).toBe("idle");
+    expect(d.lastRejection?.reason).toBe("exited");
   });
 
   it("샘플 간격이 끊기면 스윙을 확정한다", () => {
@@ -184,12 +240,13 @@ describe("PunchDetector", () => {
 /* ---------- 조합 ---------- */
 
 describe("PunchTracker", () => {
-  const fistWorld = worldHand(4);
+  const fistWorld = fistHand();
 
   it("주먹을 쥐고 빠르게 옮기면 펀치가 나온다", () => {
     const tracker = new PunchTracker();
     // 프레임당 이동량(px): 1px = 1mm 이므로 30fps 에서 100px = 3 m/s
-    const steps = [0, 20, 80, 150, 200, 150, 40, 5, 0, 0];
+    // 앞의 0 들: 주먹 인식 + 진입 직후 구간
+    const steps = [...Array<number>(10).fill(0), 20, 80, 150, 200, 150, 40, 5, 0, 0];
     let x = 100;
     const punches = steps.flatMap((dx, i) => {
       x += dx;
@@ -213,5 +270,63 @@ describe("PunchTracker", () => {
     const f = tracker.update(hand(800, "Left"), VIDEO, { x: 0, y: 0 }, 2 * DT);
     expect(f.swinging).toBe(false);
     expect(f.speed).toBe(0);
+  });
+
+  /** 손 위치 시퀀스(px)를 넣고 확정된 펀치들. null = 손 안 보임 */
+  function play(tracker: PunchTracker, positions: Array<[number, number] | null>) {
+    return positions.flatMap((pos, i) => {
+      const f = tracker.update(
+        pos ? { landmarks: screenHand(pos[0], pos[1]), world: fistWorld, handedness: "Right" } : null,
+        VIDEO,
+        { x: 0, y: 0 },
+        i * DT,
+      );
+      return f.punch ? [f.punch] : [];
+    });
+  }
+
+  it("주먹을 쥔 채 손을 들어 올리며 화면에 들어오면 측정하지 않는다", () => {
+    const tracker = new PunchTracker();
+    const lift: Array<[number, number]> = [950, 850, 740, 640, 560, 520, 505, 500].map((y) => [500, y]);
+    const hold: Array<[number, number]> = Array(15).fill([500, 500]);
+    expect(play(tracker, [...lift, ...hold])).toHaveLength(0);
+  });
+
+  it("주먹 쥔 채 화면 안에서 손을 천천히 들어 올리면 측정하지 않는다", () => {
+    const tracker = new PunchTracker();
+    const hold: Array<[number, number]> = Array(10).fill([500, 800]);
+    let y = 800;
+    const lift: Array<[number, number]> = [12, 24, 36, 48, 60, 72, 84, 90, 80, 60, 30, 10, 0, 0].map((dy) => {
+      y -= dy;
+      return [500, y];
+    });
+    expect(play(tracker, [...hold, ...lift])).toHaveLength(0);
+  });
+
+  it("가드에서 바로 올려 치면(어퍼컷) 측정한다", () => {
+    const tracker = new PunchTracker();
+    const hold: Array<[number, number]> = Array(10).fill([500, 800]);
+    let y = 800;
+    const uppercut: Array<[number, number]> = [20, 80, 150, 200, 150, 40, 5, 0, 0].map((dy) => {
+      y -= dy;
+      return [500, y];
+    });
+    expect(play(tracker, [...hold, ...uppercut])).toHaveLength(1);
+  });
+
+  it("손을 내리며 화면 밖으로 빼면 측정하지 않는다", () => {
+    const tracker = new PunchTracker();
+    const hold: Array<[number, number]> = Array(12).fill([500, 600]);
+    const lower: Array<[number, number]> = [680, 790, 900, 960].map((y) => [500, y]);
+    expect(play(tracker, [...hold, ...lower, null])).toHaveLength(0);
+  });
+
+  it("화면 가운데서 휘두르다 블러로 놓치면 보정해서 측정한다", () => {
+    const tracker = new PunchTracker();
+    const hold: Array<[number, number]> = Array(12).fill([300, 500]);
+    const swing: Array<[number, number]> = [330, 420, 560].map((x) => [x, 500]);
+    const punches = play(tracker, [...hold, ...swing, null]);
+    expect(punches).toHaveLength(1);
+    expect(punches[0].lostTracking).toBe(true);
   });
 });

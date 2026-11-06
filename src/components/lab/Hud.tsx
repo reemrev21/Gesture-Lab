@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
+import { DEFAULT_FIST_OPTIONS, type FistAnalysis } from "@/lib/gesture/fist";
+import type { PunchRejection } from "@/lib/gesture/punch";
 import { useStatus } from "@/lib/status-store";
 import styles from "./lab.module.css";
 
@@ -12,7 +14,11 @@ interface Stats {
   hands: string;
   pinch: number | null;
   fist: boolean;
+  fistScore: number;
+  /** 손가락별 접힘 (검·중·약·새) + 엄지, 손이 없으면 null */
+  fingers: string | null;
   speed: number;
+  rejection: string | null;
 }
 
 const POLL_MS = 250;
@@ -26,7 +32,10 @@ export function Hud() {
     hands: "-",
     pinch: null,
     fist: false,
+    fistScore: 0,
+    fingers: null,
     speed: 0,
+    rejection: null,
   });
 
   useEffect(() => {
@@ -50,7 +59,10 @@ export function Hud() {
         hands: frame.hands.length ? frame.hands.map((h) => h.handedness[0]).join(" ") : "-",
         pinch: frame.pinchRatio,
         fist: frame.fist,
+        fistScore: frame.fistScore,
+        fingers: formatFingers(frame.fistAnalysis),
         speed: frame.speed,
+        rejection: formatRejection(frame.lastRejection),
       });
     }, POLL_MS);
     return () => clearInterval(id);
@@ -68,8 +80,10 @@ export function Hud() {
         label="집게 비율"
         value={stats.pinch === null ? "-" : `${stats.pinch.toFixed(2)}${pinching ? " ●" : ""}`}
       />
-      <Row label="주먹" value={stats.fist ? "쥠" : "-"} />
+      <Row label="주먹" value={`${stats.fistScore.toFixed(2)}${stats.fist ? " ●" : ""}`} />
+      <Row label="손가락" value={stats.fingers ?? "-"} />
       <Row label="손 속도" value={`${stats.speed.toFixed(1)} m/s`} />
+      <Row label="무시한 스윙" value={stats.rejection ?? "-"} />
     </div>
   );
 }
@@ -81,4 +95,25 @@ function Row({ label, value, warn }: { label: string; value: string; warn?: bool
       <span className={warn ? styles.warn : undefined}>{value}</span>
     </div>
   );
+}
+
+/** 접힘 점수를 0~9 한 자리로 줄여서 표시. 예: "9 9 8 3 · 엄지 ↑" */
+function formatFingers(a: FistAnalysis | null): string | null {
+  if (!a || a.palmSize === 0) return null;
+  const d = (v: number) => Math.min(9, Math.floor(v * 10)).toString();
+  const { index, middle, ring, pinky } = a.curls;
+  return `${d(index)} ${d(middle)} ${d(ring)} ${d(pinky)} · 엄지 ${a.thumbOut >= DEFAULT_FIST_OPTIONS.thumbOutLimit ? "↑" : "-"}`;
+}
+
+const REJECTION_LABEL: Record<PunchRejection["reason"], string> = {
+  slow: "느림",
+  gradual: "완만함",
+  retract: "거두기",
+  exited: "화면 밖",
+};
+
+/** 예: "완만함 2.4 m/s · 9 m/s²" */
+function formatRejection(r: PunchRejection | null): string | null {
+  if (!r) return null;
+  return `${REJECTION_LABEL[r.reason]} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`;
 }

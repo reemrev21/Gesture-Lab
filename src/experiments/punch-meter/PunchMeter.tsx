@@ -27,6 +27,12 @@ const fmt = new Intl.NumberFormat("ko-KR");
 
 type HandState = "none" | "open" | "fist";
 
+const HAND_MESSAGE: Record<HandState, string> = {
+  none: "손이 보이지 않아요",
+  open: "주먹을 쥐면 측정을 시작해요",
+  fist: "주먹을 쥐었어요. 휘둘러 보세요",
+};
+
 /** 002 펀치 측정기: 실시간 손 속도와 마지막 펀치의 타격력·등급, 최근 기록 */
 export default function PunchMeter() {
   const [history, setHistory] = useState<PunchEvent[]>([]);
@@ -103,7 +109,7 @@ export default function PunchMeter() {
 
         <div className={styles.readout} aria-live="polite">
           <p className={styles.handState} data-hand={hand}>
-            {hand === "none" ? "손이 보이지 않아요" : hand === "fist" ? "주먹을 쥐었어요. 휘둘러 보세요" : "주먹을 쥐면 측정을 시작해요"}
+            {HAND_MESSAGE[hand]}
           </p>
 
           {last ? (

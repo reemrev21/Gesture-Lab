@@ -1,5 +1,5 @@
 import type { Landmark, NormalizedLandmark } from "@mediapipe/tasks-vision";
-import type { PunchEvent } from "./gesture/punch";
+import type { FistAnalysis, PunchEvent, PunchRejection } from "./gesture/punch";
 import type { Size, Vec2 } from "./gesture/types";
 
 /**
@@ -30,10 +30,16 @@ export interface FrameState {
   pinchRatio: number | null;
   /** 주 사용 손이 주먹인지 */
   fist: boolean;
+  /** 주 사용 손의 주먹 점수 0~1 (평활화) */
+  fistScore: number;
+  /** 주 사용 손의 손가락별 접힘·엄지 분석 (튜닝용) */
+  fistAnalysis: FistAnalysis | null;
   /** 주 사용 손의 현재 속도 (m/s, 평활화) */
   speed: number;
   /** 펀치 스윙 중인지 */
   swinging: boolean;
+  /** 가장 최근에 펀치로 치지 않은 스윙 (튜닝용) */
+  lastRejection: PunchRejection | null;
   /** 마지막으로 확정된 펀치 */
   lastPunch: PunchEvent | null;
   videoSize: Size;
@@ -59,7 +65,10 @@ function createInitialFrame(): FrameState {
     cursor: { visible: false, raw: { x: 0, y: 0 }, filtered: { x: 0, y: 0 } },
     pinchRatio: null,
     fist: false,
+    fistScore: 0,
+    fistAnalysis: null,
     speed: 0,
+    lastRejection: null,
     swinging: false,
     lastPunch: null,
     videoSize: { width: 0, height: 0 },

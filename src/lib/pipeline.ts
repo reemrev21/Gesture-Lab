@@ -65,7 +65,10 @@ export class HandPipeline {
       info.frameTimeS,
     );
     frame.fist = p.fist;
+    frame.fistScore = p.fistScore;
+    frame.fistAnalysis = p.fistAnalysis;
     frame.speed = p.speed;
+    frame.lastRejection = p.lastRejection;
     frame.swinging = p.swinging;
     if (p.punch) {
       frame.lastPunch = p.punch;
