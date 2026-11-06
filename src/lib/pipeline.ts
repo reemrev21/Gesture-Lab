@@ -1,0 +1,71 @@
+import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
+import { config } from "./config";
+import { cursorAnchor, pinchRatio } from "./gesture/features";
+import { zoneToViewport } from "./gesture/mapping";
+import { OneEuroFilter2D } from "./gesture/one-euro";
+import { PunchTracker } from "./gesture/punch";
+import type { Size } from "./gesture/types";
+import { frame, type HandSample } from "./frame";
+import { emitPunch } from "./punch-events";
+import type { DetectionInfo } from "./vision/hand-tracker";
+
+/**
+ * 인식 결과 → frame 갱신.
+ * 손 목록 정리 → 주 사용 손 선택 → 커서 매핑 + 필터 → pinch 비율 → 주먹·속도·펀치
+ */
+export class HandPipeline {
+  private cursorFilter = new OneEuroFilter2D(config.cursorFilter);
+  private punch = new PunchTracker();
+
+  update(result: HandLandmarkerResult, info: DetectionInfo, video: Size, viewport: Size): void {
+    const hands: HandSample[] = result.landmarks.map((landmarks, i) => {
+      const category = result.handedness[i]?.[0];
+      return {
+        landmarks,
+        world: result.worldLandmarks[i],
+        handedness: category?.categoryName === "Left" ? "Left" : "Right",
+        score: category?.score ?? 0,
+      };
+    });
+
+    frame.hands = hands;
+    frame.videoSize = video;
+    frame.timestampMs = info.timestampMs;
+    frame.detectMs = info.detectMs;
+    frame.detectCount += 1;
+    frame.detectMsTotal += info.detectMs;
+
+    const preferred = hands.findIndex((h) => h.handedness === config.primaryHand);
+    const primaryIndex = preferred !== -1 ? preferred : hands.length > 0 ? 0 : -1;
+    frame.primaryIndex = primaryIndex;
+    const hand = primaryIndex === -1 ? null : hands[primaryIndex];
+
+    if (hand) {
+      const raw = zoneToViewport(cursorAnchor(hand.landmarks, config.cursorAnchor), config.activeZone, viewport);
+      frame.cursor.visible = true;
+      frame.cursor.raw = raw;
+      frame.cursor.filtered = this.cursorFilter.filter(raw, info.timestampMs);
+      frame.pinchRatio = hand.world ? pinchRatio(hand.world) : null;
+    } else {
+      frame.cursor.visible = false;
+      frame.pinchRatio = null;
+      // 손이 다시 나타났을 때 이전 위치에서 미끄러져 오지 않도록 필터를 초기화
+      this.cursorFilter.reset();
+    }
+
+    // 펀치는 필터 전 좌표와 촬영 시각을 쓴다 (필터 지연이 속도를 깎아 먹지 않도록)
+    const p = this.punch.update(
+      hand && hand.world ? { landmarks: hand.landmarks, world: hand.world, handedness: hand.handedness } : null,
+      video,
+      frame.cursor.raw,
+      info.frameTimeS,
+    );
+    frame.fist = p.fist;
+    frame.speed = p.speed;
+    frame.swinging = p.swinging;
+    if (p.punch) {
+      frame.lastPunch = p.punch;
+      emitPunch(p.punch);
+    }
+  }
+}

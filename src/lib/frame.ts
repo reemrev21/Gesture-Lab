@@ -1,0 +1,71 @@
+import type { Landmark, NormalizedLandmark } from "@mediapipe/tasks-vision";
+import type { PunchEvent } from "./gesture/punch";
+import type { Size, Vec2 } from "./gesture/types";
+
+/**
+ * 매 프레임 바뀌는 손 추적 데이터 (transient state).
+ *
+ * React state 에 넣으면 30fps 로 리렌더가 일어나므로 일반 객체를 직접 변경한다.
+ * 읽는 쪽: R3F useFrame, 디버그 캔버스 rAF, HUD(주기적 폴링).
+ */
+export interface HandSample {
+  landmarks: NormalizedLandmark[];
+  world: Landmark[];
+  /** 피사체(사용자) 기준 손. 반전 안 된 영상을 넣으므로 실제 손과 일치한다. */
+  handedness: "Left" | "Right";
+  score: number;
+}
+
+export interface FrameState {
+  hands: HandSample[];
+  /** 커서를 움직이는 손의 hands 인덱스, 없으면 -1 */
+  primaryIndex: number;
+  cursor: {
+    visible: boolean;
+    /** 뷰포트 픽셀 좌표, 필터 전 */
+    raw: Vec2;
+    /** 뷰포트 픽셀 좌표, One Euro 필터 후 */
+    filtered: Vec2;
+  };
+  pinchRatio: number | null;
+  /** 주 사용 손이 주먹인지 */
+  fist: boolean;
+  /** 주 사용 손의 현재 속도 (m/s, 평활화) */
+  speed: number;
+  /** 펀치 스윙 중인지 */
+  swinging: boolean;
+  /** 마지막으로 확정된 펀치 */
+  lastPunch: PunchEvent | null;
+  videoSize: Size;
+  timestampMs: number;
+  /** 최근 인식 1회에 걸린 시간 */
+  detectMs: number;
+  /** 누적 인식 횟수 (HUD 에서 fps 계산용) */
+  detectCount: number;
+  /** 누적 인식 시간 (HUD 에서 구간 평균 계산용) */
+  detectMsTotal: number;
+}
+
+export const frame: FrameState = createInitialFrame();
+
+export function resetFrame(): void {
+  Object.assign(frame, createInitialFrame());
+}
+
+function createInitialFrame(): FrameState {
+  return {
+    hands: [],
+    primaryIndex: -1,
+    cursor: { visible: false, raw: { x: 0, y: 0 }, filtered: { x: 0, y: 0 } },
+    pinchRatio: null,
+    fist: false,
+    speed: 0,
+    swinging: false,
+    lastPunch: null,
+    videoSize: { width: 0, height: 0 },
+    timestampMs: 0,
+    detectMs: 0,
+    detectCount: 0,
+    detectMsTotal: 0,
+  };
+}

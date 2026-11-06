@@ -1,0 +1,344 @@
+.root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 88px var(--gutter) 24px;
+  /* 카메라 영상 위에서도 숫자가 읽히도록 왼쪽을 어둡게 */
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.25) 60%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- 속도 게이지 ---------- */
+
+.gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  height: min(52vh, 440px);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  width: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* 단계 막대는 그대로 두고 위쪽을 잘라 낸다: 속도가 오를수록 더 밝은 단계까지 드러난다 */
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--level-ramp);
+  clip-path: inset(100% 0 0 0);
+  opacity: 0.55;
+}
+
+.fill[data-swing] {
+  opacity: 1;
+}
+
+.tick {
+  position: absolute;
+  left: 100%;
+  width: 10px;
+  border-top: 1px solid var(--muted);
+}
+
+.tick span {
+  position: absolute;
+  top: -0.8em;
+  left: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.speed {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.speed small {
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ---------- 결과 ---------- */
+
+.readout {
+  min-width: 0;
+  padding-left: 72px;
+}
+
+.handState {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.handState::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.handState[data-hand="open"] {
+  color: var(--line);
+}
+
+.handState[data-hand="fist"] {
+  color: var(--line);
+}
+
+.handState[data-hand="fist"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.result {
+  margin-top: 8px;
+  animation: land 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes land {
+  from {
+    opacity: 0.4;
+    transform: translateX(-12px) scale(1.04);
+  }
+}
+
+.power {
+  font-family: var(--display);
+  font-size: clamp(72px, 13vw, 184px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.unit {
+  margin-left: 0.12em;
+  color: var(--muted);
+  font-size: 0.32em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.rank {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--line);
+}
+
+.result[data-rank="GOOD"] .rank {
+  color: var(--level-1);
+}
+
+.result[data-rank="GREAT"] .power,
+.result[data-rank="GREAT"] .rank {
+  color: var(--level-2);
+}
+
+.result[data-rank="CRITICAL"] .power,
+.result[data-rank="CRITICAL"] .rank {
+  color: var(--level-3);
+}
+
+.flag {
+  font-size: 14px;
+}
+
+.empty {
+  margin-top: 16px;
+  font-family: var(--display);
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 300;
+  color: var(--muted);
+}
+
+/* ---------- 궤적 ---------- */
+
+.trail {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: fade 1.4s ease-out forwards;
+}
+
+.trail[data-rank="WEAK"] {
+  stroke: var(--level-0);
+}
+
+.trail[data-rank="GOOD"] {
+  stroke: var(--level-1);
+}
+
+.trail[data-rank="GREAT"] {
+  stroke: var(--level-2);
+}
+
+.trail[data-rank="CRITICAL"] {
+  stroke: var(--level-3);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- 기록 ---------- */
+
+.log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  pointer-events: auto;
+}
+
+.logLabel {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 48px;
+  margin-top: 6px;
+  list-style: none;
+}
+
+.bar {
+  display: flex;
+  align-items: flex-end;
+  width: 14px;
+  height: 100%;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* 막대 밝기 = 등급. 가장 최근 것만 불투명하게 */
+.bar span {
+  width: 100%;
+  background: var(--level-0);
+  opacity: 0.7;
+  transition: height 0.3s;
+}
+
+.bar:last-child span {
+  opacity: 1;
+}
+
+.bar[data-rank="GOOD"] span {
+  background: var(--level-1);
+}
+
+.bar[data-rank="GREAT"] span {
+  background: var(--level-2);
+}
+
+.bar[data-rank="CRITICAL"] span {
+  background: var(--level-3);
+}
+
+.bestValue {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reset:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.reset kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .main {
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .gauge {
+    height: 36vh;
+  }
+
+  .readout {
+    padding-left: 48px;
+  }
+}

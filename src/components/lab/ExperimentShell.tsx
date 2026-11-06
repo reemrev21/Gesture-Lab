@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { KIND_LABEL, type Experiment } from "@/lib/archive/experiments";
+import { useStatus } from "@/lib/status-store";
+import { useHandTracking } from "@/lib/vision/use-hand-tracking";
+import { HandGlyph } from "../archive/HandGlyph";
+import { DebugOverlay } from "./DebugOverlay";
+import { ExperimentView } from "./ExperimentView";
+import styles from "./lab.module.css";
+
+const LOADING_LABEL = {
+  camera: "카메라에 연결하는 중",
+  model: "손 인식 모델을 불러오는 중",
+} as const;
+
+/** 모든 실험이 공유하는 틀: 시작 화면, 카메라·인식, 상단 막대, 디버그 오버레이 */
+export function ExperimentShell({ experiment }: { experiment: Experiment }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [session, setSession] = useState(0);
+  const status = useStatus((s) => s.status);
+  const error = useStatus((s) => s.error);
+  const showDebug = useStatus((s) => s.showDebug);
+  const showVideo = useStatus((s) => s.showVideo);
+  const running = status === "running";
+
+  useHandTracking(videoRef, session);
+
+  useEffect(() => {
+    useStatus.getState().setShowDebug(experiment.defaults?.debug ?? false);
+  }, [experiment]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "d" || e.key === "D") useStatus.getState().toggleDebug();
+      if (e.key === "v" || e.key === "V") useStatus.getState().toggleVideo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <main className={styles.root}>
+      <video
+        ref={videoRef}
+        className={styles.video}
+        style={{ opacity: running && showVideo ? 0.4 : 0 }}
+        playsInline
+        muted
+      />
+
+      {running && <ExperimentView slug={experiment.slug} />}
+      {running && showDebug && <DebugOverlay />}
+
+      {running ? (
+        <header className={styles.bar}>
+          <div className={styles.barTitle}>
+            <Link href="/" className={styles.back}>
+              Archive
+            </Link>
+            <span className={styles.barNo}>{experiment.no}</span>
+            <span>{experiment.title}</span>
+          </div>
+          <div className={styles.toggles}>
+            <button type="button" className={styles.toggle} aria-pressed={showDebug} onClick={() => useStatus.getState().toggleDebug()}>
+              <kbd>D</kbd> 뼈대
+            </button>
+            <button type="button" className={styles.toggle} aria-pressed={showVideo} onClick={() => useStatus.getState().toggleVideo()}>
+              <kbd>V</kbd> 영상
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className={styles.intro}>
+          <Link href="/" className={styles.back}>
+            Archive
+          </Link>
+
+          <div className={styles.introGrid}>
+            <div className={styles.introText}>
+              <p className={styles.introMeta}>
+                <span className={styles.barNo}>{experiment.no}</span>
+                <span>{KIND_LABEL[experiment.kind]}</span>
+              </p>
+              <h1 className={styles.introTitle}>{experiment.title}</h1>
+              <p className={styles.introSummary}>{experiment.summary}</p>
+
+              {experiment.howTo && (
+                <ol className={styles.steps}>
+                  {experiment.howTo.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              )}
+
+              <div className={styles.action} aria-live="polite">
+                {status === "error" ? (
+                  <>
+                    <p className={styles.error}>{error}</p>
+                    <button type="button" className={styles.button} onClick={() => setSession((n) => n + 1)}>
+                      다시 시도
+                    </button>
+                  </>
+                ) : status === "camera" || status === "model" ? (
+                  <p className={styles.loading}>{LOADING_LABEL[status]}</p>
+                ) : (
+                  <button type="button" className={styles.button} onClick={() => setSession((n) => n + 1)}>
+                    카메라 켜기
+                  </button>
+                )}
+                <p className={styles.privacy}>카메라 영상은 브라우저 안에서만 처리되고 어디로도 보내지 않습니다.</p>
+              </div>
+            </div>
+
+            <HandGlyph glyph={experiment.glyph} className={styles.introGlyph} />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,115 @@
+import type { PoseName } from "./poses";
+
+/**
+ * 연구소 아카이브 목록.
+ * 새 실험을 추가하려면 여기에 항목을 넣고, 공개(live)할 때
+ * src/components/lab/ExperimentView.tsx 에 화면 컴포넌트를 연결한다.
+ */
+export type ExperimentKind = "game" | "research";
+export type ExperimentStatus = "live" | "planned";
+
+export interface ExperimentGlyph {
+  pose: PoseName;
+  /** 썸네일 회전(도) */
+  rotate?: number;
+  /** 두 손 실험이면 좌우 대칭으로 한 쌍을 그린다 */
+  pair?: boolean;
+}
+
+export interface Experiment {
+  slug: string;
+  /** 보관 번호. 추가된 순서대로 매긴다 */
+  no: string;
+  title: string;
+  kind: ExperimentKind;
+  status: ExperimentStatus;
+  summary: string;
+  glyph: ExperimentGlyph;
+  /** 기록 시작 연월 (YYYY-MM) */
+  since?: string;
+  /** 실험 시작 화면에 보여 줄 순서 */
+  howTo?: string[];
+  /** 실험 화면 기본값 */
+  defaults?: { debug?: boolean };
+}
+
+export const KIND_LABEL: Record<ExperimentKind, string> = { game: "게임", research: "연구" };
+
+export const experiments: Experiment[] = [
+  {
+    slug: "hand-tracking",
+    no: "001",
+    title: "손 추적 기초",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "손가락 관절 21개를 실시간으로 따라가고, 집게손으로 3D 카드를 가리킵니다. 모든 실험의 바탕이 되는 좌표 변환과 떨림 보정을 확인합니다.",
+    glyph: { pose: "pinch" },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손바닥을 보여 주세요.",
+      "엄지와 검지를 모으면 커서가 작아집니다.",
+      "커서를 카드 위에 올리면 카드가 떠오릅니다.",
+    ],
+    defaults: { debug: true },
+  },
+  {
+    slug: "punch-meter",
+    no: "002",
+    title: "펀치 측정기",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "주먹을 쥐고 휘두르면 손이 움직인 속도를 재서 타격력(N)으로 바꿉니다. 모니터 부수기 게임에 쓸 수치를 여기서 맞춥니다.",
+    glyph: { pose: "fist" },
+    howTo: [
+      "주먹을 쥐면 측정 준비가 됩니다.",
+      "카메라 쪽이나 옆으로 빠르게 휘두르세요.",
+      "R 키를 누르면 기록이 지워집니다.",
+    ],
+    defaults: { debug: false },
+  },
+  {
+    slug: "monitor-smash",
+    no: "003",
+    title: "모니터 부수기",
+    kind: "game",
+    status: "planned",
+    summary: "화면 속 모니터를 주먹으로 쳐서 부숩니다. 펀치 측정기의 타격력이 그대로 파손 정도가 됩니다.",
+    glyph: { pose: "fist", rotate: -24 },
+  },
+  {
+    slug: "pinch-drag",
+    no: "004",
+    title: "집어서 옮기기",
+    kind: "research",
+    status: "planned",
+    summary: "집게손으로 물체를 잡았다 놓습니다. 잡기와 놓기를 가르는 손가락 간격을 찾습니다.",
+    glyph: { pose: "pinch", rotate: 18 },
+  },
+  {
+    slug: "card-swipe",
+    no: "005",
+    title: "카드 넘기기",
+    kind: "research",
+    status: "planned",
+    summary: "편 손을 옆으로 쓸어 카드를 넘깁니다. 넘기려는 동작과 그냥 손을 옮긴 것을 구분합니다.",
+    glyph: { pose: "open", rotate: -32 },
+  },
+  {
+    slug: "two-hand-zoom",
+    no: "006",
+    title: "두 손 확대",
+    kind: "research",
+    status: "planned",
+    summary: "두 손 사이 거리로 장면을 키우고 줄입니다. 두 손이 겹칠 때 인식이 흔들리는 구간을 기록합니다.",
+    glyph: { pose: "pinch", pair: true },
+  },
+];
+
+export function getExperiment(slug: string): Experiment | undefined {
+  return experiments.find((e) => e.slug === slug);
+}
+
+export const liveExperiments = experiments.filter((e) => e.status === "live");

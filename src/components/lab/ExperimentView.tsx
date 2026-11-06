@@ -1,0 +1,18 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+
+/**
+ * slug → 실험 화면. 실험마다 코드를 따로 나눠 받는다.
+ * 새 실험을 공개할 때 여기에 한 줄 추가한다.
+ */
+const VIEWS: Record<string, ComponentType> = {
+  "hand-tracking": dynamic(() => import("@/experiments/hand-tracking/HandTracking"), { ssr: false }),
+  "punch-meter": dynamic(() => import("@/experiments/punch-meter/PunchMeter"), { ssr: false }),
+};
+
+export function ExperimentView({ slug }: { slug: string }) {
+  const View = VIEWS[slug];
+  return View ? <View /> : null;
+}

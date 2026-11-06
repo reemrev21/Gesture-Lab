@@ -1,69 +1,28 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import { ArchiveIndex } from "@/components/archive/ArchiveIndex";
+import { HeroHand } from "@/components/archive/HeroHand";
+import styles from "@/components/archive/archive.module.css";
+import { experiments } from "@/lib/archive/experiments";
 
-export default function Home() {
+export default function Page() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className={styles.page}>
+      <section className={styles.hero}>
+        <div className={styles.heroText}>
+          <h1 className={styles.title}>Gesture Lab</h1>
+          <p className={styles.lede}>
+            웹캠 앞에서 손을 움직여 화면을 다루는 방법을 하나씩 실험하고, 그 결과를 이곳에 보관합니다. 게임은 바로 해 볼 수
+            있고, 연구에는 측정 방법과 판정 기준을 함께 남깁니다.
           </p>
+          <p className={styles.note}>카메라 영상은 브라우저 안에서만 처리되고 어디로도 보내지 않습니다.</p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <HeroHand />
+      </section>
+
+      <ArchiveIndex experiments={experiments} />
+
+      <footer className={styles.footer}>
+        최신 크롬, 엣지, 사파리에서 동작합니다. 카메라가 있는 기기에서 열어 주세요.
+      </footer>
+    </main>
   );
 }

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // scripts/setup-mediapipe.mjs 가 복사한 서드파티 런타임
+    "public/mediapipe/**",
   ]),
 ]);
 
