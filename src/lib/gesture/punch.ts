@@ -182,7 +182,7 @@ export interface PunchEvent {
   durationS: number;
   /** 펀치가 끝난 시각(초) */
   t: number;
-  /** 추적이 끊겨서(모션 블러 등) 끝났는지 */
+  /** 모션 블러로 추적이 끊겨 보정 계수를 곱해 확정했는지 (화면 밖으로 나가 끊긴 경우는 보정하지 않으므로 false) */
   lostTracking: boolean;
 }
 
@@ -199,16 +199,29 @@ export interface PunchOptions {
    */
   minAccel: number;
   /**
+   * 막 들어온 손: 손이 (다시) 잡힌 뒤 이 시간(초) 안에 시작한 스윙은 화면 밖에서 이미 가속을 마쳤을 수 있다
+   * (머리 위에서 내려찍기 등). 못 본 구간은 묻지 않고 폭발성 검사를 건너뛰되, 대신 최소 속도를 더 높게 요구한다.
+   */
+  entryWindowS: number;
+  /** 막 들어온 손의 최소 속도 (minPeakSpeed 대신 적용) */
+  entryMinPeakSpeed: number;
+  /**
    * 거두기: 펀치가 끝나고 이 시간(초) 안에 시작된 스윙이 직전 펀치와 반대 방향이면 팔을 거두는 동작으로 본다.
    */
   retractWindowS: number;
   /** 방향 코사인이 이 값 이하면 반대 방향 (-1 = 정반대) */
   retractCos: number;
-  /** 손이 처음 잡힌 뒤 이 시간(초) 동안은 스윙을 시작하지 않는다 (진입 직후 추적이 불안정) */
+  /**
+   * 손이 (다시) 잡힌 뒤 이 시간(초) 동안은 스윙을 시작하지 않는다.
+   * 첫 프레임의 랜드마크는 손이 반쯤 걸쳐 있어 불안정하므로, 거기서 나온 첫 속도 샘플 하나만 건너뛴다 (한 프레임 미만).
+   */
   warmupS: number;
   maxDurationS: number;
   cooldownS: number;
-  /** 추적 튐(손 바뀜 등)으로 생기는 비현실적 속도 상한 */
+  /**
+   * 속도 상한 = 점수 천장. 사람 주먹이 기록된 최고 속도(엘리트 선수 약 13~15 m/s)에 맞춘다.
+   * 이 위의 값은 펀치가 아니라 추적 튐(손 바뀜, 랜드마크 점프)이므로 더 올려 봐야 가짜 점수만 커진다.
+   */
   maxSpeed: number;
   /** 속도 EMA 계수 (0~1, 클수록 최신값 반영) */
   smoothing: number;
@@ -228,12 +241,14 @@ export const DEFAULT_PUNCH_OPTIONS: PunchOptions = {
   endRatio: 0.4,
   minPeakSpeed: 2.0,
   minAccel: 15,
+  entryWindowS: 0.1,
+  entryMinPeakSpeed: 2.5,
   retractWindowS: 0.6,
   retractCos: -0.5,
-  warmupS: 0.2,
+  warmupS: 0.02,
   maxDurationS: 0.6,
   cooldownS: 0.15,
-  maxSpeed: 14,
+  maxSpeed: 15,
   smoothing: 0.6,
   maxGapS: 0.15,
   lostBonus: 1.1,
@@ -244,18 +259,21 @@ export type PunchState = "idle" | "swing";
 
 /** 펀치로 치지 않은 스윙과 그 이유 (튜닝용) */
 export interface PunchRejection {
-  reason: "slow" | "gradual" | "retract" | "exited";
+  reason: "slow" | "gradual" | "retract";
   peakSpeed: number;
   /** 평균 가속도 m/s² */
   accel: number;
   t: number;
+  /** 막 들어온 손의 스윙이었는지 (entryWindowS 기준이 적용됨) */
+  entry: boolean;
 }
 
 /**
- * idle ──(주먹 + 속도 ≥ startSpeed, 진입 직후·쿨다운 아님)──▶ swing
+ * idle ──(주먹 + 속도 ≥ startSpeed, 잡힌 뒤 첫 샘플·쿨다운 아님)──▶ swing
  * swing ──(속도 < 최고 × endRatio | 최대 시간 초과 | 추적 끊김)──▶ idle + 판정
  *
- * 판정: 느림(slow) · 완만함(gradual) · 거두기(retract) · 화면 밖으로 나감(exited) 이면 무시, 아니면 PunchEvent.
+ * 판정: 거두기(retract) · 느림(slow) · 완만함(gradual) 이면 무시, 아니면 PunchEvent.
+ * 막 들어온 손(entryWindowS)은 완만함을 묻지 않는 대신 느림 기준이 더 높다(entryMinPeakSpeed).
  */
 export class PunchDetector {
   private readonly opts: PunchOptions;
@@ -355,7 +373,7 @@ export class PunchDetector {
 
   /**
    * 손을 놓쳤을 때 호출. 스윙 중이었다면 지금까지의 최고 속도로 펀치를 확정한다.
-   * @param exitedFrame 손이 화면 밖으로 나가서 사라졌는지. 이 경우 블러로 놓친 게 아니므로 스윙을 취소한다.
+   * @param exitedFrame 손이 화면 밖으로 나가서 사라졌는지. 블러로 놓친 게 아니므로 보정 계수를 곱하지 않는다.
    */
   lost(t: number, exitedFrame = false): PunchEvent | null {
     this.v = null;
@@ -363,12 +381,7 @@ export class PunchDetector {
     this._speed = 0;
     this.lastT = Number.NEGATIVE_INFINITY;
     if (this._state !== "swing") return null;
-    if (exitedFrame) {
-      this.reject("exited", t, this.peak, this.accelSoFar());
-      this.endSwing(t);
-      return null;
-    }
-    return this.finish(t, true);
+    return this.finish(t, !exitedFrame);
   }
 
   reset(): void {
@@ -393,8 +406,8 @@ export class PunchDetector {
     this.path = [];
   }
 
-  private reject(reason: PunchRejection["reason"], t: number, peakSpeed: number, accel: number): null {
-    this._lastRejection = { reason, peakSpeed, accel, t };
+  private reject(reason: PunchRejection["reason"], t: number, peakSpeed: number, accel: number, entry: boolean): null {
+    this._lastRejection = { reason, peakSpeed, accel, t, entry };
     return null;
   }
 
@@ -414,12 +427,13 @@ export class PunchDetector {
     const path = this.path;
     const accel = this.accelSoFar();
     const retract = this.isRetraction();
+    const entry = this.startT - this.trackStart <= o.entryWindowS;
     this.endSwing(t);
 
     const peakSpeed = Math.min(this.peak * (lostTracking ? o.lostBonus : 1), o.maxSpeed);
-    if (peakSpeed < o.minPeakSpeed) return this.reject("slow", t, peakSpeed, accel);
-    if (accel < o.minAccel) return this.reject("gradual", t, peakSpeed, accel);
-    if (retract) return this.reject("retract", t, peakSpeed, accel);
+    if (retract) return this.reject("retract", t, peakSpeed, accel, entry);
+    if (peakSpeed < (entry ? o.entryMinPeakSpeed : o.minPeakSpeed)) return this.reject("slow", t, peakSpeed, accel, entry);
+    if (!entry && accel < o.minAccel) return this.reject("gradual", t, peakSpeed, accel, entry);
 
     this.lastPunch = { v: this.peakV, t };
     const power = powerFromSpeed(peakSpeed);

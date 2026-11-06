@@ -109,11 +109,11 @@ const REJECTION_LABEL: Record<PunchRejection["reason"], string> = {
   slow: "느림",
   gradual: "완만함",
   retract: "거두기",
-  exited: "화면 밖",
 };
 
-/** 예: "완만함 2.4 m/s · 9 m/s²" */
+/** 예: "완만함 2.4 m/s · 9 m/s²", 막 들어온 손이면 "느림·진입 2.3 m/s · 2 m/s²" */
 function formatRejection(r: PunchRejection | null): string | null {
   if (!r) return null;
-  return `${REJECTION_LABEL[r.reason]} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`;
+  const label = r.entry ? `${REJECTION_LABEL[r.reason]}·진입` : REJECTION_LABEL[r.reason];
+  return `${label} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`;
 }

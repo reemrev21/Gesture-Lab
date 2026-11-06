@@ -28,17 +28,17 @@ function screenHand(cxPx: number, cyPx: number, widthPx = 80): Vec2[] {
 
 const VIDEO = { width: 1000, height: 1000 };
 
-/** 손이 처음 잡힌 뒤 스윙을 시작할 수 있을 때까지의 프레임 수 (warmupS 0.2초 + 여유) */
-const WARMUP = 8;
+/** 손이 잡힌 뒤 "막 들어온 손" 구간(entryWindowS 0.1초)을 넘기기 위한 정지 프레임 수 (여유 포함) */
+const SETTLE = 8;
 
 /**
  * 속도 벡터(m/s) 시퀀스를 샘플로 변환.
- * 기본으로 앞에 정지 프레임을 붙여 진입 직후 구간을 넘긴다. lead: 0 이면 손이 잡히자마자 움직임.
+ * 기본으로 앞에 정지 프레임을 붙여 "화면 안에 있던 손"으로 만든다. lead: 0 이면 손이 잡히자마자 움직임(막 들어온 손).
  */
 function samplesV(vs: Vec3[], opts: { fist?: boolean; t0?: number; lead?: number } = {}): PunchSample[] {
   const t0 = opts.t0 ?? 0;
   const zero = { x: 0, y: 0, z: 0 };
-  const all = [...Array<Vec3>(opts.lead ?? WARMUP).fill(zero), ...vs];
+  const all = [...Array<Vec3>(opts.lead ?? SETTLE).fill(zero), ...vs];
   return all.map((velocity, i) => ({
     t: t0 + i * DT,
     velocity,
@@ -62,7 +62,7 @@ const along = (axis: "x" | "y" | "z", speeds: number[]): Vec3[] =>
 function chain(...parts: Vec3[][]): PunchSample[] {
   const out: PunchSample[] = [];
   parts.forEach((vs, i) => {
-    out.push(...samplesV(vs, { lead: i === 0 ? WARMUP : 0, t0: out.length * DT }));
+    out.push(...samplesV(vs, { lead: i === 0 ? SETTLE : 0, t0: out.length * DT }));
   });
   return out;
 }
@@ -173,6 +173,13 @@ describe("PunchDetector", () => {
     expect(d.lastRejection?.reason).toBe("retract");
   });
 
+  it("거두기는 느려도 '느림'이 아니라 '거두기'로 기록한다", () => {
+    const d = new PunchDetector({ cooldownS: 0 });
+    const slowRetract = along("z", [1.2, 1.5, 1.2, 0.3, 0, 0]);
+    expect(run(d, chain(JAB, slowRetract))).toHaveLength(1);
+    expect(d.lastRejection?.reason).toBe("retract");
+  });
+
   it("같은 방향으로 바로 이어지는 연타도 잰다", () => {
     const d = new PunchDetector();
     expect(run(d, chain(JAB, along("z", [0, 0, 0, 0, 0, 0]), JAB))).toHaveLength(2);
@@ -185,19 +192,57 @@ describe("PunchDetector", () => {
     expect(run(d, chain(JAB, pause, reverseHit))).toHaveLength(2);
   });
 
-  it("손이 잡히자마자 움직이는 건(화면에 들어오는 중) 펀치가 아니다", () => {
+  it("손이 잡힌 뒤 첫 속도 샘플로는 스윙을 시작하지 않고 둘째 샘플부터 시작한다", () => {
     const d = new PunchDetector();
-    expect(run(d, samples([3, 6, 4, 2, 0.5, 0], { lead: 0 }))).toHaveLength(0);
+    const [first, second] = samples([5, 5], { lead: 0 });
+    d.push(first);
+    expect(d.state).toBe("idle");
+    d.push(second);
+    expect(d.state).toBe("swing");
   });
 
-  it("손을 놓쳤다가 다시 잡으면 진입 직후 구간을 다시 기다린다", () => {
-    const d = new PunchDetector();
-    const first = samples([0, 0]);
-    run(d, first);
-    d.lost(first.at(-1)!.t + DT);
-    const t0 = first.at(-1)!.t + 2 * DT;
-    expect(run(d, samples([3, 6, 4, 2, 0.5, 0], { lead: 0, t0 }))).toHaveLength(0);
-    expect(run(d, samples([0, 3, 6, 2, 0.3, 0], { t0: t0 + 6 * DT }))).toHaveLength(1);
+  describe("막 들어온 손 (화면 밖에서 이미 가속해 들어온 경우: 못 본 구간은 묻지 않되 속도를 더 요구)", () => {
+    /** 화면 안에서는 거의 일정한 속도 → 완만함(gradual)으로 걸릴 프로파일 */
+    const ALREADY_FAST = [5, 5.2, 5.1, 4.9, 2, 0.5, 0];
+    /** 평소 기준(2.0)은 넘지만 막 들어온 손 기준(2.5)에는 못 미치는 프로파일 */
+    const MODERATE = [2.3, 2.4, 2.3, 2.1, 0.5, 0];
+
+    it("들어오자마자 빠르면 화면 안에서 더 가속하지 않아도 펀치다", () => {
+      const d = new PunchDetector();
+      const events = run(d, samples(ALREADY_FAST, { lead: 0 }));
+      expect(events).toHaveLength(1);
+      expect(events[0].peakSpeed).toBeGreaterThan(4.5);
+    });
+
+    it("들어오자마자 움직이는 손은 더 높은 최소 속도를 요구한다", () => {
+      const d = new PunchDetector();
+      expect(run(d, samples(MODERATE, { lead: 0 }))).toHaveLength(0);
+      expect(d.lastRejection).toMatchObject({ reason: "slow", entry: true });
+    });
+
+    it("같은 속도라도 화면 안에 있던 손이면 평소 기준으로 잰다", () => {
+      const d = new PunchDetector();
+      expect(run(d, samples(MODERATE))).toHaveLength(1);
+    });
+
+    it("손을 놓쳤다가 다시 잡으면 곧바로 휘두르는 빠른 동작도 잰다", () => {
+      const d = new PunchDetector();
+      const first = samples([0, 0]);
+      run(d, first);
+      d.lost(first.at(-1)!.t + DT);
+      const t0 = first.at(-1)!.t + 2 * DT;
+      expect(run(d, samples([3, 6, 4, 2, 0.5, 0], { lead: 0, t0 }))).toHaveLength(1);
+    });
+
+    it("다시 잡힌 직후의 스윙도 막 들어온 손으로 본다", () => {
+      const d = new PunchDetector();
+      const first = samples([0, 0]);
+      run(d, first);
+      d.lost(first.at(-1)!.t + DT);
+      const t0 = first.at(-1)!.t + 2 * DT;
+      expect(run(d, samples(MODERATE, { lead: 0, t0 }))).toHaveLength(0);
+      expect(d.lastRejection).toMatchObject({ reason: "slow", entry: true });
+    });
   });
 
   it("스윙 도중 손을 놓치면 보정 계수를 곱해 확정한다", () => {
@@ -213,14 +258,17 @@ describe("PunchDetector", () => {
     expect(d.state).toBe("idle");
   });
 
-  it("스윙 도중 화면 밖으로 나가 사라지면 취소한다", () => {
-    const d = new PunchDetector();
+  it("스윙 도중 화면 밖으로 나가 사라지면 보정 없이 그때까지의 최고 속도로 확정한다", () => {
+    const d = new PunchDetector({ lostBonus: 1.2 });
     const ss = samples([0, 3, 5]);
     run(d, ss);
     expect(d.state).toBe("swing");
-    expect(d.lost(ss.at(-1)!.t + DT, true)).toBeNull();
+    const peakBeforeLost = d.speed; // 가속 중이므로 현재 속도 = 최고 속도
+    const e = d.lost(ss.at(-1)!.t + DT, true);
+    expect(e).not.toBeNull();
+    expect(e!.peakSpeed).toBeCloseTo(peakBeforeLost);
+    expect(e!.lostTracking).toBe(false);
     expect(d.state).toBe("idle");
-    expect(d.lastRejection?.reason).toBe("exited");
   });
 
   it("샘플 간격이 끊기면 스윙을 확정한다", () => {
@@ -235,6 +283,13 @@ describe("PunchDetector", () => {
     const [e] = run(d, samples([0, 200, 0]));
     expect(e.peakSpeed).toBe(10);
   });
+
+  it("기본 상한은 사람 주먹의 물리적 최대치인 15 m/s (4,688 N) 다", () => {
+    const d = new PunchDetector({ smoothing: 1 });
+    const [e] = run(d, samples([0, 200, 0]));
+    expect(e.peakSpeed).toBe(15);
+    expect(e.power).toBe(4688);
+  });
 });
 
 /* ---------- 조합 ---------- */
@@ -245,7 +300,7 @@ describe("PunchTracker", () => {
   it("주먹을 쥐고 빠르게 옮기면 펀치가 나온다", () => {
     const tracker = new PunchTracker();
     // 프레임당 이동량(px): 1px = 1mm 이므로 30fps 에서 100px = 3 m/s
-    // 앞의 0 들: 주먹 인식 + 진입 직후 구간
+    // 앞의 0 들: 주먹 인식 + 막 들어온 손 구간을 넘김
     const steps = [...Array<number>(10).fill(0), 20, 80, 150, 200, 150, 40, 5, 0, 0];
     let x = 100;
     const punches = steps.flatMap((dx, i) => {
@@ -285,11 +340,23 @@ describe("PunchTracker", () => {
     });
   }
 
-  it("주먹을 쥔 채 손을 들어 올리며 화면에 들어오면 측정하지 않는다", () => {
+  it("주먹을 쥔 채 손을 들어 올리며 화면에 들어오면(약 2 m/s) 측정하지 않는다", () => {
     const tracker = new PunchTracker();
-    const lift: Array<[number, number]> = [950, 850, 740, 640, 560, 520, 505, 500].map((y) => [500, y]);
-    const hold: Array<[number, number]> = Array(15).fill([500, 500]);
+    // 프레임당 70px ≈ 2.1 m/s 로 들어와 멈춘다: 평소 기준은 넘지만 막 들어온 손 기준에는 못 미침
+    const lift: Array<[number, number]> = [950, 880, 805, 733, 673, 633, 608, 593, 583, 578].map((y) => [500, y]);
+    const hold: Array<[number, number]> = Array(15).fill([500, 578]);
     expect(play(tracker, [...lift, ...hold])).toHaveLength(0);
+    expect(tracker.detector.lastRejection).toMatchObject({ reason: "slow", entry: true });
+  });
+
+  it("머리 위에서 내려찍어 화면 아래로 빠져나가도 측정한다", () => {
+    const tracker = new PunchTracker();
+    // 화면 밖에서 이미 가속을 마치고 프레임당 180px ≈ 5.4 m/s 로 위에서 들어와 아래로 나간다
+    const strike: Array<[number, number]> = [60, 240, 420, 600, 780, 950].map((y) => [500, y]);
+    const punches = play(tracker, [null, null, null, ...strike, null]);
+    expect(punches).toHaveLength(1);
+    expect(punches[0].peakSpeed).toBeCloseTo(5.4, 1);
+    expect(punches[0].lostTracking).toBe(false);
   });
 
   it("주먹 쥔 채 화면 안에서 손을 천천히 들어 올리면 측정하지 않는다", () => {
@@ -314,11 +381,17 @@ describe("PunchTracker", () => {
     expect(play(tracker, [...hold, ...uppercut])).toHaveLength(1);
   });
 
-  it("손을 내리며 화면 밖으로 빼면 측정하지 않는다", () => {
+  it("손을 툭 떨어뜨리며 화면 밖으로 빼면(완만한 가속) 측정하지 않는다", () => {
     const tracker = new PunchTracker();
-    const hold: Array<[number, number]> = Array(12).fill([500, 600]);
-    const lower: Array<[number, number]> = [680, 790, 900, 960].map((y) => [500, y]);
-    expect(play(tracker, [...hold, ...lower, null])).toHaveLength(0);
+    const hold: Array<[number, number]> = Array(12).fill([500, 500]);
+    // 중력에 맡겨 떨어지는 팔: 약 10 m/s² 로 꾸준히 빨라지다 아래로 나간다
+    let y = 500;
+    const drop: Array<[number, number]> = [40, 48, 56, 64, 72, 80, 88].map((dy) => {
+      y += dy;
+      return [500, y];
+    });
+    expect(play(tracker, [...hold, ...drop, null])).toHaveLength(0);
+    expect(tracker.detector.lastRejection).toMatchObject({ reason: "gradual", entry: false });
   });
 
   it("화면 가운데서 휘두르다 블러로 놓치면 보정해서 측정한다", () => {

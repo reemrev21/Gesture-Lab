@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { frame } from "@/lib/frame";
-import { EFFECTIVE_MASS_KG, IMPACT_TIME_S, RANK_THRESHOLDS_N, type PunchEvent, type PunchRank } from "@/lib/gesture/punch";
+import {
+  EFFECTIVE_MASS_KG,
+  IMPACT_TIME_S,
+  RANK_THRESHOLDS_N,
+  type PunchEvent,
+  type PunchRank,
+  type PunchRejection,
+} from "@/lib/gesture/punch";
 import { onPunch } from "@/lib/punch-events";
 import styles from "./punch-meter.module.css";
 
@@ -33,11 +40,23 @@ const HAND_MESSAGE: Record<HandState, string> = {
   fist: "주먹을 쥐었어요. 휘둘러 보세요",
 };
 
+/** 펀치로 치지 않은 스윙에 대한 한 줄 힌트. 거두기는 의도한 동작이 아니므로 보여 주지 않는다. */
+const REJECTION_HINT: Partial<Record<PunchRejection["reason"], string>> = {
+  slow: "조금 더 빠르게",
+  gradual: "멈췄다가 한 번에 뻗어 보세요",
+};
+
+/** 막 들어온 손은 펀치를 시도한 게 아닐 수 있으므로(들어 올리기 등) 힌트를 내지 않는다 */
+function hintFor(r: PunchRejection): string | null {
+  return r.entry ? null : (REJECTION_HINT[r.reason] ?? null);
+}
+
 /** 003 펀치 측정기: 실시간 손 속도와 마지막 펀치의 타격력·등급, 최근 기록 */
 export default function PunchMeter() {
   const [history, setHistory] = useState<PunchEvent[]>([]);
   const [best, setBest] = useState<PunchEvent | null>(null);
   const [hand, setHand] = useState<HandState>("none");
+  const [hint, setHint] = useState<{ text: string; t: number } | null>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const speedRef = useRef<HTMLSpanElement>(null);
   const last = history[0] ?? null;
@@ -47,14 +66,17 @@ export default function PunchMeter() {
       onPunch((p) => {
         setHistory((h) => [p, ...h].slice(0, HISTORY_SIZE));
         setBest((b) => (!b || p.power > b.power ? p : b));
+        setHint(null);
       }),
     [],
   );
 
-  // 속도 게이지는 매 프레임 DOM 을 직접 고친다. 손 상태는 바뀔 때만 React 로 넘긴다.
+  // 속도 게이지는 매 프레임 DOM 을 직접 고친다. 손 상태·힌트는 바뀔 때만 React 로 넘긴다.
   useEffect(() => {
     let raf = 0;
     let shown: HandState = "none";
+    // 화면을 열기 전에 무시된 스윙은 보여 주지 않는다
+    let hintedT = frame.lastRejection?.t ?? Number.NEGATIVE_INFINITY;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const k = Math.min(frame.speed / GAUGE_MAX_MS, 1);
@@ -67,6 +89,12 @@ export default function PunchMeter() {
       if (next !== shown) {
         shown = next;
         setHand(next);
+      }
+      const r = frame.lastRejection;
+      if (r && r.t !== hintedT) {
+        hintedT = r.t;
+        const text = hintFor(r);
+        if (text) setHint({ text, t: r.t });
       }
     };
     raf = requestAnimationFrame(tick);
@@ -110,6 +138,10 @@ export default function PunchMeter() {
         <div className={styles.readout} aria-live="polite">
           <p className={styles.handState} data-hand={hand}>
             {HAND_MESSAGE[hand]}
+          </p>
+          {/* 항상 자리를 차지해 힌트가 떴다 사라져도 아래 숫자가 흔들리지 않는다. key 로 애니메이션을 다시 시작 */}
+          <p key={hint?.t ?? "none"} className={styles.hint}>
+            {hint?.text}
           </p>
 
           {last ? (

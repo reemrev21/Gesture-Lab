@@ -20,7 +20,7 @@ function hand(handedness: Hand, x: number, score = 0.9): TwoHandInput {
   return { landmarks: screenHand(x, 500), world: FIST, handedness, score, screen: { x, y: 500 } };
 }
 
-/** 정지(주먹 인식 + 진입 직후 구간) 뒤 빠르게 옮기는 프레임당 이동량(px). 100px/프레임 = 3 m/s */
+/** 정지(주먹 인식 + 막 들어온 손 구간) 뒤 빠르게 옮기는 프레임당 이동량(px). 100px/프레임 = 3 m/s */
 const PUNCH_STEPS = [...Array<number>(10).fill(0), 20, 80, 150, 200, 150, 40, 5, 0, 0];
 
 describe("TwoHandPunchTracker", () => {
