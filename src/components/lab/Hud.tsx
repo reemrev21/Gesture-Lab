@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { DEFAULT_FIST_OPTIONS, type FistAnalysis } from "@/lib/gesture/fist";
-import type { PunchRejection } from "@/lib/gesture/punch";
 import { useStatus } from "@/lib/status-store";
 import styles from "./lab.module.css";
+import { formatRejection } from "./rejection-label";
 
 interface Stats {
   detectFps: number;
@@ -42,6 +42,9 @@ export function Hud() {
     let lastCount = frame.detectCount;
     let lastTotal = frame.detectMsTotal;
     let lastTime = performance.now();
+    // 거부 시각 t 는 카메라 캡처 시계라 벽시계와 비교할 수 없다. 새 거부를 처음 본 시각으로 나이를 잰다.
+    // 화면을 열기 전의 거부는 보여 주지 않는다.
+    let seen = { t: frame.lastRejection?.t ?? Number.NaN, at: Number.NEGATIVE_INFINITY };
 
     const id = setInterval(() => {
       const now = performance.now();
@@ -53,6 +56,9 @@ export function Hud() {
       lastTotal = frame.detectMsTotal;
       lastTime = now;
 
+      const rejection = frame.lastRejection;
+      if (rejection && rejection.t !== seen.t) seen = { t: rejection.t, at: now };
+
       setStats({
         detectFps: fps,
         detectMs: msAvg,
@@ -62,7 +68,7 @@ export function Hud() {
         fistScore: frame.fistScore,
         fingers: formatFingers(frame.fistAnalysis),
         speed: frame.speed,
-        rejection: formatRejection(frame.lastRejection),
+        rejection: formatRejection(rejection, (now - seen.at) / 1000),
       });
     }, POLL_MS);
     return () => clearInterval(id);
@@ -103,17 +109,4 @@ function formatFingers(a: FistAnalysis | null): string | null {
   const d = (v: number) => Math.min(9, Math.floor(v * 10)).toString();
   const { index, middle, ring, pinky } = a.curls;
   return `${d(index)} ${d(middle)} ${d(ring)} ${d(pinky)} · 엄지 ${a.thumbOut >= DEFAULT_FIST_OPTIONS.thumbOutLimit ? "↑" : "-"}`;
-}
-
-const REJECTION_LABEL: Record<PunchRejection["reason"], string> = {
-  slow: "느림",
-  gradual: "완만함",
-  retract: "거두기",
-};
-
-/** 예: "완만함 2.4 m/s · 9 m/s²", 막 들어온 손이면 "느림·진입 2.3 m/s · 2 m/s²" */
-function formatRejection(r: PunchRejection | null): string | null {
-  if (!r) return null;
-  const label = r.entry ? `${REJECTION_LABEL[r.reason]}·진입` : REJECTION_LABEL[r.reason];
-  return `${label} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`;
 }
