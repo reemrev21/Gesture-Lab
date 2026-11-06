@@ -4,7 +4,7 @@ import type { Vec2 } from "../gesture/types";
  * 아카이브 썸네일·히어로용 2D 손 포즈 (MediaPipe 21개 랜드마크 순서).
  * 오른손 손바닥이 보이는 방향, 100×125 박스 기준 좌표, y 는 아래로 증가.
  */
-export type PoseName = "open" | "pinch" | "fist" | "point";
+export type PoseName = "open" | "pinch" | "fist" | "point" | "thumbsUp";
 
 /** MediaPipe HandLandmarker.HAND_CONNECTIONS 와 같은 연결. 런타임에 MediaPipe 를 불러오지 않으려고 따로 둔다. */
 export const HAND_CONNECTIONS: ReadonlyArray<readonly [number, number]> = [
@@ -60,6 +60,18 @@ export const POSES: Record<PoseName, Vec2[]> = {
   }),
   fist: build(TUCKED_THUMB, CURLED_FINGERS),
   point: build(TUCKED_THUMB, { ...CURLED_FINGERS, index: OPEN_FINGERS.index }),
+  /**
+   * 주먹을 옆으로 눕혀 엄지만 위로 세운 모양. 다른 포즈와 달리 손가락이 오른쪽을 향하고,
+   * 손가락마다 둘째 마디에서 아래로 꺾여 손바닥 쪽으로 돌아온다. 파비콘(app/icon.tsx)에 쓴다.
+   */
+  thumbsUp: [
+    p(28, 98),
+    p(40, 84), p(50, 60), p(52, 42), p(53, 25),
+    p(58, 56), p(80, 54), p(82, 63), p(70, 65),
+    p(61, 69), p(84, 67), p(86, 76), p(73, 78),
+    p(60, 82), p(82, 81), p(84, 89), p(71, 91),
+    p(55, 94), p(76, 94), p(77, 101), p(66, 102),
+  ],
 };
 
 export const POSE_LABEL: Record<PoseName, string> = {
@@ -67,6 +79,7 @@ export const POSE_LABEL: Record<PoseName, string> = {
   pinch: "집게",
   fist: "주먹",
   point: "가리키기",
+  thumbsUp: "엄지 척",
 };
 
 export function lerpPose(a: Vec2[], b: Vec2[], k: number): Vec2[] {
