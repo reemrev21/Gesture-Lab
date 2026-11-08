@@ -1,4 +1,5 @@
 import type { Landmark, NormalizedLandmark } from "@mediapipe/tasks-vision";
+import type { PinchReleaseReason } from "./gesture/pinch";
 import type { FistAnalysis, PunchEvent, PunchRejection } from "./gesture/punch";
 import type { Size, Vec2 } from "./gesture/types";
 import { emptyHandMeasure, type HandMeasure } from "./gesture/two-hand";
@@ -17,6 +18,20 @@ export interface HandSample {
   score: number;
 }
 
+/** 집게 상태. 집기 지점은 손바닥 중심 커서와 별개로 엄지·검지 끝 중점을 쓴다 */
+export interface PinchState {
+  /** 주 사용 손이 있어 집기 지점이 유효한지 */
+  visible: boolean;
+  /** 엄지 끝·검지 끝 중점, 뷰포트 픽셀, One Euro 필터 후. 손이 사라져도 마지막 값을 유지 */
+  point: Vec2;
+  held: boolean;
+  /** 잡기 전이 누적 횟수. 읽는 쪽은 지난 값과 비교해 "방금 잡았다"를 안다 */
+  grabs: number;
+  /** 놓기 전이 누적 횟수 */
+  releases: number;
+  lastRelease: PinchReleaseReason | null;
+}
+
 export interface FrameState {
   hands: HandSample[];
   /** 커서를 움직이는 손의 hands 인덱스, 없으면 -1 */
@@ -29,6 +44,7 @@ export interface FrameState {
     filtered: Vec2;
   };
   pinchRatio: number | null;
+  pinch: PinchState;
   /** 주 사용 손이 주먹인지 */
   fist: boolean;
   /** 주 사용 손의 주먹 점수 0~1 (평활화) */
@@ -67,6 +83,7 @@ function createInitialFrame(): FrameState {
     primaryIndex: -1,
     cursor: { visible: false, raw: { x: 0, y: 0 }, filtered: { x: 0, y: 0 } },
     pinchRatio: null,
+    pinch: { visible: false, point: { x: 0, y: 0 }, held: false, grabs: 0, releases: 0, lastRelease: null },
     fist: false,
     fistScore: 0,
     fistAnalysis: null,

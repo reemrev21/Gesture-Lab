@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { DEFAULT_FIST_OPTIONS, type FistAnalysis } from "@/lib/gesture/fist";
 import { useStatus } from "@/lib/status-store";
@@ -13,6 +12,8 @@ interface Stats {
   detectMs: number;
   hands: string;
   pinch: number | null;
+  /** 집게 상태 머신이 잡은 상태인지 */
+  held: boolean;
   fist: boolean;
   fistScore: number;
   /** 손가락별 접힘 (검·중·약·새) + 엄지, 손이 없으면 null */
@@ -31,6 +32,7 @@ export function Hud() {
     detectMs: 0,
     hands: "-",
     pinch: null,
+    held: false,
     fist: false,
     fistScore: 0,
     fingers: null,
@@ -64,6 +66,7 @@ export function Hud() {
         detectMs: msAvg,
         hands: frame.hands.length ? frame.hands.map((h) => h.handedness[0]).join(" ") : "-",
         pinch: frame.pinchRatio,
+        held: frame.pinch.held,
         fist: frame.fist,
         fistScore: frame.fistScore,
         fingers: formatFingers(frame.fistAnalysis),
@@ -74,7 +77,7 @@ export function Hud() {
     return () => clearInterval(id);
   }, []);
 
-  const pinching = stats.pinch !== null && stats.pinch < config.pinchPreviewThreshold;
+  const pinching = stats.held;
 
   return (
     <div className={styles.hud}>

@@ -3,6 +3,7 @@ import { config } from "./config";
 import { cursorAnchor, pinchRatio } from "./gesture/features";
 import { videoToScreen, zoneToViewport } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
+import { PinchTracker } from "./gesture/pinch";
 import { PunchTracker } from "./gesture/punch";
 import { TwoHandPunchTracker } from "./gesture/two-hand";
 import type { Size } from "./gesture/types";
@@ -12,10 +13,12 @@ import type { DetectionInfo } from "./vision/hand-tracker";
 
 /**
  * 인식 결과 → frame 갱신.
- * 손 목록 정리 → 주 사용 손 선택 → 커서 매핑 + 필터 → pinch 비율 → 주먹·속도·펀치
+ * 손 목록 정리 → 주 사용 손 선택 → 커서 매핑 + 필터 → pinch 비율·집기 지점·잡기 상태 → 주먹·속도·펀치
  */
 export class HandPipeline {
   private cursorFilter = new OneEuroFilter2D(config.cursorFilter);
+  private pinchFilter = new OneEuroFilter2D(config.pinchFilter);
+  private pinch = new PinchTracker(config.pinch);
   private punch = new PunchTracker();
   private twoHand = new TwoHandPunchTracker();
 
@@ -52,11 +55,27 @@ export class HandPipeline {
       frame.cursor.raw = raw;
       frame.cursor.filtered = this.cursorFilter.filter(raw, info.timestampMs);
       frame.pinchRatio = hand.world ? pinchRatio(hand.world) : null;
+      frame.pinch.visible = true;
+      frame.pinch.point = this.pinchFilter.filter(
+        videoToScreen(cursorAnchor(hand.landmarks, "pinchMid"), video, viewport),
+        info.timestampMs,
+      );
     } else {
       frame.cursor.visible = false;
       frame.pinchRatio = null;
       // 손이 다시 나타났을 때 이전 위치에서 미끄러져 오지 않도록 필터를 초기화
       this.cursorFilter.reset();
+      frame.pinch.visible = false;
+      this.pinchFilter.reset();
+    }
+
+    // 집게 잡기/놓기. 손이 없으면(null) 유지 시간을 지나야 놓는다
+    const pinch = this.pinch.update(frame.pinchRatio, info.timestampMs);
+    frame.pinch.held = pinch.held;
+    if (pinch.grabbed) frame.pinch.grabs += 1;
+    if (pinch.released) {
+      frame.pinch.releases += 1;
+      frame.pinch.lastRelease = pinch.released;
     }
 
     // 펀치는 필터 전 좌표와 촬영 시각을 쓴다 (필터 지연이 속도를 깎아 먹지 않도록)

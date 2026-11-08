@@ -102,6 +102,18 @@ export function DebugOverlay() {
         ctx.arc(filtered.x, filtered.y, 10, 0, Math.PI * 2);
         ctx.stroke();
       }
+
+      // 집기 지점: 작은 링, 잡은 상태면 채운 원
+      if (frame.pinch.visible) {
+        const { point, held } = frame.pinch;
+        ctx.strokeStyle = "#fff";
+        ctx.fillStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+        if (held) ctx.fill();
+        else ctx.stroke();
+      }
     };
 
     draw();

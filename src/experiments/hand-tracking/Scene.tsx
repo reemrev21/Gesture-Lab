@@ -4,7 +4,6 @@ import { RoundedBox } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { Color, type Mesh, type MeshStandardMaterial } from "three";
-import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 
 const CARD_COUNT = 5;
@@ -39,7 +38,7 @@ function Cursor() {
     const mesh = ref.current;
     if (!mesh) return;
 
-    const { cursor, pinchRatio } = frame;
+    const { cursor, pinchRatio, pinch } = frame;
     cursorWorld.visible = cursor.visible;
     mesh.visible = cursor.visible;
     if (!cursor.visible) return;
@@ -50,12 +49,12 @@ function Cursor() {
     cursorWorld.y = -(cursor.filtered.y / sh - 0.5) * height;
     mesh.position.set(cursorWorld.x, cursorWorld.y, 0.5);
 
-    // pinch 비율이 작을수록 링이 작아짐 (임계값 튜닝용 미리보기)
+    // pinch 비율이 작을수록 링이 작아지고, 잡은 상태면 흰색
     const ratio = pinchRatio ?? 1;
     const s = 0.6 + Math.min(ratio, 1) * 0.6;
     mesh.scale.setScalar(s);
     const material = mesh.material as MeshStandardMaterial;
-    material.color.set(ratio < config.pinchPreviewThreshold ? "#FFFFFF" : "#8A8A8A");
+    material.color.set(pinch.held ? "#FFFFFF" : "#8A8A8A");
   });
 
   return (

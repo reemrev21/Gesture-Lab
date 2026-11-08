@@ -1,5 +1,6 @@
 import type { CursorAnchor } from "./gesture/features";
 import type { OneEuroParams } from "./gesture/one-euro";
+import type { PinchOptions } from "./gesture/pinch";
 import type { NormRect } from "./gesture/types";
 
 export const config = {
@@ -31,6 +32,9 @@ export const config = {
   /** 커서 필터 (픽셀 단위) */
   cursorFilter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
 
-  /** 디버그 표시용 pinch 임계값 미리보기. 상태 머신은 아직 없음 (Day 4–5 작업). */
-  pinchPreviewThreshold: 0.25,
+  /** 집게 잡기/놓기 판정: 닫힘·열림 임계값(히스테리시스), 연속 프레임 수, 손이 사라졌을 때 유지 시간 */
+  pinch: { close: 0.25, open: 0.4, frames: 2, graceMs: 300 } satisfies PinchOptions,
+
+  /** 집기 지점(엄지·검지 끝 중점) 필터. 커서와 같은 값으로 시작 */
+  pinchFilter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
 };
