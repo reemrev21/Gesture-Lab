@@ -15,6 +15,7 @@ http://localhost:3000 → "카메라 켜기". 카메라는 HTTPS 또는 localhos
 |---|---|
 | D | 디버그 오버레이 (손 뼈대, 활성 영역, 필터 전/후 커서) |
 | V | 카메라 영상 표시 |
+| 1 · 2 · R · M | 콩 옮기기: 방식 고르기 · 방식 바꾸기 · 소리 끄기 |
 
 ## 구조
 
@@ -24,15 +25,18 @@ http://localhost:3000 → "카메라 켜기". 카메라는 HTTPS 또는 localhos
 
 camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화면 (R3F useFrame, rAF)
         (촬영 시각 포함)   ├ 커서 매핑 + One Euro 필터   ├─ DebugOverlay (rAF)
-                          ├ pinch 비율                  └─ Hud (250ms 폴링)
+                          ├ pinch 비율 → 집게 잡기/놓기  └─ Hud (250ms 폴링)
                           └ 주먹·속도·펀치 → punch-events (펀치 확정 시 구독자에게 알림)
 ```
 
-- `src/lib/gesture/` — React 와 무관한 순수 TS (필터, 좌표 매핑, 특징 추출, 펀치 판정). 단위 테스트 있음.
+- `src/lib/gesture/` — React 와 무관한 순수 TS (필터, 좌표 매핑, 특징 추출, 펀치·집게 판정). 단위 테스트 있음.
 - `src/lib/vision/` — getUserMedia, MediaPipe 래퍼, 비디오 프레임 단위 인식 루프, `useHandTracking` 훅
 - `src/lib/frame.ts` — 매 프레임 데이터. **React state 에 넣지 않는다** (30fps 리렌더 방지)
 - `src/lib/config.ts` — 활성 영역, 커서 기준점, 필터 파라미터 등 튜닝 값
 - `src/lib/archive/` — Archive 목록(`experiments.ts`)과 썸네일용 손 포즈(`poses.ts`)
+- `src/lib/rank/` — 콩 옮기기 랭킹: 점수 부호화·제출 검증(`score.ts`), Upstash Redis sorted set 저장소(`store.ts`)
+- `src/lib/audio/` — WebAudio 로 합성한 효과음(`sfx.ts`), 공유 AudioContext
+- `src/app/api/` — Route Handler. 서버로 가는 것은 닉네임과 점수뿐, 카메라 영상은 브라우저를 떠나지 않는다
 - `src/components/archive/` — Archive 화면 (히어로 손 그림, 목록)
 - `src/components/lab/` — 모든 실험이 공유하는 틀 (시작 화면, 카메라, 상단 막대, 디버그)
 - `src/experiments/<slug>/` — 실험별 화면
@@ -47,12 +51,18 @@ camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화
 
 `pnpm test` · `pnpm typecheck` · `pnpm lint` · `pnpm build`
 
+콩 옮기기의 `/api/rank/[mode]` 도 같은 저장소·같은 환경 변수를 쓴다. 로컬은 `vercel env pull .env.local` 로 받는다.
+환경 변수가 없으면 랭킹 API 가 503 을 돌려주고 게임은 그대로 된다. production 은 `bean:rank:*`, preview·로컬은
+`bean:dev:rank:*` 키를 써서 기록이 섞이지 않는다.
+
 ## 다음 단계
 
 - [x] 펀치 측정기 (002): 주먹 판정, 손 속도, 타격력·등급
 - [ ] 모니터 부수기 (003): 펀치 궤적으로 맞은 위치 판정, 타격력으로 파손 정도 결정
+- [x] 콩 옮기기 (005): 집게손으로 콩을 그릇에, 10알 타임어택 · 30초 챌린지, 공유 랭킹
 
-- [ ] Day 4–5: pinch(선택·드래그), 손바닥 펼침(정지 판정) 상태 머신
+- [x] Day 4–5: pinch(집기·끌기) 상태 머신 — 콩 옮기기에 적용
+- [ ] 손바닥 펼침(정지 판정) 상태 머신
 - [ ] Day 6: 스와이프 + 제스처 충돌 해소
 - [ ] Day 7: 두 손 줌
 - [ ] Day 8: 랜드마크 녹화/재생 하네스로 임계값 튜닝
