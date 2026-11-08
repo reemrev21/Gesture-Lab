@@ -1,0 +1,355 @@
+.root {
+  position: fixed;
+  inset: 0;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+/* ---------- 방식 고르기 ---------- */
+
+.select {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 88px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.selectLabel {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 300px));
+  gap: 20px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--line);
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.card kbd {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card strong {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.card span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 플레이 HUD ---------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 76px var(--gutter) 28px;
+  pointer-events: none;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.timer {
+  font-family: var(--display);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.count {
+  color: var(--level-2);
+  font-size: clamp(16px, 2vw, 22px);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  min-height: 1.6em;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.hint:empty {
+  background: transparent;
+}
+
+/* 소리 토글: 오른쪽 아래, 상단 막대의 토글과 같은 모양 */
+.tools {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 28px;
+  z-index: 2; /* 결과 화면 위에서도 누를 수 있게 */
+  pointer-events: auto;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--muted);
+  color: var(--line);
+}
+
+.toggle kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- 결과 ---------- */
+
+.result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 88px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.resultMode {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.resultScore {
+  font-family: var(--display);
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.resultActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.primary {
+  padding: 13px 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: #d6d6d6;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 12px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  border-color: var(--line);
+}
+
+.secondary kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- 결과: 닉네임 입력 ---------- */
+
+.enter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.enter .note {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.nickInput {
+  width: 220px;
+  padding: 12px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.nickInput:focus {
+  border-color: var(--line);
+}
+
+.nickInput::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- 결과: 랭킹 ---------- */
+
+.board {
+  width: min(100%, 360px);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board li:first-child {
+  border-top: none;
+}
+
+.board .me {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--line);
+}
+
+.nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standing {
+  color: var(--line);
+  font-size: 15px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}

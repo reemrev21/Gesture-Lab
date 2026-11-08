@@ -8,6 +8,7 @@ import { useHandTracking } from "@/lib/vision/use-hand-tracking";
 import { HandGlyph } from "../archive/HandGlyph";
 import { DebugOverlay } from "./DebugOverlay";
 import { ExperimentView } from "./ExperimentView";
+import { isTypingTarget } from "./keys";
 import styles from "./lab.module.css";
 
 const LOADING_LABEL = {
@@ -33,6 +34,7 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "d" || e.key === "D") useStatus.getState().toggleDebug();
       if (e.key === "v" || e.key === "V") useStatus.getState().toggleVideo();
