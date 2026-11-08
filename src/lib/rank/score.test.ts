@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { decodeCount30, describeScore, encodeCount30, isRankMode, LIMITS, normalizeNick, validateSubmission } from "./score";
+
+describe("count30 점수 부호화", () => {
+  it("encode/decode 가 왕복한다", () => {
+    expect(encodeCount30(14, 25_300)).toBe(14_004_700);
+    expect(decodeCount30(14_004_700)).toEqual({ count: 14, lastInMs: 25_300 });
+  });
+
+  it("개수가 같으면 빨리 채운 쪽이 큰 점수", () => {
+    expect(encodeCount30(14, 20_000)).toBeGreaterThan(encodeCount30(14, 29_000));
+    // 개수가 하나 많으면 아무리 늦어도 더 큰 점수
+    expect(encodeCount30(15, 30_000)).toBeGreaterThan(encodeCount30(14, 0));
+  });
+});
+
+describe("normalizeNick", () => {
+  it("공백 정리", () => {
+    expect(normalizeNick("  철수   김 ")).toBe("철수 김");
+  });
+
+  it("제어 문자 제거", () => {
+    expect(normalizeNick("a\u0007b")).toBe("ab");
+  });
+
+  it("빈 문자열·공백만·문자열 아님 → null", () => {
+    expect(normalizeNick("")).toBeNull();
+    expect(normalizeNick("   ")).toBeNull();
+    expect(normalizeNick("\u0007")).toBeNull();
+    expect(normalizeNick(123)).toBeNull();
+    expect(normalizeNick(null)).toBeNull();
+    expect(normalizeNick(undefined)).toBeNull();
+    expect(normalizeNick(["a"])).toBeNull();
+  });
+
+  it("코드 포인트 12자는 통과, 13자는 null", () => {
+    expect(normalizeNick("😀".repeat(12))).toBe("😀".repeat(12));
+    expect(normalizeNick("😀".repeat(13))).toBeNull();
+    expect(normalizeNick("가".repeat(12))).toBe("가".repeat(12));
+    expect(normalizeNick("가".repeat(13))).toBeNull();
+  });
+});
+
+describe("validateSubmission", () => {
+  it("time10: 3000·600000 경계 통과, 2999·600001 거절", () => {
+    expect(validateSubmission("time10", { nick: "a", ms: LIMITS.time10.minMs })).toEqual({ ok: true, nick: "a", score: 3000 });
+    expect(validateSubmission("time10", { nick: "a", ms: LIMITS.time10.maxMs })).toEqual({ ok: true, nick: "a", score: 600_000 });
+    expect(validateSubmission("time10", { nick: "a", ms: 2999 }).ok).toBe(false);
+    expect(validateSubmission("time10", { nick: "a", ms: 600_001 }).ok).toBe(false);
+    expect(validateSubmission("time10", { nick: "a", ms: 1234.5 }).ok).toBe(false);
+  });
+
+  it("count30: count 1·40 통과, 0·41 거절, lastInMs 30001 거절, 음수 거절", () => {
+    expect(validateSubmission("count30", { nick: "a", count: 1, lastInMs: 30_000 })).toEqual({
+      ok: true,
+      nick: "a",
+      score: encodeCount30(1, 30_000),
+    });
+    expect(validateSubmission("count30", { nick: "a", count: 40, lastInMs: 0 })).toEqual({
+      ok: true,
+      nick: "a",
+      score: encodeCount30(40, 0),
+    });
+    expect(validateSubmission("count30", { nick: "a", count: 0, lastInMs: 0 }).ok).toBe(false);
+    expect(validateSubmission("count30", { nick: "a", count: 41, lastInMs: 0 }).ok).toBe(false);
+    expect(validateSubmission("count30", { nick: "a", count: 5, lastInMs: 30_001 }).ok).toBe(false);
+    expect(validateSubmission("count30", { nick: "a", count: 5, lastInMs: -1 }).ok).toBe(false);
+  });
+
+  it("body 가 배열·null·문자열·숫자 문자열이면 ok:false", () => {
+    expect(validateSubmission("time10", ["x"]).ok).toBe(false);
+    expect(validateSubmission("time10", null).ok).toBe(false);
+    expect(validateSubmission("time10", "x").ok).toBe(false);
+    expect(validateSubmission("time10", { nick: "a", ms: "123" }).ok).toBe(false);
+    expect(validateSubmission("count30", { nick: "a", count: "5", lastInMs: 100 }).ok).toBe(false);
+    expect(validateSubmission("time10", { nick: "", ms: 5000 }).ok).toBe(false);
+    expect(validateSubmission("time10", { ms: 5000 }).ok).toBe(false);
+  });
+
+  it("NaN·Infinity 거절", () => {
+    expect(validateSubmission("time10", { nick: "a", ms: Number.NaN }).ok).toBe(false);
+    expect(validateSubmission("time10", { nick: "a", ms: Number.POSITIVE_INFINITY }).ok).toBe(false);
+    expect(validateSubmission("count30", { nick: "a", count: Number.NaN, lastInMs: 0 }).ok).toBe(false);
+    expect(validateSubmission("count30", { nick: "a", count: 3, lastInMs: Number.POSITIVE_INFINITY }).ok).toBe(false);
+  });
+});
+
+describe("describeScore / isRankMode", () => {
+  it("describeScore", () => {
+    expect(describeScore("time10", 23_410)).toBe("23.41초");
+    expect(describeScore("count30", encodeCount30(14, 25_300))).toBe("14알");
+  });
+
+  it("isRankMode", () => {
+    expect(isRankMode("time10")).toBe(true);
+    expect(isRankMode("count30")).toBe(true);
+    expect(isRankMode("count20")).toBe(false);
+    expect(isRankMode("")).toBe(false);
+  });
+});
