@@ -98,13 +98,22 @@ export const experiments: Experiment[] = [
     glyph: { pose: "fist", rotate: -24 },
   },
   {
-    slug: "pinch-drag",
+    slug: "bean-transfer",
     no: "005",
-    title: "집어서 옮기기",
-    kind: "research",
-    status: "planned",
-    summary: "집게손으로 물체를 잡았다 놓습니다. 잡기와 놓기를 가르는 손가락 간격을 찾습니다.",
+    title: "콩 옮기기",
+    kind: "game",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "집게손으로 콩을 집어 그릇에 옮깁니다. 10알을 가장 빨리 옮기거나, 30초 안에 가장 많이 옮겨 랭킹에 이름을 올립니다.",
     glyph: { pose: "pinch", rotate: 18 },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손바닥을 보여 주세요.",
+      "엄지와 검지를 모으면 커서 아래 콩이 손에 붙습니다.",
+      "그릇 위에서 손가락을 벌리면 콩이 들어갑니다. 밖에서 벌리면 떨어져요.",
+      "첫 콩을 집는 순간부터 시간을 잽니다.",
+    ],
+    defaults: { debug: false },
   },
   {
     slug: "card-swipe",
