@@ -33,6 +33,118 @@
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* ---------- 왼쪽 사용법 카드 (H 키로 숨김) ---------- */
+
+/* 점토가 가운데라 왼쪽은 비어 있다. 지금 하는 동작의 줄만 밝히고 나머지는 흐리게 */
+.guide {
+  position: absolute;
+  top: 50%;
+  left: var(--gutter);
+  width: min(280px, calc(50% - 160px));
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(8px);
+  transform: translateY(-50%);
+  word-break: keep-all;
+}
+
+.guideSteps {
+  display: grid;
+  gap: 14px;
+  counter-reset: step;
+}
+
+.guideStep {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  column-gap: 10px;
+  color: var(--muted);
+  counter-increment: step;
+  transition: color 0.2s;
+}
+
+.guideStep::before {
+  content: counter(step);
+  display: grid;
+  grid-row: span 3;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 12px;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.guideTitle {
+  color: var(--line);
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.guideHow {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.guideResult {
+  font-size: 13px;
+}
+
+/* 지금 하고 있는 동작 */
+.guide[data-active="shape"] .guideStep[data-step="shape"],
+.guide[data-active="lift"] .guideStep[data-step="lift"],
+.guide[data-active="look"] .guideStep[data-step="look"] {
+  color: var(--line);
+}
+
+.guide[data-active="shape"] .guideStep[data-step="shape"]::before,
+.guide[data-active="lift"] .guideStep[data-step="lift"]::before,
+.guide[data-active="look"] .guideStep[data-step="look"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.guideKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.guideKeys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.guideKeys kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--rule);
+  color: var(--line);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 /* ---------- 아래 판: 안내 · 높이 · 버튼 ---------- */
 
 .panel {
@@ -182,6 +294,35 @@
 
 .debugRow span:last-child {
   font-variant-numeric: tabular-nums;
+}
+
+/* 좁은 화면: 점토와 겹치지 않게 사용법은 위쪽에 한 줄 띠로 */
+@media (max-width: 760px) {
+  .guide {
+    top: 64px;
+    right: var(--gutter);
+    width: auto;
+    padding: 10px 12px;
+    transform: none;
+  }
+
+  .guideSteps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .guideStep {
+    grid-template-columns: 1fr;
+  }
+
+  .guideStep::before {
+    display: none;
+  }
+
+  .guideResult,
+  .guideKeys {
+    display: none;
+  }
 }
 
 @media (max-width: 600px) {

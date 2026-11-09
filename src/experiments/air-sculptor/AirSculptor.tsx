@@ -60,6 +60,15 @@ const HINT: Record<HintKey, string> = {
   duplicate: "두 손이 같은 손으로 잡혔어요. 손을 조금 벌려 보세요",
 };
 
+type GuideStep = "shape" | "lift" | "look";
+
+/** 왼쪽 사용법 카드. 지금 하고 있는 동작의 줄이 밝아진다 */
+const GUIDE: { step: GuideStep; title: string; how: string; result: string }[] = [
+  { step: "shape", title: "빚기", how: "두 손을 점토 양옆에", result: "오므리면 잘록 · 펼치면 볼록" },
+  { step: "lift", title: "키 키우기", how: "꼭대기를 감싸고 위로", result: "손을 떼면 화면이 물러나요" },
+  { step: "look", title: "둘러보기", how: "한 손만 남기고 손목 기울이기", result: "위에서 내려다봐요" },
+];
+
 const MODE_LABEL: Record<SculptMode, string> = {
   shape: "빚기",
   look: "살펴보기",
@@ -97,6 +106,7 @@ interface Sim {
 interface Ui {
   anchors: Record<Hand, HTMLDivElement | null>;
   hint: HTMLParagraphElement | null;
+  guide: HTMLElement | null;
   height: HTMLSpanElement | null;
   width: HTMLSpanElement | null;
   debug: Partial<Record<DebugKey, HTMLSpanElement | null>>;
@@ -149,8 +159,9 @@ const put = (el: HTMLElement | null | undefined, text: string) => {
 export default function AirSculptor() {
   const showDebug = useStatus((s) => s.showDebug);
   const [saving, setSaving] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
   const simRef = useRef<Sim>(createSim());
-  const uiRef = useRef<Ui>({ anchors: { Left: null, Right: null }, hint: null, height: null, width: null, debug: {} });
+  const uiRef = useRef<Ui>({ anchors: { Left: null, Right: null }, hint: null, guide: null, height: null, width: null, debug: {} });
 
   useEffect(() => {
     const sim = simRef.current;
@@ -160,6 +171,7 @@ export default function AirSculptor() {
       const key = shortcutKey(e);
       if (key === "r") resetClay(sim);
       else if (key === "s") void saveClay(sim, setSaving);
+      else if (key === "h") setShowGuide((v) => !v);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -189,6 +201,37 @@ export default function AirSculptor() {
           aria-hidden="true"
         />
       ))}
+
+      {showGuide && (
+        <section
+          ref={(el) => {
+            uiRef.current.guide = el;
+          }}
+          className={styles.guide}
+          aria-label="사용법"
+        >
+          <ol className={styles.guideSteps}>
+            {GUIDE.map((g) => (
+              <li key={g.step} className={styles.guideStep} data-step={g.step}>
+                <span className={styles.guideTitle}>{g.title}</span>
+                <span className={styles.guideHow}>{g.how}</span>
+                <span className={styles.guideResult}>{g.result}</span>
+              </li>
+            ))}
+          </ol>
+          <p className={styles.guideKeys}>
+            <span>
+              <kbd>S</kbd>GLB 저장
+            </span>
+            <span>
+              <kbd>R</kbd>새 점토
+            </span>
+            <span>
+              <kbd>H</kbd>사용법 숨기기
+            </span>
+          </p>
+        </section>
+      )}
 
       <footer className={styles.panel}>
         <p
@@ -225,6 +268,11 @@ export default function AirSculptor() {
             </span>
           </p>
           <div className={styles.actions}>
+            {!showGuide && (
+              <button type="button" className={styles.button} onClick={() => setShowGuide(true)}>
+                <kbd>H</kbd>사용법
+              </button>
+            )}
             <button type="button" className={styles.button} onClick={() => resetClay(simRef.current)}>
               <kbd>R</kbd>새 점토
             </button>
@@ -423,6 +471,10 @@ function Studio({ simRef, uiRef }: { simRef: RefObject<Sim>; uiRef: RefObject<Ui
       const hintMode = sim.notice ? "notice" : hint;
       if (ui.hint.dataset.mode !== hintMode) ui.hint.dataset.mode = hintMode;
       put(ui.hint, sim.notice ? sim.notice.text : HINT[hint]);
+    }
+    if (ui.guide) {
+      const step: GuideStep | "" = lifting ? "lift" : mode === "shape" ? "shape" : mode === "look" ? "look" : "";
+      if (ui.guide.dataset.active !== step) ui.guide.dataset.active = step;
     }
     put(ui.height, `${(clay.height * CM).toFixed(1)}cm`);
     put(ui.width, `${(Math.max(...clay.radii) * 2 * CM).toFixed(1)}cm`);
