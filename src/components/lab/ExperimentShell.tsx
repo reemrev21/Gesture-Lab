@@ -8,7 +8,7 @@ import { useHandTracking } from "@/lib/vision/use-hand-tracking";
 import { HandGlyph } from "../archive/HandGlyph";
 import { DebugOverlay } from "./DebugOverlay";
 import { ExperimentView } from "./ExperimentView";
-import { isTypingTarget } from "./keys";
+import { isTypingTarget, shortcutKey } from "./keys";
 import styles from "./lab.module.css";
 
 const LOADING_LABEL = {
@@ -36,8 +36,10 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "d" || e.key === "D") useStatus.getState().toggleDebug();
-      if (e.key === "v" || e.key === "V") useStatus.getState().toggleVideo();
+      // 자판 위치로 본다: 한글 입력 상태에서도 D·V 가 동작한다
+      const key = shortcutKey(e);
+      if (key === "d") useStatus.getState().toggleDebug();
+      if (key === "v") useStatus.getState().toggleVideo();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

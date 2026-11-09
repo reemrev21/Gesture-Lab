@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { shortcutKey } from "@/components/lab/keys";
 import { frame } from "@/lib/frame";
 import {
   EFFECTIVE_MASS_KG,
@@ -109,7 +110,7 @@ export default function PunchMeter() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "r" || e.key === "R") reset();
+      if (shortcutKey(e) === "r") reset();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

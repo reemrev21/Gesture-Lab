@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isTypingTarget } from "@/components/lab/keys";
+import { isTypingTarget, shortcutKey } from "@/components/lab/keys";
 import { createSfx, type Sfx } from "@/lib/audio/sfx";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
@@ -47,8 +47,9 @@ export default function BeanTransfer() {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "r" || e.key === "R") setStage({ kind: "select" });
-      else if (e.key === "m" || e.key === "M") toggleMuted();
+      const key = shortcutKey(e);
+      if (key === "r") setStage({ kind: "select" });
+      else if (key === "m") toggleMuted();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
