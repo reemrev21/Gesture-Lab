@@ -79,6 +79,8 @@ export interface FrameState {
   detectCount: number;
   /** 누적 인식 시간 (HUD 에서 구간 평균 계산용) */
   detectMsTotal: number;
+  /** 최근 인식 프레임의 촬영 시각(초, DetectionInfo.frameTimeS). 속도는 처리 시각이 아니라 이것으로 잰다 (012) */
+  frameTimeS: number;
 }
 
 export const frame: FrameState = createInitialFrame();
@@ -110,5 +112,6 @@ function createInitialFrame(): FrameState {
     detectMs: 0,
     detectCount: 0,
     detectMsTotal: 0,
+    frameTimeS: 0,
   };
 }

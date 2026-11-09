@@ -1,0 +1,536 @@
+/* 012 핑거 블레이드. 매 프레임 바뀌는 값(점수, X, 게이지, 피버 막대, 안내)은 rAF 가 속성·style·textContent 를 직접 고친다. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- 위: 점수 · 놓친 수 · 소리 ---------- */
+
+.hud {
+  position: absolute;
+  top: 60px;
+  right: var(--gutter);
+  left: var(--gutter);
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.score {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7);
+  transform-origin: left center;
+}
+
+.tick {
+  animation: tick 0.18s ease-out;
+}
+
+.bump {
+  animation: bump 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+@keyframes tick {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes bump {
+  40% {
+    color: #ffe066;
+    transform: scale(1.22);
+  }
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.lives {
+  display: flex;
+  gap: 6px;
+}
+
+.life {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.22);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  transition:
+    color 0.2s,
+    transform 0.2s;
+}
+
+.life[data-on] {
+  color: #ff4d4d;
+  transform: scale(1.12);
+}
+
+.mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.mute:hover {
+  border-color: var(--line);
+  color: var(--line);
+}
+
+.mute kbd,
+.secondary kbd,
+.primary kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wobble {
+  animation: wobble 0.4s ease-in-out;
+}
+
+@keyframes wobble {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* ---------- 피버 ---------- */
+
+.fever {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.8);
+  transition:
+    opacity 0.25s,
+    transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.fever[data-on] {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+.feverText {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(34px, 4.4vw, 56px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, #ffd34d, #ff8a3d, #ff4d9a, #ffd34d);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 12px rgba(255, 140, 60, 0.55));
+}
+
+.fever[data-on] .feverText {
+  animation:
+    fever-shine 1.2s linear infinite,
+    fever-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes fever-shine {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+@keyframes fever-pulse {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+.feverTrack {
+  width: min(260px, 50vw);
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.feverBar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff8a3d, #ffd34d);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* ---------- 아래: 손날 게이지 · 안내 ---------- */
+
+.bottom {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 22px;
+  left: var(--gutter);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gaugeTrack {
+  position: relative;
+  width: min(280px, 56vw);
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.gaugeFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3d7bff, #8fe3ff);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.15s ease-out;
+}
+
+.gaugeLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.gauge[data-full] .gaugeTrack {
+  border-color: #8fe3ff;
+  box-shadow: 0 0 16px rgba(120, 210, 255, 0.7);
+  animation: gauge-glow 0.7s ease-in-out infinite alternate;
+}
+
+.gauge[data-full] .gaugeLabel {
+  color: #bfefff;
+  font-weight: 600;
+}
+
+@keyframes gauge-glow {
+  to {
+    box-shadow: 0 0 28px rgba(120, 210, 255, 1);
+  }
+}
+
+.hint {
+  min-height: 1.4em;
+  margin: 0;
+  padding: 9px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: clamp(14px, 1.5vw, 18px);
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.hint[data-on] {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.7);
+  opacity: 1;
+}
+
+/* ---------- 디버그 (D) ---------- */
+
+.debug {
+  position: absolute;
+  top: 140px;
+  left: var(--gutter);
+  z-index: 4;
+  max-width: min(460px, calc(100% - 2 * var(--gutter)));
+  max-height: calc(100% - 220px);
+  margin: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #cfe8ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+/* ---------- 결과 ---------- */
+
+.result {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 88px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.66);
+  pointer-events: auto;
+  user-select: text;
+  animation: result-in 0.35s ease-out;
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.resultScore {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(56px, 9vw, 112px);
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stats dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.resultActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary:has(kbd) {
+  padding-left: 14px;
+}
+
+.primary kbd {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.primary:hover {
+  background: #d6d6d6;
+}
+
+.primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  border-color: var(--line);
+}
+
+.enter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.enter .note {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.nickInput {
+  width: 220px;
+  padding: 12px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.nickInput:focus {
+  border-color: var(--line);
+}
+
+.nickInput::placeholder {
+  color: var(--muted);
+}
+
+.board {
+  width: min(100%, 360px);
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  list-style: none;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board li:first-child {
+  border-top: none;
+}
+
+.board .me {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--line);
+}
+
+.nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standing {
+  margin: 0;
+  color: var(--line);
+  font-size: 15px;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .stats {
+    gap: 18px;
+  }
+
+  .debug {
+    font-size: 10px;
+  }
+}

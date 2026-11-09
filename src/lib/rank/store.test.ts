@@ -103,3 +103,19 @@ describe("submitScore (명화 퍼즐)", () => {
     expect(res.top.map((e) => e.nick)).toEqual(["영희", "철수"]);
   });
 });
+
+describe("rankKey (핑거 블레이드)", () => {
+  it("blade 는 방식 이름 없이 blade:rank / blade:dev:rank", () => {
+    expect(rankKey("blade", "production")).toBe("blade:rank");
+    expect(rankKey("blade", "preview")).toBe("blade:dev:rank");
+    expect(rankKey("blade", undefined)).toBe("blade:dev:rank");
+  });
+});
+
+describe("submitScore (핑거 블레이드)", () => {
+  it("점수는 클수록 위다 (zrevrank, 역순 zrange)", async () => {
+    const res = await submitScore(fakeRedis([["영희", 40], ["철수", 120]]), "blade", "영희", 40);
+    expect(res.rank).toBe(2);
+    expect(res.top.map((e) => e.nick)).toEqual(["철수", "영희"]);
+  });
+});

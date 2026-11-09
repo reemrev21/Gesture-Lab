@@ -2,11 +2,13 @@
 export type BeanMode = "time10" | "count30";
 /** 명화 퍼즐: 조각 수별 완성 시간(ms, 작을수록 좋음) */
 export type PuzzleMode = "puzzle9" | "puzzle16" | "puzzle25" | "puzzle36";
-export type RankMode = BeanMode | PuzzleMode;
+/** 핑거 블레이드: 점수(클수록 좋음). 방식이 하나뿐이다 */
+export type BladeMode = "blade";
+export type RankMode = BeanMode | PuzzleMode | BladeMode;
 
 export const PUZZLE_MODES: readonly PuzzleMode[] = ["puzzle9", "puzzle16", "puzzle25", "puzzle36"];
 
-export const RANK_MODES: readonly RankMode[] = ["time10", "count30", ...PUZZLE_MODES];
+export const RANK_MODES: readonly RankMode[] = ["time10", "count30", ...PUZZLE_MODES, "blade"];
 
 export const PUZZLE_PIECES: Record<PuzzleMode, number> = { puzzle9: 9, puzzle16: 16, puzzle25: 25, puzzle36: 36 };
 
@@ -17,6 +19,7 @@ export const MODE_LABEL: Record<RankMode, string> = {
   puzzle16: "16조각",
   puzzle25: "25조각",
   puzzle36: "36조각",
+  blade: "핑거 블레이드",
 };
 
 export function isPuzzleMode(mode: RankMode): mode is PuzzleMode {
@@ -39,7 +42,11 @@ export interface TopResponse {
   top: RankEntry[];
 }
 
-export type SubmitBody = { nick: string; ms: number } | { nick: string; count: number; lastInMs: number };
+export type SubmitBody =
+  | { nick: string; ms: number }
+  | { nick: string; count: number; lastInMs: number }
+  /** 핑거 블레이드: 점수 */
+  | { nick: string; score: number };
 
 export interface SubmitResponse {
   mode: RankMode;

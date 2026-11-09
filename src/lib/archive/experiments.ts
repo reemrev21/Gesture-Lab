@@ -207,6 +207,26 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "finger-blade",
+    no: "012",
+    title: "핑거 블레이드",
+    kind: "game",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "검지로 허공의 과일을 베는 게임입니다. 손가락을 빠르게 휘두를 때만 칼날이 되어, 그냥 옮기는 손과 실제 베기를 구분합니다. 20번 연속으로 베면 10초 피버, 게이지가 차면 손날을 세워 화면 전체를 한 번에 벱니다.",
+    glyph: { pose: "point" },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 검지를 편 손을 보여 주세요.",
+      "검지를 빠르게 그어야 베어집니다. 천천히 옮기는 손은 칼날이 아니에요. 가운데 수박을 베면 시작합니다.",
+      "과일을 5번 놓치면 끝나요. 폭탄을 베도 하나를 잃습니다. 주먹을 쥐면 아무것도 베지 않아요.",
+      "20번 연속으로 베면 10초 동안 피버! 과일이 쏟아지고 폭탄이 없으며 놓쳐도 괜찮아요.",
+      "아래 게이지가 다 차면 네 손가락을 쭉 펴 손날을 세우고 크게 휘두르세요. 화면의 모든 과일을 한 번에 벱니다.",
+      "R 키로 다시 하고, M 키로 소리를 끄고 켭니다. D 키를 누르면 자세·속도 판정이 보여요.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

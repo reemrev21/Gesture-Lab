@@ -9,6 +9,8 @@ export const LIMITS = {
   count30: { minCount: 1, maxCount: 40, maxLastInMs: 30_000 },
   /** 명화 퍼즐: 조각 하나에 1초도 안 걸린 기록과 60분을 넘긴 기록은 받지 않는다 */
   puzzle: { msPerPiece: 1_000, maxMs: 3_600_000 },
+  /** 핑거 블레이드: 점수 정수 */
+  blade: { minScore: 1, maxScore: 9_999 },
 } as const;
 
 const COUNT_UNIT = 1_000_000;
@@ -57,6 +59,12 @@ export function validateSubmission(mode: RankMode, body: unknown): Validated {
   const nick = normalizeNick(b.nick);
   if (nick === null) return { ok: false, error: "invalid-nick" };
 
+  if (mode === "blade") {
+    const { minScore, maxScore } = LIMITS.blade;
+    if (!isIntegerIn(b.score, minScore, maxScore)) return { ok: false, error: "invalid-score" };
+    return { ok: true, nick, score: b.score };
+  }
+
   // count30 이 아니면 모두 시간 기록(ms). 범위만 방식마다 다르다
   if (mode !== "count30") {
     const { minMs, maxMs } = timeRange(mode);
@@ -78,8 +86,9 @@ export function formatDuration(ms: number): string {
   return minutes === 0 ? `${seconds}초` : `${minutes}분 ${seconds.padStart(5, "0")}초`;
 }
 
-/** 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초" */
+/** 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초", blade "1,234점" */
 export function describeScore(mode: RankMode, score: number): string {
+  if (mode === "blade") return `${score.toLocaleString("ko-KR")}점`;
   if (mode === "time10") return `${(score / 1000).toFixed(2)}초`;
   if (isPuzzleMode(mode)) return formatDuration(score);
   return `${decodeCount30(score).count}알`;

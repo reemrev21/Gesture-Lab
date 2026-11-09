@@ -47,6 +47,7 @@ export class HandPipeline {
     frame.detectMs = info.detectMs;
     frame.detectCount += 1;
     frame.detectMsTotal += info.detectMs;
+    frame.frameTimeS = info.frameTimeS;
 
     const preferred = hands.findIndex((h) => h.handedness === config.primaryHand);
     const primaryIndex = preferred !== -1 ? preferred : hands.length > 0 ? 0 : -1;

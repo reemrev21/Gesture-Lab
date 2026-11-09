@@ -126,3 +126,26 @@ describe("명화 퍼즐 방식", () => {
     expect(isRankMode("puzzle10")).toBe(false);
   });
 });
+
+describe("핑거 블레이드 (blade)", () => {
+  it("isRankMode 가 blade 를 받는다", () => {
+    expect(isRankMode("blade")).toBe(true);
+  });
+
+  it("점수는 정수 1~9999 만 받는다", () => {
+    expect(validateSubmission("blade", { nick: "철수", score: 1 })).toEqual({ ok: true, nick: "철수", score: 1 });
+    expect(validateSubmission("blade", { nick: "철수", score: LIMITS.blade.maxScore })).toMatchObject({ ok: true });
+    for (const score of [0, 10_000, 1.5, "12", Number.NaN, null]) {
+      expect(validateSubmission("blade", { nick: "철수", score })).toEqual({ ok: false, error: "invalid-score" });
+    }
+  });
+
+  it("닉네임 규칙은 다른 방식과 같다", () => {
+    expect(validateSubmission("blade", { nick: " ", score: 5 })).toEqual({ ok: false, error: "invalid-nick" });
+  });
+
+  it("describeScore 는 천 단위 쉼표와 '점'", () => {
+    expect(describeScore("blade", 1234)).toBe("1,234점");
+    expect(describeScore("blade", 7)).toBe("7점");
+  });
+});
