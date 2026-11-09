@@ -11,6 +11,7 @@ import {
   type HandInput,
   type PuzzleEvent,
   type PuzzleInput,
+  PUZZLE_PINCH,
   type PuzzleLoopState,
   stepPuzzle,
 } from "./loop";
@@ -137,12 +138,39 @@ describe("stepPuzzle", () => {
     for (let i = 0; i < 2; i++) f.feed({ Left: L(SHUT, { x: 200, y: 300 }), Right: L(SHUT, { x: 950, y: 300 }) });
     expect(game.heldPiece("Left")).toBe(a);
     expect(game.heldPiece("Right")).toBe(b);
-    // 오른손만 놓는다 (releaseFrames 3)
-    for (let i = 0; i < 3; i++) f.feed({ Left: L(SHUT, { x: 220, y: 300 }), Right: L(OPEN, { x: 900, y: 320 }) });
+    // 오른손만 놓는다
+    for (let i = 0; i < (PUZZLE_PINCH.releaseFrames ?? 1); i++) f.feed({ Left: L(SHUT, { x: 220, y: 300 }), Right: L(OPEN, { x: 900, y: 320 }) });
     expect(game.heldPiece("Right")).toBeNull();
     expect(game.heldPiece("Left")).toBe(a);
     expect({ x: b.x, y: b.y }).toEqual({ x: 900, y: 320 });
     expect(f.events).toEqual(["grab", "grab", "drop"]);
+  });
+
+  it("옮기는 중 집게 비율이 잠깐 0.6 으로 벌어져도 조각을 떨어뜨리지 않는다", () => {
+    const game = makeGame();
+    const p = game.pieces[0];
+    put(p, { x: 200, y: 300 });
+    const f = feeder(game, createPuzzleLoopState());
+    f.feed({ Right: { ratio: SHUT, point: { x: 200, y: 300 } } });
+    f.feed({ Right: { ratio: SHUT, point: { x: 200, y: 300 } } });
+    // 빠르게 끌면 손끝이 흐려져 비율이 몇 프레임 튄다
+    for (let i = 0; i < 4; i++) f.feed({ Right: { ratio: 0.6, point: { x: 230 + i * 30, y: 300 } } });
+    f.feed({ Right: { ratio: SHUT, point: { x: 380, y: 300 } } });
+    expect(game.heldPiece("Right")).toBe(p);
+    expect(f.events).toEqual(["grab"]);
+  });
+
+  it("옮기는 중 손이 1초쯤 안 보여도 조각을 계속 든다", () => {
+    const game = makeGame();
+    const p = game.pieces[0];
+    put(p, { x: 200, y: 300 });
+    const f = feeder(game, createPuzzleLoopState());
+    f.feed({ Right: { ratio: SHUT, point: { x: 200, y: 300 } } });
+    f.feed({ Right: { ratio: SHUT, point: { x: 200, y: 300 } } });
+    for (let i = 0; i < 30; i++) f.feed({}); // 약 1초
+    f.feed({ Right: { ratio: SHUT, point: { x: 260, y: 300 } } });
+    expect(game.heldPiece("Right")).toBe(p);
+    expect(f.events).toEqual(["grab"]);
   });
 
   it("손이 사라진 채 graceMs 가 지나면 제자리 위여도 끼우지 않고 drop", () => {
@@ -153,7 +181,7 @@ describe("stepPuzzle", () => {
     const f = feeder(game, createPuzzleLoopState());
     f.feed({ Right: { ratio: SHUT, point: t } });
     f.feed({ Right: { ratio: SHUT, point: t } });
-    for (let i = 0; i < 30; i++) f.feed({});
+    for (let i = 0; i < 45; i++) f.feed({});
     expect(p.locked).toBe(false);
     expect(game.heldPiece("Right")).toBeNull();
     expect(f.events).toEqual(["grab", "drop"]);
@@ -169,7 +197,7 @@ describe("stepPuzzle", () => {
       f.feed({ Right: { ratio: SHUT, point: { x: 200, y: 300 } } });
       f.feed({ Right: { ratio: SHUT, point: { x: 200, y: 300 } } });
       f.feed({ Right: { ratio: SHUT, point: t } });
-      for (let i = 0; i < 3; i++) last = f.feed({ Right: { ratio: OPEN, point: t } });
+      for (let i = 0; i < (PUZZLE_PINCH.releaseFrames ?? 1); i++) last = f.feed({ Right: { ratio: OPEN, point: t } });
       // 다음 조각을 위해 손을 판 밖으로
       if (last !== "done") f.feed({ Right: { ratio: OPEN, point: { x: 950, y: 550 } } });
     }

@@ -143,7 +143,12 @@ export class PuzzleGame {
 
     const t = targetCenter(this.layout, p.col, p.row);
     if (reason !== "released" || Math.hypot(p.x - t.x, p.y - t.y) > this.layout.snapR) {
-      // 놓은 자리에서 맨 위로 — 든 동안 그려지던 모습 그대로 남게
+      // 놓은 자리 바로 곁, 몸통이 영역 안이고 홈까지 다른 조각과 안 겹치는 곳에 내려놓는다
+      const others = this.pieces.filter((q) => q !== p && !q.locked && q.heldBy === null);
+      const spot = settleSpot(p, others, this.layout);
+      p.x = spot.x;
+      p.y = spot.y;
+      // 맨 위로 — 든 동안 그려지던 모습 그대로 남게
       this.order = [...this.order.filter((id) => id !== p.id), p.id];
       return "drop";
     }
@@ -188,6 +193,45 @@ export class PuzzleGame {
   result(): { mode: PuzzleMode; ms: number } {
     return { mode: this.mode, ms: this.elapsed(this.endedAt ?? 0) };
   }
+}
+
+/**
+ * 놓을 자리. 조각 중심이 될 수 있는 곳(몸통이 bounds 안) 가운데, 다른 조각의 바깥 상자(몸통 + 사방 홈 여유)와
+ * 겹치지 않으면서 원하는 곳에서 가장 가까운 점. 장애물이 모두 축 정렬 사각형이라 답은 원하는 좌표이거나
+ * 장애물·영역 경계 위에 있으니 그 후보들만 본다. 빈 곳이 없으면 영역 안에만 맞춘다.
+ */
+function settleSpot(want: Vec2, others: readonly Vec2[], layout: PuzzleLayout): Vec2 {
+  const { bounds, cell, grabMargin: m } = layout;
+  const hw = cell.w / 2;
+  const hh = cell.h / 2;
+  const area: Rect = {
+    x0: Math.min(bounds.x0 + hw, (bounds.x0 + bounds.x1) / 2),
+    x1: Math.max(bounds.x1 - hw, (bounds.x0 + bounds.x1) / 2),
+    y0: Math.min(bounds.y0 + hh, (bounds.y0 + bounds.y1) / 2),
+    y1: Math.max(bounds.y1 - hh, (bounds.y0 + bounds.y1) / 2),
+  };
+  const here = clampTo(want, area);
+  const w = cell.w + 2 * m;
+  const h = cell.h + 2 * m;
+  const EPS = 1e-6;
+  const free = (c: Vec2) => others.every((q) => Math.abs(c.x - q.x) >= w - EPS || Math.abs(c.y - q.y) >= h - EPS);
+  if (free(here)) return here;
+
+  const within = (v: number, lo: number, hi: number) => v >= lo - EPS && v <= hi + EPS;
+  const xs = [here.x, area.x0, area.x1, ...others.flatMap((q) => [q.x - w, q.x + w])].filter((x) => within(x, area.x0, area.x1));
+  const ys = [here.y, area.y0, area.y1, ...others.flatMap((q) => [q.y - h, q.y + h])].filter((y) => within(y, area.y0, area.y1));
+  let best: Vec2 | null = null;
+  let bestD = Infinity;
+  for (const x of xs) {
+    for (const y of ys) {
+      const d = Math.hypot(x - want.x, y - want.y);
+      if (d < bestD && free({ x, y })) {
+        best = { x, y };
+        bestD = d;
+      }
+    }
+  }
+  return best ?? here;
 }
 
 function clampTo(p: Vec2, r: Rect): Vec2 {

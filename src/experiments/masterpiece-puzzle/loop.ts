@@ -11,8 +11,16 @@ import { targetCenter } from "./layout";
  * 손마다 자체 `PinchTracker` 를 `frame.pinches[hand].ratio` 로 돌린다 (콩 옮기기와 같은 방식).
  */
 
-/** 출발점은 콩 옮기기의 게임 전용 값. 퍼즐은 빨리 옮기는 게임이 아니라 실측 뒤 더 너그럽게 해도 된다 */
-export const PUZZLE_PINCH: PinchOptions = { ...GAME_PINCH };
+/**
+ * 콩 옮기기의 게임 전용 값(`GAME_PINCH`)보다 놓기를 너그럽게 한다.
+ * 조각을 들고 빠르게 끌면 손끝이 흐려져 집게 비율이 몇 프레임 0.55~0.6 으로 튀고,
+ * 손이 잠깐 안 보이기도 해서 "옮기다 떨어지는" 일이 잦았다.
+ * - open 0.55 → 0.65: 확실히 벌려야 놓는다
+ * - releaseFrames 3 → 5: 벌린 채 5번 인식돼야 놓는다 (약 0.17초)
+ * - graceMs 800 → 1200: 손이 1초쯤 가려져도 든 채로 기다린다
+ * 잡기(close·frames)는 그대로다.
+ */
+export const PUZZLE_PINCH: PinchOptions = { ...GAME_PINCH, open: 0.65, releaseFrames: 5, graceMs: 1200 };
 
 export interface HandInput {
   /** 집게 비율. 손이 없으면 null */

@@ -10,6 +10,16 @@ import { tabDepth } from "./pieces";
 export const PUZZLE_STAGE = {
   /** 판 폭 = 놀이 영역 폭 × 이 값. 높이가 넘치면 높이에 맞춘다 */
   boardWidth: 0.5,
+  /**
+   * 흩은 조각이 홈까지 서로 겹치지 않게 다 들어가지 않으면 판을 0.01 씩 줄여 본다. 이보다 작게는 안 줄인다
+   * (그때는 남는 조각만 트레이에 겹쳐 놓는다)
+   */
+  minBoardWidth: 0.3,
+  /**
+   * 화면 위에서 타이머 알약(.hud padding-top 76px + 알약 높이 약 90px)이 끝나는 곳(CSS px).
+   * 판 위쪽 빈 곳에는 이 아래에만 조각을 놓아 알약에 가리지 않게 한다
+   */
+  hudBottom: 172,
   /** 판과 트레이 사이 간격 = 놀이 영역 폭 × 이 값 */
   trayGap: 0.03,
   /** 끼우기 허용 거리 = 칸 짧은 변 × 이 값 */
@@ -46,7 +56,22 @@ export function gridOf(mode: PuzzleMode): { cols: number; rows: number } {
   return { cols: n, rows: n };
 }
 
+/** 판 폭을 boardWidth 부터 0.01 씩 줄이며, 조각이 다 겹치지 않게 흩어지는 가장 큰 판을 고른다 */
 export function createPuzzleLayout(mode: PuzzleMode, zone: NormRect, video: Size, viewport: Size): PuzzleLayout {
+  const need = Math.ceil(PUZZLE_PIECES[mode] / 2);
+  const steps = Math.round((PUZZLE_STAGE.boardWidth - PUZZLE_STAGE.minBoardWidth) / BOARD_STEP);
+  let layout = layoutWith(mode, PUZZLE_STAGE.boardWidth, zone, video, viewport);
+  for (let k = 1; k <= steps; k++) {
+    const { left, right } = pieceSlots(layout);
+    if (left.length >= need && right.length >= need) break;
+    layout = layoutWith(mode, PUZZLE_STAGE.boardWidth - k * BOARD_STEP, zone, video, viewport);
+  }
+  return layout;
+}
+
+const BOARD_STEP = 0.01;
+
+function layoutWith(mode: PuzzleMode, boardWidth: number, zone: NormRect, video: Size, viewport: Size): PuzzleLayout {
   const a = stageToScreen({ x: 0, y: 0 }, zone, video, viewport);
   const b = stageToScreen({ x: 1, y: 1 }, zone, video, viewport);
   const bounds: Rect = {
@@ -58,7 +83,7 @@ export function createPuzzleLayout(mode: PuzzleMode, zone: NormRect, video: Size
   const zw = bounds.x1 - bounds.x0;
   const zh = bounds.y1 - bounds.y0;
 
-  let bw = zw * PUZZLE_STAGE.boardWidth;
+  let bw = zw * boardWidth;
   let bh = (bw * 3) / 4;
   if (bh > zh) {
     bh = zh;
@@ -100,11 +125,68 @@ function between(lo: number, hi: number, r: number): number {
   return hi >= lo ? lo + r * (hi - lo) : (lo + hi) / 2;
 }
 
-/** 조각 중심을 왼쪽·오른쪽 트레이에 번갈아 흩는다. 조각 몸통은 트레이 밖으로 나가지 않는다. */
+interface Slot {
+  x: number;
+  y: number;
+  /** 이웃 자리를 넘지 않고 흔들 수 있는 반폭 */
+  sx: number;
+  sy: number;
+}
+
+/**
+ * 조각 하나가 볼록한 홈까지(몸통 + 사방 grabMargin) 들어가는 자리들. 서로 겹치지 않는다.
+ * 판 둘레의 빈 곳을 왼쪽·오른쪽 트레이, 판 위·아래 띠(가운데에서 반으로 나눔)로 나눠 칸을 친다.
+ * 판과의 간격은 트레이와 같다. 왼쪽 자리는 모두 놀이 영역 가운데보다 왼쪽에 있다.
+ */
+function pieceSlots(layout: PuzzleLayout): { left: Slot[]; right: Slot[] } {
+  const { board, bounds, trays, cell, grabMargin: m } = layout;
+  const gap = board.x0 - trays[0].x1;
+  const mid = (bounds.x0 + bounds.x1) / 2;
+  const w = cell.w + 2 * m;
+  const h = cell.h + 2 * m;
+  // 판 위쪽 띠는 타이머 알약 아래부터
+  const top = { y0: Math.max(bounds.y0, PUZZLE_STAGE.hudBottom), y1: board.y0 - gap };
+  const bottom = { y0: board.y1 + gap, y1: bounds.y1 };
+  const grid = (r: Rect): Slot[] => {
+    const cols = Math.floor((r.x1 - r.x0) / w);
+    const rows = Math.floor((r.y1 - r.y0) / h);
+    if (cols <= 0 || rows <= 0) return [];
+    const px = (r.x1 - r.x0) / cols;
+    const py = (r.y1 - r.y0) / rows;
+    return Array.from({ length: cols * rows }, (_, i) => ({
+      x: r.x0 + ((i % cols) + 0.5) * px,
+      y: r.y0 + (Math.floor(i / cols) + 0.5) * py,
+      sx: (px - w) / 2,
+      sy: (py - h) / 2,
+    }));
+  };
+  return {
+    left: [trays[0], { x0: trays[0].x1, x1: mid, ...top }, { x0: trays[0].x1, x1: mid, ...bottom }].flatMap(grid),
+    right: [trays[1], { x0: mid, x1: trays[1].x0, ...top }, { x0: mid, x1: trays[1].x0, ...bottom }].flatMap(grid),
+  };
+}
+
+function shuffled<T>(items: T[], rng: () => number): T[] {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * 조각 중심을 왼쪽·오른쪽에 번갈아 흩는다. 자리(pieceSlots)를 무작위로 골라 그 안에서 조금 흔드니
+ * 홈까지 서로·판과 겹치지 않는다. 자리가 모자란 쪽만 예전처럼 트레이 안 아무 곳에 놓는다(겹칠 수 있음).
+ */
 export function scatterPieces(count: number, layout: PuzzleLayout, rng: () => number = Math.random): Vec2[] {
+  const { left, right } = pieceSlots(layout);
+  const sides = [shuffled(left, rng), shuffled(right, rng)];
   const hw = layout.cell.w / 2;
   const hh = layout.cell.h / 2;
   return Array.from({ length: count }, (_, i) => {
+    const s = sides[i % 2].pop();
+    if (s) return { x: s.x + (rng() * 2 - 1) * s.sx, y: s.y + (rng() * 2 - 1) * s.sy };
     const t = layout.trays[i % 2];
     return { x: between(t.x0 + hw, t.x1 - hw, rng()), y: between(t.y0 + hh, t.y1 - hh, rng()) };
   });
