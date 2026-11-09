@@ -5,7 +5,7 @@ import { isTypingTarget, shortcutKey } from "@/components/lab/keys";
 import { createSfx, type Sfx } from "@/lib/audio/sfx";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
-import type { RankMode } from "@/lib/rank/types";
+import type { BeanMode } from "@/lib/rank/types";
 import { BeanScene } from "./BeanScene";
 import { BeanGame, type GameResult } from "./game";
 import { createLayout } from "./layout";
@@ -18,8 +18,8 @@ import styles from "./bean-transfer.module.css";
 
 type Stage =
   | { kind: "select" }
-  | { kind: "play"; mode: RankMode; round: number }
-  | { kind: "result"; mode: RankMode; round: number; result: GameResult };
+  | { kind: "play"; mode: BeanMode; round: number }
+  | { kind: "result"; mode: BeanMode; round: number; result: GameResult };
 
 /** 005 콩 옮기기: 방식 고르기 → 플레이 → 결과·랭킹 */
 export default function BeanTransfer() {
@@ -35,7 +35,7 @@ export default function BeanTransfer() {
   }, [sfx]);
 
   const select = useCallback(
-    (mode: RankMode) => {
+    (mode: BeanMode) => {
       // 클릭·숫자 키 모두 사용자 동작 안이므로 여기서 AudioContext 를 깨운다
       sfx.unlock();
       setStage({ kind: "play", mode, round: 1 });
@@ -87,7 +87,7 @@ function Round({
   onRetry,
   onChangeMode,
 }: {
-  mode: RankMode;
+  mode: BeanMode;
   sfx: Sfx;
   muted: boolean;
   onToggleMuted: () => void;

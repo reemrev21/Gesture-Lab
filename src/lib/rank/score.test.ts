@@ -98,3 +98,31 @@ describe("describeScore / isRankMode", () => {
     expect(isRankMode("")).toBe(false);
   });
 });
+
+describe("명화 퍼즐 방식", () => {
+  it("퍼즐 방식은 조각 수 × 1초 이상 60분 이하의 정수 ms 만 받는다", () => {
+    expect(validateSubmission("puzzle9", { nick: "a", ms: 9_000 })).toEqual({ ok: true, nick: "a", score: 9_000 });
+    expect(validateSubmission("puzzle9", { nick: "a", ms: 8_999 }).ok).toBe(false);
+    expect(validateSubmission("puzzle36", { nick: "a", ms: 35_999 }).ok).toBe(false);
+    expect(validateSubmission("puzzle36", { nick: "a", ms: 3_600_000 }).ok).toBe(true);
+    expect(validateSubmission("puzzle36", { nick: "a", ms: 3_600_001 }).ok).toBe(false);
+    expect(validateSubmission("puzzle16", { nick: "a", ms: 20_000.5 }).ok).toBe(false);
+    expect(validateSubmission("puzzle16", { nick: "a", count: 3, lastInMs: 0 }).ok).toBe(false);
+  });
+
+  it("퍼즐 기록은 분·초로 읽는다", () => {
+    expect(describeScore("puzzle9", 48_200)).toBe("48.20초");
+    expect(describeScore("puzzle25", 192_370)).toBe("3분 12.37초");
+    expect(describeScore("puzzle25", 61_050)).toBe("1분 01.05초");
+  });
+
+  it("콩 방식 표기는 그대로다", () => {
+    expect(describeScore("time10", 23_410)).toBe("23.41초");
+    expect(describeScore("time10", 75_000)).toBe("75.00초");
+  });
+
+  it("isRankMode 는 퍼즐 방식을 받는다", () => {
+    expect(isRankMode("puzzle25")).toBe(true);
+    expect(isRankMode("puzzle10")).toBe(false);
+  });
+});

@@ -1,0 +1,203 @@
+import type { PinchReleaseReason } from "@/lib/gesture/pinch";
+import type { Hand } from "@/lib/gesture/two-hand";
+import type { Vec2 } from "@/lib/gesture/types";
+import type { PuzzleMode } from "@/lib/rank/types";
+import { gridOf, scatterPieces, targetCenter, type PuzzleLayout, type Rect } from "./layout";
+import { createTabs, type Tabs } from "./pieces";
+
+/**
+ * 명화 퍼즐 규칙. 화면·소리·입력과 무관한 순수 상태 머신. 좌표는 뷰포트 px.
+ *
+ * - `grab` 은 집게가 닫혔을 때(또는 쥔 채 조각 위로 왔을 때), `release` 는 열리거나 잃었을 때
+ * - `move` 는 매 인식 프레임
+ * - 시계는 첫 grab 에 시작한다 (ready → playing)
+ */
+
+export interface Piece {
+  id: number;
+  col: number;
+  row: number;
+  tabs: Tabs;
+  /** 몸통 중심 px */
+  x: number;
+  y: number;
+  locked: boolean;
+  heldBy: Hand | null;
+  lockedAt: number | null;
+}
+
+export type Phase = "ready" | "playing" | "done";
+
+export class PuzzleGame {
+  readonly mode: PuzzleMode;
+  layout: PuzzleLayout;
+  readonly pieces: Piece[];
+  /** 안 끼운 조각의 그리기 순서 (아래 → 위) */
+  order: number[];
+  phase: Phase = "ready";
+  placed = 0;
+  startedAt: number | null = null;
+  endedAt: number | null = null;
+
+  /** 손 → 조각 중심 - 손 */
+  private readonly offsets: Record<Hand, Vec2> = { Left: { x: 0, y: 0 }, Right: { x: 0, y: 0 } };
+
+  constructor(mode: PuzzleMode, layout: PuzzleLayout, rng: () => number = Math.random) {
+    this.mode = mode;
+    this.layout = layout;
+    const { cols, rows } = gridOf(mode);
+    const count = cols * rows;
+    const tabs = createTabs(cols, rows, rng);
+    const spots = scatterPieces(count, layout, rng);
+    // 어느 조각이 어느 트레이·자리에 갈지 섞는다 (격자 순서가 드러나지 않게)
+    const slot = shuffle(
+      Array.from({ length: count }, (_, i) => i),
+      rng,
+    );
+    this.pieces = Array.from({ length: count }, (_, id) => ({
+      id,
+      col: id % cols,
+      row: Math.floor(id / cols),
+      tabs: tabs[id],
+      x: spots[slot[id]].x,
+      y: spots[slot[id]].y,
+      locked: false,
+      heldBy: null,
+      lockedAt: null,
+    }));
+    this.order = shuffle(
+      Array.from({ length: count }, (_, i) => i),
+      rng,
+    );
+  }
+
+  /** 시작 기준 경과 ms. ready 0, done 이면 끝난 시각까지 */
+  elapsed(now: number): number {
+    if (this.startedAt === null) return 0;
+    return (this.endedAt ?? now) - this.startedAt;
+  }
+
+  heldPiece(hand: Hand): Piece | null {
+    return this.pieces.find((p) => p.heldBy === hand) ?? null;
+  }
+
+  /**
+   * point 로 집을 조각. 위에서부터 홈 여유만큼 넓힌 몸통에 든 첫 조각, 없으면 grabR 안의 가장 가까운 조각.
+   * 다른 손이 든 조각도 돌려준다(grab 이 거절한다) — 그 아래 조각을 대신 집지 않게.
+   */
+  pieceAt(point: Vec2): Piece | null {
+    const { cell, grabMargin, grabR } = this.layout;
+    const hw = cell.w / 2 + grabMargin;
+    const hh = cell.h / 2 + grabMargin;
+    // 화면에 그리는 순서대로 본다: 든 조각이 맨 위, 그 아래 order 순
+    for (const held of [true, false]) {
+      for (let i = this.order.length - 1; i >= 0; i--) {
+        const p = this.pieces[this.order[i]];
+        if ((p.heldBy !== null) !== held) continue;
+        if (Math.abs(point.x - p.x) <= hw && Math.abs(point.y - p.y) <= hh) return p;
+      }
+    }
+    let best: Piece | null = null;
+    let bestD = grabR;
+    for (const id of this.order) {
+      const p = this.pieces[id];
+      const d = Math.hypot(point.x - p.x, point.y - p.y);
+      if (d <= bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  grab(hand: Hand, point: Vec2, now: number): Piece | null {
+    if (this.phase === "done" || this.heldPiece(hand)) return null;
+    const p = this.pieceAt(point);
+    if (!p || p.heldBy !== null) return null;
+
+    if (this.phase === "ready") {
+      this.phase = "playing";
+      this.startedAt = now;
+    }
+    p.heldBy = hand;
+    this.offsets[hand] = { x: p.x - point.x, y: p.y - point.y };
+    this.order = [...this.order.filter((id) => id !== p.id), p.id];
+    return p;
+  }
+
+  move(hand: Hand, point: Vec2): void {
+    const p = this.heldPiece(hand);
+    if (!p) return;
+    const o = this.offsets[hand];
+    const c = clampTo({ x: point.x + o.x, y: point.y + o.y }, this.layout.bounds);
+    p.x = c.x;
+    p.y = c.y;
+  }
+
+  /** 든 조각을 놓는다. `released` 이고 제자리에서 snapR 안이면 끼운다. `lost` 는 끼우지 않는다 */
+  release(hand: Hand, now: number, reason: PinchReleaseReason): "snap" | "drop" | null {
+    if (this.phase !== "playing") return null;
+    const p = this.heldPiece(hand);
+    if (!p) return null;
+    p.heldBy = null;
+
+    const t = targetCenter(this.layout, p.col, p.row);
+    if (reason !== "released" || Math.hypot(p.x - t.x, p.y - t.y) > this.layout.snapR) {
+      // 놓은 자리에서 맨 위로 — 든 동안 그려지던 모습 그대로 남게
+      this.order = [...this.order.filter((id) => id !== p.id), p.id];
+      return "drop";
+    }
+
+    p.x = t.x;
+    p.y = t.y;
+    p.locked = true;
+    p.lockedAt = now;
+    this.order = this.order.filter((id) => id !== p.id);
+    this.placed += 1;
+    if (this.placed === this.pieces.length) {
+      this.phase = "done";
+      this.endedAt = now;
+    }
+    return "snap";
+  }
+
+  /** 창 크기가 바뀌었을 때. 끼운 조각은 새 제자리로, 나머지는 놀이 영역 안 같은 비율 자리로 */
+  relayout(next: PuzzleLayout): void {
+    const a = this.layout.bounds;
+    const b = next.bounds;
+    const sx = (b.x1 - b.x0) / (a.x1 - a.x0 || 1);
+    const sy = (b.y1 - b.y0) / (a.y1 - a.y0 || 1);
+    this.layout = next;
+    for (const p of this.pieces) {
+      if (p.locked) {
+        const t = targetCenter(next, p.col, p.row);
+        p.x = t.x;
+        p.y = t.y;
+        continue;
+      }
+      const c = clampTo({ x: b.x0 + (p.x - a.x0) * sx, y: b.y0 + (p.y - a.y0) * sy }, b);
+      p.x = c.x;
+      p.y = c.y;
+    }
+    for (const hand of ["Left", "Right"] as const) {
+      const o = this.offsets[hand];
+      this.offsets[hand] = { x: o.x * sx, y: o.y * sy };
+    }
+  }
+
+  result(): { mode: PuzzleMode; ms: number } {
+    return { mode: this.mode, ms: this.elapsed(this.endedAt ?? 0) };
+  }
+}
+
+function clampTo(p: Vec2, r: Rect): Vec2 {
+  return { x: Math.min(r.x1, Math.max(r.x0, p.x)), y: Math.min(r.y1, Math.max(r.y0, p.y)) };
+}
+
+function shuffle<T>(list: T[], rng: () => number): T[] {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rng() * (i + 1)));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}

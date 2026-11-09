@@ -15,6 +15,7 @@ const VIEWS: Record<string, ComponentType> = {
   "bean-transfer": dynamic(() => import("@/experiments/bean-transfer/BeanTransfer"), { ssr: false }),
   "two-hand-zoom": dynamic(() => import("@/experiments/two-hand-zoom/TwoHandZoom"), { ssr: false }),
   "air-draw": dynamic(() => import("@/experiments/air-draw/AirDraw"), { ssr: false }),
+  "masterpiece-puzzle": dynamic(() => import("@/experiments/masterpiece-puzzle/MasterpiecePuzzle"), { ssr: false }),
   "air-sculptor": dynamic(() => import("@/experiments/air-sculptor/AirSculptor"), { ssr: false }),
 };
 

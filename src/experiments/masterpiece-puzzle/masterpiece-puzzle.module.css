@@ -1,0 +1,451 @@
+.root {
+  position: fixed;
+  inset: 0;
+}
+
+/* ---------- 조각 수 고르기 ---------- */
+
+.select {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 88px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.selectLabel {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(160px, 220px));
+  gap: 20px;
+  width: 100%;
+  max-width: 940px;
+  justify-content: center;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--line);
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.card kbd {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card strong {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.card span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(160px, 260px));
+  }
+}
+
+@media (max-width: 480px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 놀이 영역 경계 ---------- */
+
+/* activeZone 의 px 사각형. 조각은 이 밖으로 나가지 않는다 */
+.zone {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+/* ---------- 플레이 HUD ---------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 76px var(--gutter) 28px;
+  pointer-events: none;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.timer {
+  font-family: var(--display);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.count {
+  color: var(--level-2);
+  font-size: clamp(16px, 2vw, 22px);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  min-height: 1.6em;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.hint:empty {
+  background: transparent;
+}
+
+/* D 키 디버그: 손별 집게 비율·상태·제자리 거리 */
+.debug {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+/* 소리 토글: 오른쪽 아래, 상단 막대의 토글과 같은 모양 */
+.tools {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 28px;
+  z-index: 2; /* 결과 화면 위에서도 누를 수 있게 */
+  pointer-events: auto;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--muted);
+  color: var(--line);
+}
+
+.toggle kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- 결과 ---------- */
+
+/*
+ * 판을 가리지 않게 오른쪽(트레이 자리)에 세로 패널로 띄운다.
+ * 완성 연출(PuzzleCanvas 의 FINISH_FLASH_MS)이 끝난 뒤에 나타난다.
+ */
+.result {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 88px 24px 76px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.78);
+  border-left: 1px solid var(--rule);
+  text-align: center;
+  animation: appear 0.35s ease-out 0.85s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result {
+    animation-duration: 0.01s;
+  }
+}
+
+/* 작품 정보: 작품명 크게, 화가·연도, 원제 작게 */
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.workTitle {
+  font-family: var(--display);
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 500;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.workMeta {
+  color: var(--line);
+  font-size: 16px;
+}
+
+.workOriginal {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.credit {
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.credit a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.credit a:hover {
+  color: var(--line);
+}
+
+.resultMode {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.resultScore {
+  font-family: var(--display);
+  font-size: clamp(40px, 4.4vw, 60px);
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.primary {
+  padding: 13px 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: #d6d6d6;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  border-color: var(--line);
+}
+
+/* 왼쪽에 키 배지가 있으면 배지 쪽 여백만 좁힌다 (글자만 있는 "건너뛰기"는 대칭 여백으로 가운데 정렬) */
+.secondary:has(kbd) {
+  padding-left: 12px;
+}
+
+.secondary kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- 결과: 닉네임 입력 ---------- */
+
+.enter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.enter .note {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.nickInput {
+  width: min(220px, 100%);
+  padding: 12px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.nickInput:focus {
+  border-color: var(--line);
+}
+
+.nickInput::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- 결과: 랭킹 ---------- */
+
+.board {
+  width: min(100%, 360px);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board li:first-child {
+  border-top: none;
+}
+
+.board .me {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--line);
+}
+
+.nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standing {
+  color: var(--line);
+  font-size: 15px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}

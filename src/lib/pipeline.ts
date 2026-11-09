@@ -8,6 +8,7 @@ import { PinchTracker } from "./gesture/pinch";
 import { PunchTracker, depthFromPalmWidth, focalLengthPx, palmWidthPx } from "./gesture/punch";
 import { TwoHandPunchTracker, type HandMeasure } from "./gesture/two-hand";
 import { TwoPenTracker, type PenHandInput } from "./gesture/two-pen";
+import { TwoPinchPoints } from "./gesture/two-pinch";
 import type { Size } from "./gesture/types";
 import { ZoomTracker, type ZoomHandInput } from "./gesture/zoom";
 import { frame, type HandSample } from "./frame";
@@ -27,6 +28,7 @@ export class HandPipeline {
   private twoHand = new TwoHandPunchTracker();
   private zoom = new ZoomTracker({ ...config.zoom, pinch: config.pinch });
   private pens = new TwoPenTracker({ filter: config.penFilter, point: config.point, poke: config.poke });
+  private pinches = new TwoPinchPoints(config.pinchFilter);
 
   update(result: HandLandmarkerResult, info: DetectionInfo, video: Size, viewport: Size): void {
     const hands: HandSample[] = result.landmarks.map((landmarks, i) => {
@@ -114,6 +116,18 @@ export class HandPipeline {
       };
     });
     this.pens.update(penInputs, frame.pens, info.frameTimeS, info.timestampMs);
+
+    // 손별 집기 지점(명화 퍼즐): 월드 좌표가 없는 손도 집게 판정은 영상 좌표만으로 된다
+    this.pinches.update(
+      hands.map((h) => ({
+        handedness: h.handedness,
+        score: h.score,
+        point: videoToScreen(cursorAnchor(h.landmarks, "pinchMid"), video, viewport),
+        ratio: pinchRatio2D(h.landmarks, video),
+      })),
+      frame.pinches,
+      info.timestampMs,
+    );
 
     // 양손 측정: 주 사용 손과 별개로 왼손·오른손을 각각 잰다. 위치는 화면에 보이는 손바닥 중심.
     const both = this.twoHand.update(

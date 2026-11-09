@@ -86,3 +86,20 @@ describe("submitScore", () => {
     });
   });
 });
+
+describe("rankKey (명화 퍼즐)", () => {
+  it("퍼즐 키는 puzzle: 로 시작하고 콩 키는 그대로다", () => {
+    expect(rankKey("puzzle16", "production")).toBe("puzzle:rank:puzzle16");
+    expect(rankKey("puzzle16", "preview")).toBe("puzzle:dev:rank:puzzle16");
+    expect(rankKey("time10", "production")).toBe("bean:rank:time10");
+    expect(rankKey("count30", undefined)).toBe("bean:dev:rank:count30");
+  });
+});
+
+describe("submitScore (명화 퍼즐)", () => {
+  it("퍼즐 기록은 시간이라 작을수록 위다 (zrank, 정순 zrange)", async () => {
+    const res = await submitScore(fakeRedis([["영희", 40_000], ["철수", 90_000]]), "puzzle9", "철수", 90_000);
+    expect(res.rank).toBe(2);
+    expect(res.top.map((e) => e.nick)).toEqual(["영희", "철수"]);
+  });
+});

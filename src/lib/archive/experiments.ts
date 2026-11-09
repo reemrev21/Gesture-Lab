@@ -171,6 +171,23 @@ export const experiments: Experiment[] = [
     defaults: { debug: false },
   },
   {
+    slug: "masterpiece-puzzle",
+    no: "009",
+    title: "명화 퍼즐",
+    kind: "game",
+    status: "live",
+    since: "2026-11",
+    summary: "집게손으로 조각을 집어 명화 퍼즐을 맞춥니다. 그림은 매 판 랜덤이고, 조각 수를 골라 완성 시간으로 랭킹에 오릅니다.",
+    glyph: { pose: "pinch", rotate: -12 },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손바닥을 보여 주세요.",
+      "엄지와 검지를 모으면 커서 아래 조각이 손에 붙습니다.",
+      "희미하게 보이는 제자리 근처에서 손가락을 벌리면 딱 끼워져요.",
+      "첫 조각을 집는 순간부터 시간을 잽니다. 두 손으로 하나씩 들 수도 있어요.",
+    ],
+    defaults: { debug: false },
+  },
+  {
     slug: "air-sculptor",
     no: "011",
     title: "허공 조각실",

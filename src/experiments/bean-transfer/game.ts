@@ -1,6 +1,6 @@
 import type { PinchReleaseReason } from "@/lib/gesture/pinch";
 import type { Vec2 } from "@/lib/gesture/types";
-import type { RankMode } from "@/lib/rank/types";
+import type { BeanMode } from "@/lib/rank/types";
 import { MODE_RULES, type Layout } from "./layout";
 
 /**
@@ -29,7 +29,7 @@ export type Phase = "ready" | "playing" | "done";
 export type GameResult = { mode: "time10"; ms: number } | { mode: "count30"; count: number; lastInMs: number };
 
 export class BeanGame {
-  readonly mode: RankMode;
+  readonly mode: BeanMode;
   readonly layout: Layout;
   readonly beans: Bean[];
   phase: Phase = "ready";
@@ -42,7 +42,7 @@ export class BeanGame {
 
   private readonly rng: () => number;
 
-  constructor(mode: RankMode, layout: Layout, rng: () => number = Math.random) {
+  constructor(mode: BeanMode, layout: Layout, rng: () => number = Math.random) {
     this.mode = mode;
     this.layout = layout;
     this.rng = rng;

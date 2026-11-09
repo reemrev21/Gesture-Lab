@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { describeScore, encodeCount30, normalizeNick } from "@/lib/rank/score";
-import { MODE_LABEL, NICK_MAX, type RankMode, type SubmitResponse } from "@/lib/rank/types";
+import { MODE_LABEL, NICK_MAX, type BeanMode, type SubmitResponse } from "@/lib/rank/types";
 import type { GameResult } from "./game";
 import { describeFailure, isRankable, NICK_STORAGE_KEY, submitResult, toSubmitBody, type FailReason } from "./rank-client";
 import styles from "./bean-transfer.module.css";
@@ -42,7 +42,7 @@ export function Result({
   onRetry,
   onChangeMode,
 }: {
-  mode: RankMode;
+  mode: BeanMode;
   result: GameResult;
   onRetry: () => void;
   onChangeMode: () => void;

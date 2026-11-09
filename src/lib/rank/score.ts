@@ -1,4 +1,4 @@
-import { NICK_MAX, RANK_MODES, type RankMode } from "./types";
+import { isPuzzleMode, NICK_MAX, PUZZLE_PIECES, RANK_MODES, type RankMode } from "./types";
 
 /**
  * 점수 부호화·제출 검증. 서버(Route Handler)와 클라이언트가 같이 쓴다. 순수 함수만.
@@ -7,6 +7,8 @@ import { NICK_MAX, RANK_MODES, type RankMode } from "./types";
 export const LIMITS = {
   time10: { minMs: 3_000, maxMs: 600_000 },
   count30: { minCount: 1, maxCount: 40, maxLastInMs: 30_000 },
+  /** 명화 퍼즐: 조각 하나에 1초도 안 걸린 기록과 60분을 넘긴 기록은 받지 않는다 */
+  puzzle: { msPerPiece: 1_000, maxMs: 3_600_000 },
 } as const;
 
 const COUNT_UNIT = 1_000_000;
@@ -42,6 +44,11 @@ function isIntegerIn(v: unknown, min: number, max: number): v is number {
   return typeof v === "number" && Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
 }
 
+function timeRange(mode: Exclude<RankMode, "count30">): { minMs: number; maxMs: number } {
+  if (!isPuzzleMode(mode)) return LIMITS.time10;
+  return { minMs: PUZZLE_PIECES[mode] * LIMITS.puzzle.msPerPiece, maxMs: LIMITS.puzzle.maxMs };
+}
+
 /** body 는 JSON.parse 결과 무엇이든 (객체가 아니어도) 받는다 */
 export function validateSubmission(mode: RankMode, body: unknown): Validated {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return { ok: false, error: "invalid-body" };
@@ -50,8 +57,9 @@ export function validateSubmission(mode: RankMode, body: unknown): Validated {
   const nick = normalizeNick(b.nick);
   if (nick === null) return { ok: false, error: "invalid-nick" };
 
-  if (mode === "time10") {
-    const { minMs, maxMs } = LIMITS.time10;
+  // count30 이 아니면 모두 시간 기록(ms). 범위만 방식마다 다르다
+  if (mode !== "count30") {
+    const { minMs, maxMs } = timeRange(mode);
     if (!isIntegerIn(b.ms, minMs, maxMs)) return { ok: false, error: "invalid-score" };
     return { ok: true, nick, score: b.ms };
   }
@@ -62,8 +70,17 @@ export function validateSubmission(mode: RankMode, body: unknown): Validated {
   return { ok: true, nick, score: encodeCount30(b.count, b.lastInMs) };
 }
 
-/** 화면용: time10 "23.41초", count30 "14알" */
+/** 60초 미만 "48.20초", 이상 "3분 12.37초" (초는 두 자리) */
+export function formatDuration(ms: number): string {
+  const centis = Math.max(0, Math.round(ms / 10));
+  const minutes = Math.floor(centis / 6000);
+  const seconds = ((centis % 6000) / 100).toFixed(2);
+  return minutes === 0 ? `${seconds}초` : `${minutes}분 ${seconds.padStart(5, "0")}초`;
+}
+
+/** 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초" */
 export function describeScore(mode: RankMode, score: number): string {
   if (mode === "time10") return `${(score / 1000).toFixed(2)}초`;
+  if (isPuzzleMode(mode)) return formatDuration(score);
   return `${decodeCount30(score).count}알`;
 }

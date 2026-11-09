@@ -1,12 +1,27 @@
 /** 랭킹 방식. 클라이언트·API·저장소가 같은 이름을 쓴다 */
-export type RankMode = "time10" | "count30";
+export type BeanMode = "time10" | "count30";
+/** 명화 퍼즐: 조각 수별 완성 시간(ms, 작을수록 좋음) */
+export type PuzzleMode = "puzzle9" | "puzzle16" | "puzzle25" | "puzzle36";
+export type RankMode = BeanMode | PuzzleMode;
 
-export const RANK_MODES: readonly RankMode[] = ["time10", "count30"];
+export const PUZZLE_MODES: readonly PuzzleMode[] = ["puzzle9", "puzzle16", "puzzle25", "puzzle36"];
+
+export const RANK_MODES: readonly RankMode[] = ["time10", "count30", ...PUZZLE_MODES];
+
+export const PUZZLE_PIECES: Record<PuzzleMode, number> = { puzzle9: 9, puzzle16: 16, puzzle25: 25, puzzle36: 36 };
 
 export const MODE_LABEL: Record<RankMode, string> = {
   time10: "10알 타임어택",
   count30: "30초 챌린지",
+  puzzle9: "9조각",
+  puzzle16: "16조각",
+  puzzle25: "25조각",
+  puzzle36: "36조각",
 };
+
+export function isPuzzleMode(mode: RankMode): mode is PuzzleMode {
+  return (PUZZLE_MODES as readonly string[]).includes(mode);
+}
 
 /** 닉네임 최대 길이 (코드 포인트 기준) */
 export const NICK_MAX = 12;
@@ -14,7 +29,7 @@ export const NICK_MAX = 12;
 export interface RankEntry {
   rank: number;
   nick: string;
-  /** time10: ms, count30: encodeCount30 결과 */
+  /** time10·퍼즐: ms, count30: encodeCount30 결과 */
   score: number;
 }
 

@@ -1,0 +1,111 @@
+import type { NormRect, Size, Vec2 } from "@/lib/gesture/types";
+import { PUZZLE_PIECES, type PuzzleMode } from "@/lib/rank/types";
+import { stageToScreen } from "../bean-transfer/layout";
+import { tabDepth } from "./pieces";
+
+/**
+ * 판·트레이 배치. 콩 옮기기처럼 놀이 영역(`config.activeZone`) 안의 비율로 정하고 뷰포트 px 로 바꾼다.
+ * 미술관 큰 화면에 맞출 때는 여기 상수만 바꾼다.
+ */
+export const PUZZLE_STAGE = {
+  /** 판 폭 = 놀이 영역 폭 × 이 값. 높이가 넘치면 높이에 맞춘다 */
+  boardWidth: 0.5,
+  /** 판과 트레이 사이 간격 = 놀이 영역 폭 × 이 값 */
+  trayGap: 0.03,
+  /** 끼우기 허용 거리 = 칸 짧은 변 × 이 값 */
+  snap: 0.3,
+  /**
+   * 너그러운 집기 반경 = 칸 짧은 변 × 이 값 (조각 중심에서 잼).
+   * 홈 여유로 넓힌 몸통의 짧은 쪽 반폭(0.5 + 0.22)보다 커야 몸통 위아래 빈 곳에서도 집힌다
+   */
+  grab: 0.9,
+};
+
+export interface Rect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface PuzzleLayout {
+  board: Rect;
+  cell: { w: number; h: number };
+  /** 왼쪽·오른쪽 트레이 */
+  trays: [Rect, Rect];
+  /** 놀이 영역 px (화면 밖으로 나가는 부분은 잘라 냄) */
+  bounds: Rect;
+  grabR: number;
+  snapR: number;
+  /** 조각 몸통 밖 홈까지 집히게 더하는 여유 */
+  grabMargin: number;
+}
+
+export function gridOf(mode: PuzzleMode): { cols: number; rows: number } {
+  const n = Math.round(Math.sqrt(PUZZLE_PIECES[mode]));
+  return { cols: n, rows: n };
+}
+
+export function createPuzzleLayout(mode: PuzzleMode, zone: NormRect, video: Size, viewport: Size): PuzzleLayout {
+  const a = stageToScreen({ x: 0, y: 0 }, zone, video, viewport);
+  const b = stageToScreen({ x: 1, y: 1 }, zone, video, viewport);
+  const bounds: Rect = {
+    x0: Math.max(0, Math.min(a.x, b.x)),
+    y0: Math.max(0, Math.min(a.y, b.y)),
+    x1: Math.min(viewport.width, Math.max(a.x, b.x)),
+    y1: Math.min(viewport.height, Math.max(a.y, b.y)),
+  };
+  const zw = bounds.x1 - bounds.x0;
+  const zh = bounds.y1 - bounds.y0;
+
+  let bw = zw * PUZZLE_STAGE.boardWidth;
+  let bh = (bw * 3) / 4;
+  if (bh > zh) {
+    bh = zh;
+    bw = (bh * 4) / 3;
+  }
+  const cx = (bounds.x0 + bounds.x1) / 2;
+  const cy = (bounds.y0 + bounds.y1) / 2;
+  const board: Rect = { x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2 };
+
+  const gap = zw * PUZZLE_STAGE.trayGap;
+  const trays: [Rect, Rect] = [
+    { x0: bounds.x0, y0: bounds.y0, x1: board.x0 - gap, y1: bounds.y1 },
+    { x0: board.x1 + gap, y0: bounds.y0, x1: bounds.x1, y1: bounds.y1 },
+  ];
+
+  const { cols, rows } = gridOf(mode);
+  const cell = { w: bw / cols, h: bh / rows };
+  const short = Math.min(cell.w, cell.h);
+  return {
+    board,
+    cell,
+    trays,
+    bounds,
+    grabR: PUZZLE_STAGE.grab * short,
+    snapR: PUZZLE_STAGE.snap * short,
+    grabMargin: tabDepth(cell.w, cell.h),
+  };
+}
+
+export function targetCenter(layout: PuzzleLayout, col: number, row: number): Vec2 {
+  return {
+    x: layout.board.x0 + (col + 0.5) * layout.cell.w,
+    y: layout.board.y0 + (row + 0.5) * layout.cell.h,
+  };
+}
+
+/** lo~hi 사이 난수. 범위가 뒤집히면 가운데 */
+function between(lo: number, hi: number, r: number): number {
+  return hi >= lo ? lo + r * (hi - lo) : (lo + hi) / 2;
+}
+
+/** 조각 중심을 왼쪽·오른쪽 트레이에 번갈아 흩는다. 조각 몸통은 트레이 밖으로 나가지 않는다. */
+export function scatterPieces(count: number, layout: PuzzleLayout, rng: () => number = Math.random): Vec2[] {
+  const hw = layout.cell.w / 2;
+  const hh = layout.cell.h / 2;
+  return Array.from({ length: count }, (_, i) => {
+    const t = layout.trays[i % 2];
+    return { x: between(t.x0 + hw, t.x1 - hw, rng()), y: between(t.y0 + hh, t.y1 - hh, rng()) };
+  });
+}

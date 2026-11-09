@@ -3,7 +3,7 @@ import { config } from "../config";
 import { analyzeFist } from "./fist";
 import { fistHand, pointHand } from "./test-hands";
 import type { Hand } from "./two-hand";
-import { TwoPenTracker, emptyTwoPen, type PenHandInput, type TwoPenFrame } from "./two-pen";
+import { TwoPenTracker, assignSlots, emptyTwoPen, type PenHandInput, type TwoPenFrame } from "./two-pen";
 import type { Curls } from "./point";
 
 const DT = 1 / 30;
@@ -118,5 +118,23 @@ describe("TwoPenTracker", () => {
     feed([[hand("Left", 100), hand("Right", 700)]], next);
     expect(pens.Left.pointing).toBe(false);
     expect(pens.Right.pointing).toBe(false);
+  });
+});
+
+describe("assignSlots (공개, 제네릭)", () => {
+  type H = { handedness: Hand; score: number; tag: string };
+  it("keeps extra fields and solo slot", () => {
+    const a: H = { handedness: "Left", score: 0.9, tag: "a" };
+    const r = assignSlots([a], "Right");
+    expect(r.picked.Right?.tag).toBe("a");
+    expect(r.picked.Left).toBeNull();
+  });
+  it("duplicate keeps higher score", () => {
+    const a: H = { handedness: "Right", score: 0.6, tag: "a" };
+    const b: H = { handedness: "Right", score: 0.9, tag: "b" };
+    const r = assignSlots([a, b], null);
+    expect(r.duplicate).toBe(true);
+    expect(r.picked.Right?.tag).toBe("b");
+    expect(r.picked.Left).toBeNull();
   });
 });

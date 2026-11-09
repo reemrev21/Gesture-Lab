@@ -1,16 +1,20 @@
 import { Redis, type RedisConfigNodejs } from "@upstash/redis";
-import type { RankEntry, RankMode, SubmitResponse, TopResponse } from "./types";
+import { isPuzzleMode, type RankEntry, type RankMode, type SubmitResponse, type TopResponse } from "./types";
 
 /**
  * Upstash Redis sorted set 하나에 방식별 랭킹을 둔다. member = 닉네임, score = 기록.
- * time10 은 작을수록 좋고(zadd lt, zrank), count30 은 클수록 좋다(zadd gt, zrevrank).
+ * time10·퍼즐은 작을수록 좋고(zadd lt, zrank), count30 은 클수록 좋다(zadd gt, zrevrank).
  */
 
 const TOP_N = 10;
 
-/** production 이면 bean:rank:<mode>, 아니면 bean:dev:rank:<mode> */
+/**
+ * production 이면 <game>:rank:<mode>, 아니면 <game>:dev:rank:<mode>.
+ * game 은 콩 옮기기 bean, 명화 퍼즐 puzzle. 콩 키는 처음 정한 그대로 둔다.
+ */
 export function rankKey(mode: RankMode, vercelEnv: string | undefined): string {
-  return vercelEnv === "production" ? `bean:rank:${mode}` : `bean:dev:rank:${mode}`;
+  const game = isPuzzleMode(mode) ? "puzzle" : "bean";
+  return vercelEnv === "production" ? `${game}:rank:${mode}` : `${game}:dev:rank:${mode}`;
 }
 
 /**
@@ -35,7 +39,7 @@ export function getRedis(): Redis | null {
   return opts && new Redis(opts);
 }
 
-const lowerIsBetter = (mode: RankMode) => mode === "time10";
+const lowerIsBetter = (mode: RankMode) => mode !== "count30";
 
 /** zrange withScores 는 [member, score, member, score, …] 로 온다 */
 function toEntries(flat: unknown[]): RankEntry[] {

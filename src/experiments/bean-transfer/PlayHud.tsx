@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import type { RankMode } from "@/lib/rank/types";
+import type { BeanMode } from "@/lib/rank/types";
 import { useStatus } from "@/lib/status-store";
 import type { HandHint } from "./loop";
 import styles from "./bean-transfer.module.css";
@@ -22,7 +22,7 @@ export function PlayHud({
   muted,
   onToggleMuted,
 }: {
-  mode: RankMode;
+  mode: BeanMode;
   hint: HandHint;
   timerRef: RefObject<HTMLParagraphElement | null>;
   countRef: RefObject<HTMLParagraphElement | null>;

@@ -100,4 +100,29 @@ export const config = {
     /** 손을 뗐을 때 카메라가 점토 키에 맞춰 물러나는 속도(1/s) */
     reframeRate: 1.5,
   },
+
+  /** 허공 미술관: 집게 끌기·두 손 줌·탭. 시작값이며 화면의 조절판(T)에서 바꿀 수 있다 */
+  gallery: {
+    pinch: { close: 0.35, open: 0.55, frames: 2, releaseFrames: 3, graceMs: 800 } satisfies PinchOptions,
+    filter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
+    /** 탭: 이 시간(ms) 안에 놓고, 손바닥 크기 × tapSlop 보다 덜 움직여야 한다 */
+    tapMaxMs: 350,
+    tapSlop: 0.25,
+    panGain: 1,
+    zoomGain: 1,
+    /** 관성 속도가 줄어드는 시간 상수(ms) */
+    frictionMs: 325,
+    /** 놓기 직전 이 시간(ms) 동안의 움직임으로 관성 속도를 잰다 */
+    velocityWindowMs: 100,
+    /** px/s. 이보다 느리면 관성 없음 */
+    minFlingSpeed: 60,
+    /** px/s. 보기가 이보다 빠르면 "움직이는 중" (잡으면 멈춤만, 탭 아님) */
+    movingSpeed: 40,
+    /** 두 손 줌 기준 거리 최소값(px) */
+    minZoomDistPx: 80,
+    closeBelow: 0.85,
+    gridMaxZoom: 3,
+    /** 단독 보기 최대 배율: 원본 1px 이 화면 CSS px 몇 개를 덮을 때까지 */
+    maxCssPerImagePx: 2,
+  },
 };

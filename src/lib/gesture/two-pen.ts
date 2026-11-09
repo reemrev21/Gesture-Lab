@@ -83,13 +83,13 @@ export interface TwoPenOptions {
  * 자리 배정.
  * 혼자 보이던 손이 이미 차지한 자리(soloSlot)가 있고 이번에도 손이 하나뿐이면, 라벨이 뒤집혀도 그 자리에 둔다
  * (한 프레임짜리 좌우 오인식으로 가리키기·획이 끊기지 않도록). 그 밖에는 라벨대로 손마다 점수가 가장 높은 입력을 고르고,
- * 같은 손이 둘 이상이면 duplicate. 두 손이 보이면 언제나 라벨대로 간다.
+ * 같은 손이 둘 이상이면 duplicate. 두 손이 보이면 언제나 라벨대로 간다. 허공 미술관도 같은 배정을 쓴다.
  */
-function assignSlots(
-  hands: readonly PenHandInput[],
+export function assignSlots<T extends { handedness: Hand; score: number }>(
+  hands: readonly T[],
   soloSlot: Hand | null,
-): { picked: Record<Hand, PenHandInput | null>; duplicate: boolean } {
-  const picked: Record<Hand, PenHandInput | null> = { Left: null, Right: null };
+): { picked: Record<Hand, T | null>; duplicate: boolean } {
+  const picked: Record<Hand, T | null> = { Left: null, Right: null };
   if (hands.length === 1 && soloSlot !== null) {
     picked[soloSlot] = hands[0];
     return { picked, duplicate: false };

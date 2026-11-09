@@ -1,6 +1,6 @@
 import { videoToScreen } from "@/lib/gesture/mapping";
 import type { NormRect, Size, Vec2 } from "@/lib/gesture/types";
-import type { RankMode } from "@/lib/rank/types";
+import type { BeanMode } from "@/lib/rank/types";
 
 /**
  * 콩·그릇 배치.
@@ -9,7 +9,7 @@ import type { RankMode } from "@/lib/rank/types";
  * 화면 픽셀로 바꾼다. 창 비율이 달라져도 손이 편하게 닿는 범위에 남는다.
  */
 
-export const MODE_RULES: Record<RankMode, { beans: number; limitMs: number | null }> = {
+export const MODE_RULES: Record<BeanMode, { beans: number; limitMs: number | null }> = {
   time10: { beans: 10, limitMs: null },
   count30: { beans: 40, limitMs: 30_000 },
 };
@@ -47,7 +47,7 @@ export function stageToScreen(s: Vec2, zone: NormRect, video: Size, viewport: Si
 }
 
 export function createLayout(
-  mode: RankMode,
+  mode: BeanMode,
   zone: NormRect,
   video: Size,
   viewport: Size,
