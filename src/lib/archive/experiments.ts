@@ -93,9 +93,17 @@ export const experiments: Experiment[] = [
     no: "004",
     title: "모니터 부수기",
     kind: "game",
-    status: "planned",
+    status: "live",
+    since: "2026-11",
     summary: "화면 속 모니터를 주먹으로 쳐서 부숩니다. 펀치 측정기의 타격력이 그대로 파손 정도가 됩니다.",
     glyph: { pose: "fist", rotate: -24 },
+    howTo: [
+      "카메라에서 1m 쯤 떨어져 주먹이 화면에 보이게 서 주세요.",
+      "주먹 커서를 모니터에 겨누고 휘두르면 그 자리가 깨집니다.",
+      "첫 펀치부터 시간이 흐릅니다. 양손 모두 쓸 수 있어요.",
+      "다 부수면 닉네임을 적어 랭킹에 올리세요.",
+    ],
+    defaults: { debug: false },
   },
   {
     slug: "bean-transfer",

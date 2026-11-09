@@ -51,6 +51,13 @@ camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화
 
 `pnpm test` · `pnpm typecheck` · `pnpm lint` · `pnpm build`
 
+## 모니터 부수기 랭킹 저장소
+
+`/api/smash/records` 는 Upstash Redis(Vercel Marketplace)에 기록을 저장한다. 환경 변수는 `vercel env pull` 로 받는다.
+
+- `KV_REST_API_URL` · `KV_REST_API_TOKEN` (없으면 `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN`)
+- 둘 다 없으면 서버 메모리 저장소로 동작한다. 로컬 개발·테스트용이라 서버를 다시 켜면 랭킹이 사라진다.
+
 콩 옮기기의 `/api/rank/[mode]` 도 같은 저장소·같은 환경 변수를 쓴다. 로컬은 `vercel env pull .env.local` 로 받는다.
 환경 변수가 없으면 랭킹 API 가 503 을 돌려주고 게임은 그대로 된다. production 은 `bean:rank:*`, preview·로컬은
 `bean:dev:rank:*` 키를 써서 기록이 섞이지 않는다.
@@ -58,7 +65,7 @@ camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화
 ## 다음 단계
 
 - [x] 펀치 측정기 (002): 주먹 판정, 손 속도, 타격력·등급
-- [ ] 모니터 부수기 (003): 펀치 궤적으로 맞은 위치 판정, 타격력으로 파손 정도 결정
+- [x] 모니터 부수기 (004): 펀치 궤적으로 맞은 위치 판정, 타격력으로 파손 정도 결정, 온라인 랭킹
 - [x] 콩 옮기기 (005): 집게손으로 콩을 그릇에, 10알 타임어택 · 30초 챌린지, 공유 랭킹
 
 - [x] Day 4–5: pinch(집기·끌기) 상태 머신 — 콩 옮기기에 적용

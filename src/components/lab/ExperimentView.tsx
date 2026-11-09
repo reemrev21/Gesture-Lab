@@ -11,6 +11,7 @@ const VIEWS: Record<string, ComponentType> = {
   "hand-tracking": dynamic(() => import("@/experiments/hand-tracking/HandTracking"), { ssr: false }),
   "two-hand-punch": dynamic(() => import("@/experiments/two-hand-punch/TwoHandPunch"), { ssr: false }),
   "punch-meter": dynamic(() => import("@/experiments/punch-meter/PunchMeter"), { ssr: false }),
+  "monitor-smash": dynamic(() => import("@/experiments/monitor-smash/MonitorSmash"), { ssr: false }),
   "bean-transfer": dynamic(() => import("@/experiments/bean-transfer/BeanTransfer"), { ssr: false }),
 };
 

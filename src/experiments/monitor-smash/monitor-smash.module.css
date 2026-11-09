@@ -1,0 +1,572 @@
+/* 004 모니터 부수기. 매 프레임 바뀌는 값(타이머, 진행 막대, 커서)은 rAF 가 style·textContent 를 직접 고친다. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* 카메라 영상(V)은 아주 옅게만 비친다: 시선은 모니터에 */
+  background: radial-gradient(ellipse at 50% 46%, rgba(22, 24, 30, 0.9), rgba(0, 0, 0, 0.82) 70%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- 상단: 타이머와 파손 진행 막대 ---------- */
+
+.hud {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(360px, calc(100% - 2 * var(--gutter)));
+  transform: translateX(-50%);
+}
+
+.timer {
+  font-family: var(--display);
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.root[data-stage="ready"] .timer {
+  color: var(--muted);
+}
+
+.progress {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--level-ramp);
+  background-size: 100% 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.progressLabel {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* ---------- 모니터 ---------- */
+
+.stageArea {
+  position: absolute;
+  inset: 150px 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 흔들림은 렌더러가 이 요소의 transform 만 고친다 */
+.monitor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 화면 16:10 + 베젤 34px + 받침 56px 이 남은 높이에 들어가도록 */
+  width: min(90vw, 1080px, calc((100vh - 270px) * 1.6));
+  will-change: transform;
+}
+
+.bezel {
+  position: relative;
+  width: 100%;
+  padding: 12px 12px 22px;
+  border-radius: 14px;
+  background: linear-gradient(#1c1e23, #121317);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #000;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 유리 광택: 붕괴 뒤에는 유리가 없으므로 그리지 않는다 */
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+}
+
+.hint {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  padding: 10px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: clamp(15px, 1.6vw, 19px);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: hint-breathe 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes hint-breathe {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.led {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 34px;
+  height: 4px;
+  border-radius: 2px;
+  background: #2a2c33;
+  transform: translateX(-50%);
+}
+
+.neck {
+  width: 12%;
+  height: 46px;
+  background: linear-gradient(90deg, #15161a, #24262c, #15161a);
+}
+
+.foot {
+  width: 32%;
+  height: 10px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(#26282e, #141518);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* 조각·번쩍임은 모니터 밖 페이지 전체로 날아간다 */
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- 맞은 자리에 떠오르는 등급·타격력 ---------- */
+
+.pops {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.pop {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.9),
+    0 0 2px #000;
+  white-space: nowrap;
+  animation: pop-rise 1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.popRank {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.popPower {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.pop[data-rank="WEAK"] {
+  color: var(--level-1);
+}
+
+.pop[data-rank="GOOD"] {
+  color: var(--level-2);
+}
+
+.pop[data-rank="GREAT"],
+.pop[data-rank="CRITICAL"] {
+  color: var(--level-3);
+}
+
+.pop[data-rank="CRITICAL"] .popPower {
+  font-size: 40px;
+}
+
+@keyframes pop-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.7);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1.08);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -190%) scale(1);
+  }
+}
+
+/* ---------- 주먹 커서 (손마다 하나) ---------- */
+
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  will-change: transform;
+}
+
+.cursor[data-visible] {
+  opacity: 1;
+}
+
+/* 편 손: 얇은 고리 */
+.cursorRing {
+  position: absolute;
+  inset: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  transition:
+    inset 0.12s,
+    border-width 0.12s,
+    background-color 0.12s;
+}
+
+/* 주먹: 고리가 조여지고 가운데가 찬다 */
+.cursor[data-fist] .cursorRing {
+  inset: 13px;
+  border-width: 4px;
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* 모니터 화면 위를 겨누고 있으면 바깥에 조준 표시 */
+.cursor[data-aim]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+}
+
+.cursorLabel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  line-height: 1;
+  text-shadow: 0 1px 4px #000;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* ---------- 디버그: 소리 상태 ---------- */
+
+.audioStatus {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 16px;
+  z-index: 6;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+/* ---------- 결과·랭킹 ---------- */
+
+.result {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 72px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  user-select: text;
+  animation: fade-in 0.35s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(20px, 3vw, 40px);
+  width: min(920px, 100%);
+  max-height: calc(100vh - 96px);
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: rgba(14, 14, 16, 0.94);
+  backdrop-filter: blur(10px);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.time {
+  font-family: var(--display);
+  font-size: clamp(48px, 6vw, 72px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stats {
+  display: flex;
+  gap: 28px;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stats dd {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.field {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: #000;
+  color: var(--line);
+  font: inherit;
+  font-size: 16px;
+}
+
+.input:disabled {
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+.primary,
+.secondary {
+  padding: 11px 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary {
+  border: none;
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.primary:hover:not(:disabled) {
+  background: #d6d6d6;
+}
+
+.primary:disabled {
+  background: var(--level-0);
+  color: #222;
+  cursor: default;
+}
+
+.secondary {
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: var(--line);
+}
+
+.secondary:hover {
+  border-color: var(--line);
+}
+
+.note {
+  min-height: 1.4em;
+  color: var(--muted);
+  font-size: 14px;
+  word-break: keep-all;
+}
+
+.error {
+  color: #ff9d86;
+  font-size: 14px;
+  word-break: keep-all;
+}
+
+.actions {
+  margin-top: auto;
+}
+
+/* ---------- 랭킹 표 ---------- */
+
+.boardBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.boardTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.boardTitle small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.boardScroll {
+  flex: 1;
+  min-height: 160px;
+  max-height: min(56vh, 520px);
+  overflow-y: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.board th {
+  position: sticky;
+  top: 0;
+  padding: 8px 6px;
+  background: #0e0e10;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.board td {
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.board .num {
+  text-align: right;
+}
+
+.board .nick {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board tr[data-me] td {
+  background: var(--signal);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.myRank {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+
+  .stageArea {
+    top: 130px;
+  }
+}
