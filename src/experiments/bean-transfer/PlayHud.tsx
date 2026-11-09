@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import type { RankMode } from "@/lib/rank/types";
+import { useStatus } from "@/lib/status-store";
 import type { HandHint } from "./loop";
 import styles from "./bean-transfer.module.css";
 
@@ -11,12 +12,13 @@ const HINT: Record<HandHint, string> = {
   playing: "",
 };
 
-/** 시계·개수는 루프가 ref 로 직접 고친다. 힌트·소리 상태만 React 로 바뀐다 */
+/** 시계·개수·디버그 줄은 루프가 ref 로 직접 고친다. 힌트·소리 상태만 React 로 바뀐다 */
 export function PlayHud({
   mode,
   hint,
   timerRef,
   countRef,
+  debugRef,
   muted,
   onToggleMuted,
 }: {
@@ -24,9 +26,12 @@ export function PlayHud({
   hint: HandHint;
   timerRef: RefObject<HTMLParagraphElement | null>;
   countRef: RefObject<HTMLParagraphElement | null>;
+  /** D 키 디버그가 켜져 있을 때만 그려진다 */
+  debugRef: RefObject<HTMLParagraphElement | null>;
   muted: boolean;
   onToggleMuted: () => void;
 }) {
+  const showDebug = useStatus((s) => s.showDebug);
   return (
     <div className={styles.hud}>
       <div className={styles.readout}>
@@ -41,6 +46,7 @@ export function PlayHud({
       <p className={styles.hint} aria-live="polite">
         {HINT[hint]}
       </p>
+      {showDebug && <p ref={debugRef} className={styles.debug} />}
       <div className={styles.tools}>
         <button type="button" className={styles.toggle} aria-pressed={!muted} onClick={onToggleMuted}>
           <kbd>M</kbd> 소리

@@ -22,7 +22,7 @@ export const STAGE = {
 
 /** 짧은 변이 이 px 일 때 아래 크기가 그대로 쓰인다 */
 const REFERENCE_SHORT_SIDE = 720;
-const SIZES = { beanR: 12, grabR: 24, bowlR: 85, rollMin: 25, rollMax: 60 };
+const SIZES = { beanR: 12, grabR: 36, bowlR: 85, rollMin: 25, rollMax: 60 };
 
 export interface Layout {
   /** 뷰포트 px */
@@ -31,7 +31,7 @@ export interface Layout {
   bowl: { x: number; y: number; r: number };
   /** px */
   beanR: number;
-  /** 집기 반경 px (콩 반지름의 2배) */
+  /** 집기 반경 px (콩 반지름의 3배). 손끝이 콩에 정확히 닿지 않아도 집히게 넉넉히 */
   grabR: number;
   /** 떨어진 콩이 굴러가는 거리 px */
   roll: { min: number; max: number };

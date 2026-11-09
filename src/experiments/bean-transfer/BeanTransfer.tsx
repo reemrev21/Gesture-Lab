@@ -9,7 +9,7 @@ import type { RankMode } from "@/lib/rank/types";
 import { BeanScene } from "./BeanScene";
 import { BeanGame, type GameResult } from "./game";
 import { createLayout } from "./layout";
-import type { HandHint, LoopEvent } from "./loop";
+import { createLoopState, type HandHint, type LoopEvent } from "./loop";
 import { ModeSelect } from "./ModeSelect";
 import { PlayHud } from "./PlayHud";
 import { Result } from "./Result";
@@ -103,8 +103,12 @@ function Round({
     return new BeanGame(mode, createLayout(mode, config.activeZone, video, viewport));
   }, [mode]);
 
+  // 게임 전용 집게 판정 상태. Round 는 라운드마다 key 로 새로 마운트되므로 판마다 새로 만들어진다
+  const [loop] = useState(createLoopState);
+
   const timerRef = useRef<HTMLParagraphElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
+  const debugRef = useRef<HTMLParagraphElement>(null);
   const [hint, setHint] = useState<HandHint>("none");
 
   // score 는 release 가 이미 inBowl 을 올린 뒤에 오므로 inBowl 이 곧 "몇 번째 콩"
@@ -116,16 +120,17 @@ function Round({
     else if (e === "tick") sfx.tick();
   };
 
-  useGameLoop(game, { timer: timerRef, count: countRef }, { onHint: setHint, onEvent, onDone });
+  useGameLoop(game, loop, { timer: timerRef, count: countRef, debug: debugRef }, { onHint: setHint, onEvent, onDone });
 
   return (
     <>
-      <BeanScene game={game} />
+      <BeanScene game={game} loop={loop} />
       <PlayHud
         mode={mode}
         hint={result ? "playing" : hint}
         timerRef={timerRef}
         countRef={countRef}
+        debugRef={debugRef}
         muted={muted}
         onToggleMuted={onToggleMuted}
       />

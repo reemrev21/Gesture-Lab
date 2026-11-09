@@ -61,7 +61,7 @@ describe("createLayout", () => {
   it("크기는 짧은 변 720px 기준으로 비례한다", () => {
     const l = createLayout("time10", zone, video, viewport, rng(1));
     expect(l.beanR).toBeCloseTo(15);
-    expect(l.grabR).toBeCloseTo(30);
+    expect(l.grabR).toBeCloseTo(45);
     expect(l.bowl.r).toBeCloseTo(106.25);
     expect(l.bounds).toEqual({ x0: 320, y0: 135, x1: 1280, y1: 720 });
   });

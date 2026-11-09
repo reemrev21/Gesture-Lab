@@ -94,4 +94,26 @@ describe("PinchTracker", () => {
     const { last } = feed(tracker, [0.2], 1000);
     expect(last.held).toBe(false);
   });
+
+  it("releaseFrames 를 따로 주면 놓기만 그만큼 연속이어야 한다", () => {
+    const tracker = new PinchTracker({ frames: 2, releaseFrames: 3 });
+    const two = feed(tracker, [0.2, 0.2, 0.5, 0.5]);
+    expect(two.last.held).toBe(true);
+    expect(two.last.released).toBeNull();
+
+    const three = feed(tracker, [0.5], 4 * DT);
+    expect(three.last.held).toBe(false);
+    expect(three.last.released).toBe("released");
+  });
+
+  it("releaseFrames 가 있어도 잡기는 frames 를 따른다", () => {
+    const { last } = feed(new PinchTracker({ frames: 2, releaseFrames: 3 }), [0.8, 0.2, 0.2]);
+    expect(last.grabbed).toBe(true);
+  });
+
+  it("releaseFrames 연속 카운트도 끊기면 처음부터", () => {
+    const { last, transitions } = feed(new PinchTracker({ frames: 2, releaseFrames: 3 }), [0.2, 0.2, 0.5, 0.5, 0.2, 0.5, 0.5]);
+    expect(last.held).toBe(true);
+    expect(transitions).toEqual([{ kind: "grabbed" }]);
+  });
 });

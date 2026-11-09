@@ -63,21 +63,18 @@ export class BeanGame {
     return Math.max(0, limit - this.elapsed(now));
   }
 
+  /** 탁자 위 콩 중 point 에 가장 가까운 것까지의 거리(px). 탁자에 콩이 없으면 null. 디버그·커서 표시용 */
+  nearestTableDistance(point: Vec2): number | null {
+    return this.nearestTable(point)?.d ?? null;
+  }
+
   /** grabR 안에서 가장 가까운 table 콩을 집는다. 첫 집기에 시계가 시작된다 */
   grab(point: Vec2, now: number): Bean | null {
     if (this.phase === "done" || this.heldId !== null) return null;
 
-    let best: Bean | null = null;
-    let bestDist = this.layout.grabR;
-    for (const bean of this.beans) {
-      if (bean.state !== "table") continue;
-      const d = Math.hypot(bean.x - point.x, bean.y - point.y);
-      if (d <= bestDist) {
-        best = bean;
-        bestDist = d;
-      }
-    }
-    if (!best) return null;
+    const nearest = this.nearestTable(point);
+    if (!nearest || nearest.d > this.layout.grabR) return null;
+    const best = nearest.bean;
 
     if (this.phase === "ready") {
       this.phase = "playing";
@@ -150,6 +147,16 @@ export class BeanGame {
 
   private held(): Bean | null {
     return this.heldId === null ? null : this.beans[this.heldId];
+  }
+
+  private nearestTable(point: Vec2): { bean: Bean; d: number } | null {
+    let best: { bean: Bean; d: number } | null = null;
+    for (const bean of this.beans) {
+      if (bean.state !== "table") continue;
+      const d = Math.hypot(bean.x - point.x, bean.y - point.y);
+      if (!best || d < best.d) best = { bean, d };
+    }
+    return best;
   }
 
   private finish(at: number): void {

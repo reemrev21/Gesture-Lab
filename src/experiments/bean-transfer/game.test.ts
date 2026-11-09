@@ -74,6 +74,22 @@ describe("BeanGame 집기", () => {
   });
 });
 
+describe("BeanGame 거리", () => {
+  it("nearestTableDistance 는 탁자 위 가장 가까운 콩까지 거리, 탁자에 콩이 없으면 null", () => {
+    const g = new BeanGame("time10", smallLayout());
+    expect(g.nearestTableDistance({ x: 112, y: 100 })).toBeCloseTo(12);
+    expect(g.nearestTableDistance({ x: 400, y: 430 })).toBeCloseTo(30);
+
+    // 집힌 콩(held)은 빼고 잰다
+    g.grab({ x: 100, y: 100 }, 0);
+    expect(g.nearestTableDistance({ x: 112, y: 100 })).toBeCloseTo(18);
+
+    const one = new BeanGame("time10", { ...smallLayout(), beans: [{ x: 100, y: 100 }] });
+    one.grab({ x: 100, y: 100 }, 0);
+    expect(one.nearestTableDistance({ x: 100, y: 100 })).toBeNull();
+  });
+});
+
 describe("BeanGame 놓기", () => {
   it("그릇 위에서 놓으면 들어가고 lastInMs 가 기록된다", () => {
     const g = new BeanGame("time10", smallLayout());

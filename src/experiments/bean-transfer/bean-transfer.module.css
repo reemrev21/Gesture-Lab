@@ -144,6 +144,15 @@
   background: transparent;
 }
 
+/* D 키 디버그: 집게 비율·상태·마지막 놓기 이유 */
+.debug {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
 /* 소리 토글: 오른쪽 아래, 상단 막대의 토글과 같은 모양 */
 .tools {
   position: absolute;

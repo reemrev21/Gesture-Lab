@@ -5,6 +5,7 @@ import { useRef } from "react";
 import type { Mesh, MeshStandardMaterial } from "three";
 import { frame } from "@/lib/frame";
 import type { Bean, BeanGame } from "./game";
+import type { LoopState } from "./loop";
 
 /**
  * 콩·그릇·집기 커서를 그리는 R3F 장면. 001 과 같은 카메라.
@@ -21,7 +22,7 @@ const PULSE_MS = 150;
 const SHADOW_DX = 6;
 const SHADOW_DY = 8;
 
-export function BeanScene({ game }: { game: BeanGame }) {
+export function BeanScene({ game, loop }: { game: BeanGame; loop: LoopState }) {
   return (
     <Canvas
       camera={{ position: [0, 0, 6], fov: 50 }}
@@ -34,7 +35,7 @@ export function BeanScene({ game }: { game: BeanGame }) {
       {game.beans.map((bean) => (
         <BeanMesh key={bean.id} bean={bean} game={game} />
       ))}
-      <PinchCursor game={game} />
+      <PinchCursor game={game} loop={loop} />
     </Canvas>
   );
 }
@@ -158,8 +159,12 @@ function Bowl({ game }: { game: BeanGame }) {
   );
 }
 
-/** 집기 지점에 그리는 링. 반지름은 집기 반경, 들고 있으면 작아진다 */
-function PinchCursor({ game }: { game: BeanGame }) {
+/**
+ * 집기 지점에 그리는 링. 반지름은 집기 반경.
+ * - 벌린 손: 회색, 콩이 반경 안에 들어오면 흰색 (지금 쥐면 집힌다는 신호)
+ * - 쥔 손(게임 판정 기준): 작아진다. 콩을 들고 있으면 흰색, 빈손이면 회색
+ */
+function PinchCursor({ game, loop }: { game: BeanGame; loop: LoopState }) {
   const ref = useRef<Mesh>(null);
 
   useFrame((state) => {
@@ -171,8 +176,12 @@ function PinchCursor({ game }: { game: BeanGame }) {
 
     const [wx, wy] = toWorld(pinch.point.x, pinch.point.y, state);
     mesh.position.set(wx, wy, 0.5);
-    mesh.scale.setScalar(scaleOf(game.layout.grabR, state) * (pinch.held ? 0.6 : 1));
-    (mesh.material as MeshStandardMaterial).color.set(pinch.held ? HELD : "#8A8A8A");
+    mesh.scale.setScalar(scaleOf(game.layout.grabR, state) * (loop.held ? 0.6 : 1));
+
+    const d = game.nearestTableDistance(pinch.point);
+    const inRange = d !== null && d <= game.layout.grabR;
+    const bright = loop.held ? game.heldId !== null : inRange;
+    (mesh.material as MeshStandardMaterial).color.set(bright ? HELD : "#8A8A8A");
   });
 
   return (
