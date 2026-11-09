@@ -1,6 +1,8 @@
 import type { CursorAnchor } from "./gesture/features";
 import type { OneEuroParams } from "./gesture/one-euro";
 import type { PinchOptions } from "./gesture/pinch";
+import type { PointOptions } from "./gesture/point";
+import type { PokeOptions } from "./gesture/poke";
 import type { NormRect } from "./gesture/types";
 import type { ZoomOptions } from "./gesture/zoom";
 
@@ -50,4 +52,32 @@ export const config = {
     // beta 는 cursorFilter 의 픽셀 단위 값(0.007)을 영상 폭 단위로 환산(×1280 ≈ 9). 카메라 앞에서 조정할 값
     distanceFilter: { minCutoff: 1.0, beta: 9, dCutoff: 1.0 },
   } satisfies Omit<ZoomOptions, "pinch">,
+
+  /** 가리키기(008): 켜짐·꺼짐 점수(히스테리시스), 유지 시간, 끊김 간격 */
+  point: { enter: 0.6, exit: 0.4, enterHoldS: 0.05, exitHoldS: 0.08, maxGapS: 0.25 } satisfies PointOptions,
+
+  /** 찌르기(008): 깊이 변화·시간·손끝 이동 한도, 쿨다운, 가리키기 유예, 깊이 평활화 */
+  poke: {
+    minDepthDrop: 0.04,
+    maxDurationS: 0.4,
+    returnRatio: 0.5,
+    driftPalmRatio: 0.6,
+    minDriftPx: 30,
+    cooldownS: 0.3,
+    pointingGraceS: 0.15,
+    depthSmoothing: 0.5,
+    maxGapS: 0.25,
+  } satisfies PokeOptions,
+
+  /** 펜 끝(검지 끝) 필터 (008). 커서와 같은 값으로 시작 */
+  penFilter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
+
+  /**
+   * 펜 끝 후처리(008). tailDropS 는 선이 끝날 때 떼어 내는 꼬리 길이(초) — 주먹을 쥐는 동안 찍힌 점을 지운다.
+   * point.exitHoldS(가리키기 OFF 유지 시간) 동안 찍힌 점이 전부 꼬리이고 그 앞 히스테리시스 구간(1~2 프레임)도 손가락이 접히는 중이므로
+   * 항상 exitHoldS + 0.05 이상이어야 한다 (pipeline.pen.test.ts 가 고정). stripMarginPx 는 손끝이 이만큼 팔레트 띠 가까이 오면 띠 안으로 치는 여유(px)
+   * jumpFrac 는 한 검출 사이에 손끝이 뷰포트 짧은 변의 이 비율보다 멀리 튀면 자리가 다른 손으로 넘어간 것으로 보고 선을 끊는 기준.
+   * dwellS 는 검지를 편 손끝이 팔레트 한 칸 위에 이만큼(초) 머물면 고르는 시간, clearDwellS 는 모두 지우기 칸만 더 길게 (실수로 지우지 않게)
+   */
+  pen: { tailDropS: 0.15, stripMarginPx: 24, jumpFrac: 0.4, dwellS: 0.5, clearDwellS: 1.2 },
 };

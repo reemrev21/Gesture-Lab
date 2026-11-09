@@ -150,6 +150,26 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "air-draw",
+    no: "008",
+    title: "허공 그림판",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "검지를 펴고 허공에 선을 긋습니다. 위쪽 팔레트의 칸 위에 손끝을 잠깐 멈추면 색이 골라집니다. 두 손으로 그릴 수 있고, 되돌리기와 PNG 저장이 있습니다.",
+    glyph: { pose: "point" },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손을 보여 주세요.",
+      "검지만 펴면 손끝을 따라 선이 그려집니다. 주먹을 쥐면 멈춰요.",
+      "위쪽 팔레트의 칸 위에 검지 끝을 잠깐 멈추면 고리가 차오르며 색이나 지우개가 골라집니다. 콕 찔러도 바로 골라져요.",
+      "모두 지우기는 더 오래 멈춰야 지워져요 (찌르기는 두 번).",
+      "되돌리기·저장은 팔레트 오른쪽 칸에 멈추거나 Z·S 키를 누르세요. 한 번 더 하려면 칸을 벗어났다 다시 오세요.",
+      "휴대폰은 가로로 눕혀 두면 손이 더 잘 보여요.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

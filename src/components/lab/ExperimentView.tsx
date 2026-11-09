@@ -14,6 +14,7 @@ const VIEWS: Record<string, ComponentType> = {
   "monitor-smash": dynamic(() => import("@/experiments/monitor-smash/MonitorSmash"), { ssr: false }),
   "bean-transfer": dynamic(() => import("@/experiments/bean-transfer/BeanTransfer"), { ssr: false }),
   "two-hand-zoom": dynamic(() => import("@/experiments/two-hand-zoom/TwoHandZoom"), { ssr: false }),
+  "air-draw": dynamic(() => import("@/experiments/air-draw/AirDraw"), { ssr: false }),
 };
 
 export function ExperimentView({ slug }: { slug: string }) {

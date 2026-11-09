@@ -3,6 +3,7 @@ import type { PinchReleaseReason } from "./gesture/pinch";
 import type { FistAnalysis, PunchEvent, PunchRejection } from "./gesture/punch";
 import type { Size, Vec2 } from "./gesture/types";
 import { emptyHandMeasure, type HandMeasure } from "./gesture/two-hand";
+import { emptyTwoPen, type TwoPenFrame } from "./gesture/two-pen";
 import { emptyZoomFrame, type ZoomFrame } from "./gesture/zoom";
 
 /**
@@ -65,6 +66,8 @@ export interface FrameState {
   byHand: { Left: HandMeasure; Right: HandMeasure; duplicate: boolean };
   /** 두 손 확대 (007) */
   zoom: ZoomFrame;
+  /** 허공 그림판 펜 (008). 왼손·오른손을 따로 잰다 */
+  pens: TwoPenFrame;
   videoSize: Size;
   timestampMs: number;
   /** 최근 인식 1회에 걸린 시간 */
@@ -97,6 +100,7 @@ function createInitialFrame(): FrameState {
     lastPunch: null,
     byHand: { Left: emptyHandMeasure(), Right: emptyHandMeasure(), duplicate: false },
     zoom: emptyZoomFrame(),
+    pens: emptyTwoPen(),
     videoSize: { width: 0, height: 0 },
     timestampMs: 0,
     detectMs: 0,

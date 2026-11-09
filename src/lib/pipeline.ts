@@ -1,11 +1,13 @@
 import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
 import { config } from "./config";
 import { cursorAnchor, pinchRatio2D } from "./gesture/features";
+import { analyzeFist } from "./gesture/fist";
 import { videoToScreen, zoneToViewport } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
 import { PinchTracker } from "./gesture/pinch";
-import { PunchTracker } from "./gesture/punch";
+import { PunchTracker, depthFromPalmWidth, focalLengthPx, palmWidthPx } from "./gesture/punch";
 import { TwoHandPunchTracker, type HandMeasure } from "./gesture/two-hand";
+import { TwoPenTracker, type PenHandInput } from "./gesture/two-pen";
 import type { Size } from "./gesture/types";
 import { ZoomTracker, type ZoomHandInput } from "./gesture/zoom";
 import { frame, type HandSample } from "./frame";
@@ -24,6 +26,7 @@ export class HandPipeline {
   private punch = new PunchTracker();
   private twoHand = new TwoHandPunchTracker();
   private zoom = new ZoomTracker({ ...config.zoom, pinch: config.pinch });
+  private pens = new TwoPenTracker({ filter: config.penFilter, point: config.point, poke: config.poke });
 
   update(result: HandLandmarkerResult, info: DetectionInfo, video: Size, viewport: Size): void {
     const hands: HandSample[] = result.landmarks.map((landmarks, i) => {
@@ -98,6 +101,19 @@ export class HandPipeline {
       frame.lastPunch = p.punch;
       emitPunch(p.punch);
     }
+
+    // 허공 그림판(008) 펜: 손마다 검지 끝·가리키기·찌르기. 찌르기는 펀치처럼 필터 전 좌표와 촬영 시각을 쓴다
+    const penInputs: PenHandInput[] = hands.filter((h) => h.world).map((h) => {
+      const widthPx = palmWidthPx(h.landmarks, video);
+      return {
+        handedness: h.handedness, score: h.score,
+        tip: videoToScreen(cursorAnchor(h.landmarks, "indexTip"), video, viewport),
+        curls: analyzeFist(h.world).curls,
+        depth: widthPx > 0 ? depthFromPalmWidth(widthPx, focalLengthPx(video.width)) : 0,
+        palmWidthPx: widthPx,
+      };
+    });
+    this.pens.update(penInputs, frame.pens, info.frameTimeS, info.timestampMs);
 
     // 양손 측정: 주 사용 손과 별개로 왼손·오른손을 각각 잰다. 위치는 화면에 보이는 손바닥 중심.
     const both = this.twoHand.update(

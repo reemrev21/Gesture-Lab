@@ -83,3 +83,7 @@ export const allFingers = (pose: FingerPose): Record<FingerName, FingerPose> => 
 
 export const fistHand = (thumb: ThumbPose = "wrapped") => buildHand(allFingers(CURLED), thumb);
 export const openHand = () => buildHand({}, "open");
+
+/** 검지만 편 손 (중지·약지·새끼는 접음). 엄지는 판정에서 무시하므로 자세만 바꿔 쓴다 */
+export const pointHand = (thumb: ThumbPose = "side") =>
+  buildHand({ middle: CURLED, ring: CURLED, pinky: CURLED }, thumb);
