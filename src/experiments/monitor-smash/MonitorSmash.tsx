@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAudioContext } from "@/lib/audio/context";
 import { frame } from "@/lib/frame";
-import { rankFor } from "@/lib/gesture/punch";
+import { rankFor, type PunchEvent, type PunchRejection } from "@/lib/gesture/punch";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
-import { onHandPunch } from "@/lib/punch-events";
 import { COLLAPSE_RATIO } from "@/lib/smash/damage";
 import { SmashRun, impactPoint, toScreenPoint, type RunSummary } from "@/lib/smash/run";
 import { useStatus } from "@/lib/status-store";
@@ -14,6 +13,7 @@ import { GlassAudio, safePan } from "./audio";
 import { submitRecord, toRecordInput } from "./records-client";
 import { GlassRenderer } from "./renderer";
 import { ResultPanel, formatSeconds } from "./ResultPanel";
+import { SmashHands } from "./smash-hands";
 import styles from "./monitor-smash.module.css";
 
 /** 화면 흐름(스펙 5.1). React state 로는 이 단계만 바꾼다. */
@@ -27,6 +27,9 @@ const POP_LIFE_MS = 1000;
 const POP_MAX = 8;
 
 const HAND_LABEL: Record<Hand, string> = { Left: "왼손", Right: "오른손" };
+/** 디버그(D 키)에 남기는 최근 판정 줄 수 */
+const JUDGE_LOG_MAX = 8;
+const REJECTION_LABEL: Record<PunchRejection["reason"], string> = { slow: "느림", gradual: "완만함", retract: "거두기" };
 const numFmt = new Intl.NumberFormat("ko-KR");
 
 /** 004 모니터 부수기: 주먹으로 화면 속 모니터를 쳐서 다 부수기까지 걸린 시간을 잰다 */
@@ -44,6 +47,7 @@ export default function MonitorSmash() {
   const timerRef = useRef<HTMLParagraphElement>(null);
   const barRef = useRef<HTMLSpanElement>(null);
   const audioStatusRef = useRef<HTMLParagraphElement>(null);
+  const judgeLogRef = useRef<HTMLPreElement>(null);
   const cursorRefs = useRef<Record<Hand, HTMLDivElement | null>>({ Left: null, Right: null });
 
   const runRef = useRef<SmashRun | null>(null);
@@ -101,12 +105,27 @@ export default function MonitorSmash() {
       setTimeout(() => el.remove(), POP_LIFE_MS + 100);
     };
 
-    const unsubscribe = onHandPunch((hand, p) => {
+    // 펀치 판정은 공용 양손 측정기(frame.byHand) 대신 게임용 너그러운 판정으로 따로 한다 (smash-hands.ts)
+    const hands = new SmashHands();
+    let seenDetect = frame.detectCount;
+    // 디버그용 최근 판정 기록: 펀치마다 맞음·헛방, 무시한 스윙마다 그 이유
+    const judgeLog: string[] = [];
+    let judgeLogDirty = true;
+    const lastRejection: Record<Hand, PunchRejection | null> = { Left: null, Right: null };
+    const logJudge = (line: string) => {
+      judgeLog.push(line);
+      if (judgeLog.length > JUDGE_LOG_MAX) judgeLog.shift();
+      judgeLogDirty = true;
+    };
+
+    const handlePunch = (hand: Hand, p: PunchEvent) => {
       // 1~2. 스윙 경로의 마지막 점을 모니터 화면 좌표로 바꾼다. 화면 밖이면 null(헛방).
-      const hitAt = impactPoint(p, frame.byHand[hand].screen);
+      const hitAt = impactPoint(p, hands.state[hand].screen);
       const at = toScreenPoint(hitAt, screen.getBoundingClientRect());
       // 3~4. 판정하고 그린다.
       const outcome = run.punch(at, p.power, performance.now());
+      const verdict = outcome.kind === "hit" ? "맞음" : outcome.kind === "debris" ? "부스러기" : "헛방(모니터 밖)";
+      logJudge(`${HAND_LABEL[hand]} ${verdict} ${p.peakSpeed.toFixed(1)} m/s`);
       const { shards } = renderer.apply(outcome, run.grid);
       // 5. 소리
       const sound = ensureAudio();
@@ -133,7 +152,30 @@ export default function MonitorSmash() {
       } else {
         sound?.play("miss", { pan });
       }
-    });
+    };
+
+    /** 새 인식 결과가 들어왔을 때만 손을 잰다 (인식은 카메라 프레임마다, 이 루프는 화면 프레임마다 돈다) */
+    const measureHands = () => {
+      if (frame.detectCount === seenDetect) return;
+      seenDetect = frame.detectCount;
+      const punches = hands.update(
+        frame.hands.filter((h) => h.world),
+        frame.videoSize,
+        { width: window.innerWidth, height: window.innerHeight },
+        frame.timestampMs / 1000,
+      );
+      for (const hand of HANDS) {
+        const r = hands.state[hand].lastRejection;
+        if (r && r !== lastRejection[hand]) {
+          const entry = r.entry ? "·진입" : "";
+          logJudge(
+            `${HAND_LABEL[hand]} 무시: ${REJECTION_LABEL[r.reason]}${entry} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`,
+          );
+        }
+        lastRejection[hand] = r;
+      }
+      for (const { hand, punch } of punches) handlePunch(hand, punch);
+    };
 
     // 창 크기·전체 화면 변화 모두 여기로 온다. 캔버스 해상도만 맞추고 판은 그대로 둔다.
     const ro = new ResizeObserver(() => renderer.resize());
@@ -146,6 +188,7 @@ export default function MonitorSmash() {
     let shownRatio = -1;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      measureHands();
       renderer.tick((now - prev) / 1000);
       prev = now;
 
@@ -165,7 +208,7 @@ export default function MonitorSmash() {
       for (const hand of HANDS) {
         const el = cursorRefs.current[hand];
         if (!el) continue;
-        const m = frame.byHand[hand];
+        const m = hands.state[hand];
         el.toggleAttribute("data-visible", m.visible);
         if (!m.visible) continue;
         el.style.transform = `translate3d(${m.screen.x.toFixed(1)}px, ${m.screen.y.toFixed(1)}px, 0)`;
@@ -179,12 +222,17 @@ export default function MonitorSmash() {
         const text = s ? `소리 ${s.state} · 복구 ${s.rebuilds}회` : "소리 없음";
         if (statusEl.textContent !== text) statusEl.textContent = text;
       }
+
+      const logEl = judgeLogRef.current;
+      if (logEl && (judgeLogDirty || logEl.textContent === "")) {
+        logEl.textContent = judgeLog.length > 0 ? judgeLog.join("\n") : "판정 기록 없음";
+        judgeLogDirty = false;
+      }
     };
     raf = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(raf);
-      unsubscribe();
       ro.disconnect();
       if (collapseTimerRef.current !== null) clearTimeout(collapseTimerRef.current);
       collapseTimerRef.current = null;
@@ -257,6 +305,7 @@ export default function MonitorSmash() {
       ))}
 
       {showDebug && <p ref={audioStatusRef} className={styles.audioStatus} />}
+      {showDebug && <pre ref={judgeLogRef} className={styles.judgeLog} aria-label="최근 펀치 판정" />}
 
       {stage === "result" && summary && (
         <ResultPanel

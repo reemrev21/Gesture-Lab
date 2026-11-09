@@ -217,6 +217,7 @@ export interface PunchOptions {
    */
   warmupS: number;
   maxDurationS: number;
+  /** 펀치로 인정한 뒤 이 시간(초) 동안 새 스윙을 시작하지 않는다. 무시한 스윙 뒤에는 걸지 않는다 */
   cooldownS: number;
   /**
    * 속도 상한 = 점수 천장. 사람 주먹이 기록된 최고 속도(엘리트 선수 약 13~15 m/s)에 맞춘다.
@@ -270,9 +271,9 @@ export interface PunchRejection {
 
 /**
  * idle ──(주먹 + 속도 ≥ startSpeed, 잡힌 뒤 첫 샘플·쿨다운 아님)──▶ swing
- * swing ──(속도 < 최고 × endRatio | 최대 시간 초과 | 추적 끊김)──▶ idle + 판정
+ * swing ──(속도 < 최고 × endRatio | 방향이 반대로 돌아섬 | 최대 시간 초과 | 추적 끊김)──▶ idle + 판정
  *
- * 판정: 거두기(retract) · 느림(slow) · 완만함(gradual) 이면 무시, 아니면 PunchEvent.
+ * 판정: 거두기(retract) · 느림(slow) · 완만함(gradual) 이면 무시, 아니면 PunchEvent (이때만 쿨다운).
  * 막 들어온 손(entryWindowS)은 완만함을 묻지 않는 대신 느림 기준이 더 높다(entryMinPeakSpeed).
  */
 export class PunchDetector {
@@ -365,7 +366,10 @@ export class PunchDetector {
       this.peakV = { ...this.v };
     }
 
-    if (this._speed < this.peak * o.endRatio || s.t - this.startT > o.maxDurationS) {
+    // 방향이 최고 속도 때와 반대로 돌아섰으면(내적 ≤ 0) 속도가 덜 떨어졌어도 끝낸다.
+    // 거두기 도중 시작한 스윙이 끊기지 않고 다음 뻗기까지 한 스윙으로 합쳐지는 것을 막는다 (마구잡이 연타)
+    const reversed = this.v.x * this.peakV.x + this.v.y * this.peakV.y + this.v.z * this.peakV.z <= 0;
+    if (reversed || this._speed < this.peak * o.endRatio || s.t - this.startT > o.maxDurationS) {
       return this.finish(s.t, false);
     }
     return null;
@@ -400,9 +404,8 @@ export class PunchDetector {
     return (this.peak - this.base.speed) / Math.max(this.peakT - this.base.t, 1e-3);
   }
 
-  private endSwing(t: number): void {
+  private endSwing(): void {
     this._state = "idle";
-    this.cooldownUntil = t + this.opts.cooldownS;
     this.path = [];
   }
 
@@ -428,7 +431,7 @@ export class PunchDetector {
     const accel = this.accelSoFar();
     const retract = this.isRetraction();
     const entry = this.startT - this.trackStart <= o.entryWindowS;
-    this.endSwing(t);
+    this.endSwing();
 
     const peakSpeed = Math.min(this.peak * (lostTracking ? o.lostBonus : 1), o.maxSpeed);
     if (retract) return this.reject("retract", t, peakSpeed, accel, entry);
@@ -436,6 +439,9 @@ export class PunchDetector {
     if (!entry && accel < o.minAccel) return this.reject("gradual", t, peakSpeed, accel, entry);
 
     this.lastPunch = { v: this.peakV, t };
+    // 쿨다운은 펀치로 인정한 뒤에만 건다. 무시한 스윙(거두기 등) 뒤에도 걸면 연타에서 다음 펀치의 가속 구간을 가려
+    // 최고 속도 뒤에야 스윙이 시작되고, 가속도가 음수로 나와 '완만함'으로 무시되는 일이 계속 이어진다
+    this.cooldownUntil = t + o.cooldownS;
     const power = powerFromSpeed(peakSpeed);
     return {
       peakSpeed,

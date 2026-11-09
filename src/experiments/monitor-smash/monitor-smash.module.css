@@ -570,3 +570,23 @@
     top: 130px;
   }
 }
+
+/* 디버그(D 키): 최근 펀치 판정. 무시한 스윙이 왜 무시됐는지 본다 */
+.judgeLog {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 16px;
+  z-index: 6;
+  max-width: calc(100% - 2 * var(--gutter));
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow: hidden;
+}

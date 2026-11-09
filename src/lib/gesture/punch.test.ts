@@ -180,6 +180,37 @@ describe("PunchDetector", () => {
     expect(d.lastRejection?.reason).toBe("retract");
   });
 
+  it("쉬지 않고 연달아 뻗고 거두면(초당 1.5~3회) 뻗은 펀치를 모두 잰다", () => {
+    // 뻗기(최고 6 m/s)와 거두기(그 0.7배)가 사인파처럼 쉼 없이 이어지는 마구잡이 연타, 4초
+    for (const hz of [1.5, 2, 2.5, 3]) {
+      const flurry = Array.from({ length: 4 * 30 }, (_, i) => {
+        const ph = ((i / 30) * hz) % 1;
+        const s = Math.sin(ph * 2 * Math.PI) * 6 * (ph < 0.5 ? 1 : 0.7);
+        return { x: 0, y: 0, z: -s };
+      });
+      expect(run(new PunchDetector(), samplesV(flurry)), `${hz}Hz`).toHaveLength(4 * hz);
+    }
+  });
+
+  it("무시한 스윙(거두기) 뒤에는 쿨다운 없이 바로 다음 펀치를 잰다", () => {
+    const d = new PunchDetector();
+    // 펀치 → 쿨다운 동안 거두기 → 쿨다운이 끝날 무렵 거두기 꼬리가 스윙으로 잡혀 무시됨 → 곧바로 뻗기
+    const tail = along("z", [0, 0, 0, 2, 2.4, 0.5, 0]);
+    const events = run(d, chain(JAB, tail, JAB));
+    expect(d.lastRejection?.reason).toBe("retract");
+    expect(events).toHaveLength(2);
+  });
+
+  it("거두다가 멈추지 않고 바로 뻗으면 거두기와 뻗기를 한 스윙으로 합치지 않는다", () => {
+    const d = new PunchDetector();
+    // 뻗기 → 거두기 → 뻗기 (초당 2.5회). 쿨다운이 끝난 뒤 거두기 도중에 시작한 스윙은
+    // 속도가 최고의 40% 아래로 떨어지기 전에 방향이 뒤집힌다. 거기서 끊지 않으면 다음 뻗기까지 한 스윙이 된다
+    const punch = [-3, -5.2, -6, -5.2, -3, 0];
+    const retract = [2.1, 3.64, 4.2, 3.64, 2.1, 0];
+    const events = run(d, samplesV(along("z", [...punch, ...retract, ...punch])));
+    expect(events).toHaveLength(2);
+  });
+
   it("같은 방향으로 바로 이어지는 연타도 잰다", () => {
     const d = new PunchDetector();
     expect(run(d, chain(JAB, along("z", [0, 0, 0, 0, 0, 0]), JAB))).toHaveLength(2);
