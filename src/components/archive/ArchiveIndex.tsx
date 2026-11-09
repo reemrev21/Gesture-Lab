@@ -1,62 +1,54 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 import { KIND_LABEL, type Experiment, type ExperimentKind } from "@/lib/archive/experiments";
 import { HandGlyph } from "./HandGlyph";
 import styles from "./archive.module.css";
 
-type Filter = "all" | ExperimentKind;
-
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "전체" },
-  { key: "game", label: "게임" },
-  { key: "research", label: "연구" },
+/** 섹션 순서와 한 줄 설명. 바로 해 볼 수 있는 게임을 먼저 둔다 */
+const GROUPS: { kind: ExperimentKind; note: string }[] = [
+  { kind: "game", note: "바로 해 볼 수 있는 놀이입니다. 기록은 랭킹에 올라갑니다." },
+  { kind: "research", note: "측정 방법과 판정 기준을 함께 남기는 실험입니다." },
 ];
 
-/** Archive: 종류별로 걸러 보는 실험 목록 */
+/** Archive: 게임과 연구를 섹션으로 나눈 실험 목록 */
 export function ArchiveIndex({ experiments }: { experiments: Experiment[] }) {
-  const [filter, setFilter] = useState<Filter>("all");
-  const visible = filter === "all" ? experiments : experiments.filter((e) => e.kind === filter);
-  const count = (f: Filter) => (f === "all" ? experiments.length : experiments.filter((e) => e.kind === f).length);
-
   return (
     <section className={styles.archive} aria-labelledby="archive-heading">
-      <div className={styles.archiveHead}>
-        <h2 id="archive-heading" className={styles.archiveTitle}>
-          Archive
-        </h2>
-        <div className={styles.filters} role="group" aria-label="종류로 거르기">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={styles.filter}
-              aria-pressed={filter === f.key}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-              <span className={styles.filterCount}>{count(f.key)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <h2 id="archive-heading" className={styles.archiveTitle}>
+        Archive
+      </h2>
 
-      <ul className={styles.plates}>
-        {visible.map((e) => (
-          <li key={e.slug} className={styles.plateCell}>
-            {e.status === "live" ? (
-              <Link href={`/lab/${e.slug}`} className={styles.plate}>
-                <PlateContent experiment={e} />
-              </Link>
-            ) : (
-              <div className={styles.plate} data-planned="">
-                <PlateContent experiment={e} />
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      {GROUPS.map(({ kind, note }) => {
+        const items = experiments.filter((e) => e.kind === kind);
+        if (items.length === 0) return null;
+        const headingId = `archive-${kind}`;
+        return (
+          <section key={kind} className={styles.group} aria-labelledby={headingId}>
+            <div className={styles.groupHead}>
+              <h3 id={headingId} className={styles.groupTitle}>
+                {KIND_LABEL[kind]}
+                <span className={styles.groupCount}>{items.length}</span>
+              </h3>
+              <p className={styles.groupNote}>{note}</p>
+            </div>
+
+            <ul className={styles.plates}>
+              {items.map((e) => (
+                <li key={e.slug} className={styles.plateCell}>
+                  {e.status === "live" ? (
+                    <Link href={`/lab/${e.slug}`} className={styles.plate}>
+                      <PlateContent experiment={e} />
+                    </Link>
+                  ) : (
+                    <div className={styles.plate} data-planned="">
+                      <PlateContent experiment={e} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </section>
   );
 }
@@ -70,7 +62,6 @@ function PlateContent({ experiment: e }: { experiment: Experiment }) {
       </div>
       <div className={styles.plateMeta}>
         <span className={styles.plateNo}>{e.no}</span>
-        <span>{KIND_LABEL[e.kind]}</span>
       </div>
       <h3 className={styles.plateTitle}>{e.title}</h3>
       <p className={styles.plateSummary}>{e.summary}</p>
