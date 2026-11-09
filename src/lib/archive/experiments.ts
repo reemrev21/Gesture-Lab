@@ -227,6 +227,26 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "air-gallery",
+    no: "013",
+    title: "허공 미술관",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "손으로 명화 20점이 걸린 벽을 둘러봅니다. 집게로 끌어 넘기고, 두 손으로 벌려 확대하고, 짧게 집었다 놓아 그림을 엽니다. 끌기·탭·줌 판정을 화면에서 맞춥니다.",
+    glyph: { pose: "pinch", pair: true },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손을 보여 주세요.",
+      "엄지와 검지를 모으면 화면을 잡습니다. 잡은 채로 움직이면 벽이 따라오고, 놓으면 미끄러집니다.",
+      "두 손으로 잡고 벌리면 확대, 오므리면 축소됩니다.",
+      "그림 위에서 짧게 집었다 놓으면 그 그림이 열립니다. 작게 오므리면 벽으로 돌아가요.",
+      "그림을 연 뒤 편 손을 오른쪽 설명 위에 잠시 두면 글이 밝아집니다.",
+      "T 키를 누르면 감도 조절판이 열립니다.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

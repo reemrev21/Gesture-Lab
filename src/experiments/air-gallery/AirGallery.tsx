@@ -12,6 +12,7 @@ import { ARTWORKS, type Artwork } from "./artworks";
 import { GalleryGestures, formatJudgment, type GestureOutput } from "./gestures";
 import { GalleryHands } from "./hands";
 import { itemAt, layoutMasonry } from "./masonry";
+import { PanelFocus, openCursorOver } from "./panel-focus";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type GallerySettings } from "./settings";
 import { SingleView } from "./SingleView";
 import { RATIO_MAX, TuningPanel } from "./TuningPanel";
@@ -29,6 +30,8 @@ const UNIT_GAP = 8;
 const TRANSITION_MS = 300;
 /** 움직임이 멈추고 패널이 다시 또렷해질 때까지(ms) */
 const PANEL_WAKE_MS = 1000;
+/** 정보 패널이 시작하는 x (뷰포트 폭 비율). CSS .panelWrap 너비 36% 와 맞춘다 */
+const PANEL_LEFT = 0.64;
 /** V 로 영상을 켰을 때 바탕 불투명도 */
 const VIDEO_BACKDROP = 0.75;
 /** 최근 탭 판정 줄 수 */
@@ -67,7 +70,7 @@ function gridLimits(vp: Size): { base: number; min: number; max: number } {
 /** 단독 보기에서 그림이 맞춰지는 자리: 화면 왼쪽 64%, 둘레 여백은 화면 폭의 5% */
 function singleFit(vp: Size): Rect {
   const pad = vp.width * 0.05;
-  return { x: pad, y: pad, width: Math.max(1, vp.width * 0.64 - pad * 2), height: Math.max(1, vp.height - pad * 2) };
+  return { x: pad, y: pad, width: Math.max(1, vp.width * PANEL_LEFT - pad * 2), height: Math.max(1, vp.height - pad * 2) };
 }
 
 function storage(): Storage | null {
@@ -169,6 +172,7 @@ export default function AirGallery() {
     const hands = new GalleryHands(s0.filter);
     const gestures = new GalleryGestures(s0);
     let frictionMs = s0.frictionMs;
+    const focus = new PanelFocus({ enterMs: s0.panelDwellMs, leaveMs: G.panelLeaveMs });
 
     let gl = gridLimits(vp);
     const grid = new PanZoomView(
@@ -192,6 +196,10 @@ export default function AirGallery() {
     let hot = -1;
     let lastBusyAt = -Infinity;
     let panelDim = false;
+    let panelFocused = false;
+    /** 지난 검출에서 집게로 잡은 손이 있었는지, 편 손 커서가 패널 위였는지 */
+    let handBusy = false;
+    let overPanel = false;
     const judgments: string[] = [];
 
     const sizeCanvas = () => {
@@ -258,6 +266,9 @@ export default function AirGallery() {
         () => {},
       );
       single = sv;
+      focus.reset();
+      overPanel = false;
+      setPanelFocus(false);
       transition = { kind: "open", t0: now, from: cellOnScreen(index), alpha0: 0 };
       drawnKey = "";
       setHot(-1);
@@ -324,6 +335,7 @@ export default function AirGallery() {
       frictionMs = s.frictionMs;
       grid.setFrictionMs(s.frictionMs);
       single?.view.setFrictionMs(s.frictionMs);
+      focus.setEnterMs(s.panelDwellMs);
     };
     applyRef.current = applySettings;
 
@@ -372,7 +384,9 @@ export default function AirGallery() {
         if (on) {
           const len = Math.hypot(b.point.x - a.point.x, b.point.y - a.point.y);
           const ang = Math.atan2(b.point.y - a.point.y, b.point.x - a.point.x);
-          line.style.transform = `translate(${a.point.x.toFixed(1)}px, ${a.point.y.toFixed(1)}px) rotate(${ang.toFixed(4)}rad) scaleX(${len.toFixed(1)})`;
+          // 길이는 width 로 준다. 1px 상자를 scaleX 로 늘리면 GPU 가 작은 래스터를 늘려 끝이 번져 튀어나온다
+          line.style.width = `${len.toFixed(1)}px`;
+          line.style.transform = `translate(${a.point.x.toFixed(1)}px, ${(a.point.y - 0.5).toFixed(1)}px) rotate(${ang.toFixed(4)}rad)`;
         }
       }
       const shown = HANDS.filter((h) => out.cursors[h].state !== "hidden");
@@ -430,6 +444,8 @@ export default function AirGallery() {
         if (op.kind === "release" && single && single.view.scale / single.fit < G.closeBelow) close(now);
       }
       if (single && (out.mode !== "idle" || single.view.moving)) lastBusyAt = now;
+      handBusy = out.mode !== "idle";
+      overPanel = !!single && openCursorOver(out.cursors, (p) => p.x >= vp.width * PANEL_LEFT);
       writeCursors(out);
       updateHot(out);
     };
@@ -447,6 +463,12 @@ export default function AirGallery() {
       if (dim === panelDim) return;
       panelDim = dim;
       panelRef.current?.toggleAttribute("data-dim", dim);
+    };
+
+    const setPanelFocus = (on: boolean) => {
+      if (on === panelFocused) return;
+      panelFocused = on;
+      panelRef.current?.toggleAttribute("data-focus", on);
     };
 
     const renderSingle = (now: number) => {
@@ -468,8 +490,12 @@ export default function AirGallery() {
         }
         return;
       }
-      if (single.view.moving) lastBusyAt = now;
-      setPanelDim(now - lastBusyAt < PANEL_WAKE_MS);
+      const moving = single.view.moving;
+      if (moving) lastBusyAt = now;
+      // 편 손을 패널 위에 두면 밝힌다. 잡거나 그림이 움직이는 동안은 흐리고, 멈춘 뒤 대기 시간은 패널을 읽는 중이면 건너뛴다
+      const focused = focus.update(now, overPanel);
+      setPanelFocus(focused);
+      setPanelDim(handBusy || moving || (now - lastBusyAt < PANEL_WAKE_MS && !focused));
       const alpha = backdropAlpha(single);
       layer.style.backgroundColor = `rgba(0, 0, 0, ${alpha.toFixed(3)})`;
       if (wrap) wrap.style.opacity = clamp01(alpha / backdropRef.current).toFixed(3);

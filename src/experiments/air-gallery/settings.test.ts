@@ -12,6 +12,11 @@ describe("gallery settings", () => {
     expect(DEFAULT_SETTINGS.filter).toEqual(config.gallery.filter);
   });
 
+  it("panel dwell defaults to 200ms and loads a saved value", () => {
+    expect(DEFAULT_SETTINGS.panelDwellMs).toBe(200);
+    expect(loadSettings(store(JSON.stringify({ panelDwellMs: 400 }))).panelDwellMs).toBe(400);
+  });
+
   it("defaults when storage empty or missing", () => {
     expect(loadSettings(store(null))).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);

@@ -124,5 +124,9 @@ export const config = {
     gridMaxZoom: 3,
     /** 단독 보기 최대 배율: 원본 1px 이 화면 CSS px 몇 개를 덮을 때까지 */
     maxCssPerImagePx: 2,
+    /** 편 손 커서가 정보 패널 위에 이 시간(ms) 머물면 패널이 밝아진다 */
+    panelDwellMs: 200,
+    /** 패널을 이 시간(ms) 떠나 있으면 다시 흐려진다 */
+    panelLeaveMs: 500,
   },
 };

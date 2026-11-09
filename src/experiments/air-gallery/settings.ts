@@ -6,6 +6,8 @@ import type { GestureSettings } from "./gestures";
 export interface GallerySettings extends GestureSettings {
   frictionMs: number;
   filter: OneEuroParams;
+  /** 정보 패널이 밝아지기까지 편 손 커서가 머무는 시간(ms) */
+  panelDwellMs: number;
 }
 
 const g = config.gallery;
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: GallerySettings = {
   minZoomDistPx: g.minZoomDistPx,
   frictionMs: g.frictionMs,
   filter: { ...g.filter },
+  panelDwellMs: g.panelDwellMs,
 };
 
 export const SETTINGS_KEY = "gesture-lab:air-gallery:settings";
