@@ -1,7 +1,7 @@
 import type { Vec2 } from "@/lib/gesture/types";
 
 /** 규칙이 바뀌면 올린다. 랭킹은 현재 버전 기록만 센다. */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 3;
 
 /** 모니터 화면의 논리 좌표(16:10). 화면 픽셀 크기와 무관하다. */
 export const SCREEN_W = 1600;
@@ -10,21 +10,32 @@ export const SCREEN_H = 1000;
 export const GRID_COLS = 8;
 export const GRID_ROWS = 5;
 /** 깨진 칸 비율이 이 값에 닿으면 붕괴. */
-export const COLLAPSE_RATIO = 0.85;
+export const COLLAPSE_RATIO = 0.8;
 
 const CELL_COUNT = GRID_COLS * GRID_ROWS;
 const CELL_W = SCREEN_W / GRID_COLS;
 const CELL_H = SCREEN_H / GRID_ROWS;
 
-/** 파워(N) → 세기 0~1. 300N 이하 0, 2300N 이상 1. */
+/**
+ * 파워(N) → 세기 0~1. 200N 이하 0, 1500N 이상 1.
+ * 웹캠 앞 펀치는 2~3 m/s(약 600~950N)가 보통이라 그 구간이 0.3~0.6 이 되게 잡는다.
+ */
 export function strengthFromPower(powerN: number): number {
   if (!Number.isFinite(powerN)) return 0;
-  return Math.min(1, Math.max(0, (powerN - 300) / 2000));
+  return Math.min(1, Math.max(0, (powerN - 200) / 1300));
 }
 
-/** 세기 k 의 피해 반경(논리 좌표). */
+/**
+ * 세기 k 의 피해 반경(논리 좌표). k=0 이어도 이웃 칸까지 닿는다.
+ * 세기에 따라 반경·피해가 조금만 늘게 해서 아무리 세게 쳐도 한두 방에 무너지지는 않는다 (record.ts MIN_HITS).
+ */
 export function impactRadius(k: number): number {
-  return Math.min(SCREEN_W, SCREEN_H) * (0.16 + 0.24 * k);
+  return Math.min(SCREEN_W, SCREEN_H) * (0.24 + 0.1 * k);
+}
+
+/** 중심에서 d 떨어진 칸이 받는 피해. 가장자리(d=R)는 중심의 절반. 약한 펀치는 한가운데 칸도 두 방에 깨진다 */
+export function impactDamage(k: number, d: number, R: number): number {
+  return (0.8 + 0.5 * k) * (1 - 0.5 * (d / R));
 }
 
 export interface DamageResult {
@@ -58,7 +69,7 @@ export class DamageGrid {
         const c = this.cellCenter(i);
         const d = Math.hypot(c.x - x, c.y - y);
         if (d >= R) continue;
-        this.hp[i] -= (0.5 + 1.1 * kk) * (1 - 0.6 * (d / R));
+        this.hp[i] -= impactDamage(kk, d, R);
         if (this.hp[i] <= 0) {
           this.broken++;
           newlyBroken.push(i);

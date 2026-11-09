@@ -144,6 +144,18 @@ describe("toScreenPoint", () => {
     expect(toScreenPoint({ x: 901, y: 300 }, rect)).toBeNull();
     expect(toScreenPoint({ x: 500, y: 551 }, rect)).toBeNull();
   });
+  it("slack 안쪽으로 빗나간 점은 가장 가까운 테두리 점으로 붙인다", () => {
+    // 짧은 변 500 × 0.1 = 50px 여유
+    expect(toScreenPoint({ x: 60, y: 300 }, rect, 0.1)).toEqual({ x: 0, y: 500 });
+    expect(toScreenPoint({ x: 940, y: 590 }, rect, 0.1)).toEqual({ x: 1600, y: 1000 });
+    expect(toScreenPoint({ x: 500, y: 0 }, rect, 0.1)).toEqual({ x: 800, y: 0 });
+    expect(toScreenPoint({ x: 500, y: 300 }, rect, 0.1)).toEqual({ x: 800, y: 500 });
+  });
+  it("slack 보다 더 밖은 null", () => {
+    expect(toScreenPoint({ x: 49, y: 300 }, rect, 0.1)).toBeNull();
+    expect(toScreenPoint({ x: 500, y: 601 }, rect, 0.1)).toBeNull();
+    expect(toScreenPoint({ x: 500, y: 300 }, rect, Number.NaN)).toBeNull();
+  });
   it("크기 0, NaN 이면 null", () => {
     expect(toScreenPoint({ x: 0, y: 0 }, { ...rect, width: 0 })).toBeNull();
     expect(toScreenPoint({ x: 0, y: 0 }, { ...rect, height: -1 })).toBeNull();

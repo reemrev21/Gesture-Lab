@@ -11,11 +11,11 @@ import {
 } from "./damage";
 
 describe("strengthFromPower", () => {
-  it("300N 이하 0, 2300N 이상 1, 1300N 0.5", () => {
-    expect(strengthFromPower(300)).toBe(0);
-    expect(strengthFromPower(2300)).toBe(1);
+  it("200N 이하 0, 1500N 이상 1, 850N 0.5", () => {
+    expect(strengthFromPower(200)).toBe(0);
+    expect(strengthFromPower(1500)).toBe(1);
     expect(strengthFromPower(9999)).toBe(1);
-    expect(strengthFromPower(1300)).toBeCloseTo(0.5);
+    expect(strengthFromPower(850)).toBeCloseTo(0.5);
   });
   it("NaN·음수는 0", () => {
     expect(strengthFromPower(Number.NaN)).toBe(0);
@@ -23,26 +23,27 @@ describe("strengthFromPower", () => {
   });
 });
 
-it("impactRadius: k=0 → 160, k=1 → 400", () => {
-  expect(impactRadius(0)).toBeCloseTo(160);
-  expect(impactRadius(1)).toBeCloseTo(400);
+it("impactRadius: k=0 → 240, k=1 → 340", () => {
+  expect(impactRadius(0)).toBeCloseTo(240);
+  expect(impactRadius(1)).toBeCloseTo(340);
 });
 
 describe("DamageGrid", () => {
   it("가운데를 최대 세기로 치면 가까운 칸은 깨지고 먼 칸은 그대로다", () => {
     const g = new DamageGrid();
     const r = g.hit(800, 500, 1);
-    const near = 2 * GRID_COLS + 3; // 중심 (700,500), d=100 → 피해 1.6·(1−0.15)=1.36
+    const near = 2 * GRID_COLS + 3; // 중심 (700,500), d=100 → 피해 1.3·(1−0.147)≈1.11
     expect(r.newlyBroken).toContain(near);
-    expect(g.hp[0]).toBe(1); // (100,100), d≈806 > 400
+    expect(g.hp[0]).toBe(1); // (100,100), d≈806 > 340
   });
-  it("약한 펀치 두 번에 칸이 깨지고, newlyBroken 은 깨진 그 순간에만 담긴다", () => {
+  it("약한 펀치는 칸 한가운데도 두 방, 반경 끝자락 칸은 세 방에 깨지고, newlyBroken 은 깨진 그 순간에만 담긴다", () => {
     const g = new DamageGrid();
-    expect(g.hit(100, 100, 0).newlyBroken).not.toContain(0); // 피해 0.5
-    expect(g.hit(100, 100, 0).newlyBroken).toContain(0);
-    expect(g.hit(100, 100, 0).newlyBroken).not.toContain(0);
+    // k=0: R=240. 칸 0 은 d=0 → 피해 0.8, 이웃 칸 1·8 은 d=200 → 피해 0.8·(1−0.417)≈0.47
+    expect(g.hit(100, 100, 0).newlyBroken).toEqual([]);
+    expect(g.hit(100, 100, 0).newlyBroken).toEqual([0]);
+    expect(g.hit(100, 100, 0).newlyBroken).toEqual([1, 8]);
   });
-  it("85% 에 닿으면 collapsed, 이후 hit 은 아무것도 바꾸지 않는다", () => {
+  it("80% 에 닿으면 collapsed, 이후 hit 은 아무것도 바꾸지 않는다", () => {
     const g = new DamageGrid();
     for (let i = 0; i < 40 && !g.collapsed; i++) {
       const c = g.cellCenter(i);

@@ -28,13 +28,22 @@ export interface RunSummary {
 
 const STYLES: readonly BreakStyle[] = ["crack", "burst", "lcd"];
 
-/** 뷰포트 px 를 모니터 논리 좌표로 바꾼다. 영역 밖(경계 포함 안쪽), 크기 0 이하, 비정상 값이면 null. */
-export function toScreenPoint(p: Vec2, rect: ScreenRect): Vec2 | null {
+/** 모니터 테두리를 살짝 빗나간 펀치도 맞은 것으로 치는 여유. 모니터 짧은 변에 대한 비율 */
+export const EDGE_SLACK = 0.12;
+
+/**
+ * 뷰포트 px 를 모니터 논리 좌표로 바꾼다. 크기 0 이하, 비정상 값이면 null.
+ * slack(짧은 변에 대한 비율)만큼 바깥까지는 가장 가까운 테두리 점으로 붙이고, 그보다 밖이면 null.
+ */
+export function toScreenPoint(p: Vec2, rect: ScreenRect, slack = 0): Vec2 | null {
   const { left, top, width, height } = rect;
-  if (![p.x, p.y, left, top, width, height].every(Number.isFinite)) return null;
+  if (![p.x, p.y, left, top, width, height, slack].every(Number.isFinite)) return null;
   if (width <= 0 || height <= 0) return null;
-  if (p.x < left || p.x > left + width || p.y < top || p.y > top + height) return null;
-  return { x: ((p.x - left) / width) * SCREEN_W, y: ((p.y - top) / height) * SCREEN_H };
+  const pad = Math.max(0, slack) * Math.min(width, height);
+  if (p.x < left - pad || p.x > left + width + pad || p.y < top - pad || p.y > top + height + pad) return null;
+  const x = Math.min(width, Math.max(0, p.x - left));
+  const y = Math.min(height, Math.max(0, p.y - top));
+  return { x: (x / width) * SCREEN_W, y: (y / height) * SCREEN_H };
 }
 
 /** 스윙 경로의 마지막 점. 경로가 비어 있으면 fallback. */

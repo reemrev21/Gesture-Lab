@@ -7,7 +7,7 @@ import { rankFor, type PunchEvent, type PunchRejection } from "@/lib/gesture/pun
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
 import { COLLAPSE_RATIO } from "@/lib/smash/damage";
-import { SmashRun, impactPoint, toScreenPoint, type RunSummary } from "@/lib/smash/run";
+import { EDGE_SLACK, SmashRun, impactPoint, toScreenPoint, type RunSummary } from "@/lib/smash/run";
 import { useStatus } from "@/lib/status-store";
 import { GlassAudio, safePan } from "./audio";
 import { submitRecord, toRecordInput } from "./records-client";
@@ -119,9 +119,9 @@ export default function MonitorSmash() {
     };
 
     const handlePunch = (hand: Hand, p: PunchEvent) => {
-      // 1~2. 스윙 경로의 마지막 점을 모니터 화면 좌표로 바꾼다. 화면 밖이면 null(헛방).
+      // 1~2. 스윙 경로의 마지막 점을 모니터 화면 좌표로 바꾼다. 테두리를 살짝 빗나간 것은 테두리에 맞은 것으로, 더 밖이면 null(헛방).
       const hitAt = impactPoint(p, hands.state[hand].screen);
-      const at = toScreenPoint(hitAt, screen.getBoundingClientRect());
+      const at = toScreenPoint(hitAt, screen.getBoundingClientRect(), EDGE_SLACK);
       // 3~4. 판정하고 그린다.
       const outcome = run.punch(at, p.power, performance.now());
       const verdict = outcome.kind === "hit" ? "맞음" : outcome.kind === "debris" ? "부스러기" : "헛방(모니터 밖)";
@@ -213,7 +213,7 @@ export default function MonitorSmash() {
         if (!m.visible) continue;
         el.style.transform = `translate3d(${m.screen.x.toFixed(1)}px, ${m.screen.y.toFixed(1)}px, 0)`;
         el.toggleAttribute("data-fist", m.fist);
-        el.toggleAttribute("data-aim", toScreenPoint(m.screen, rect) !== null);
+        el.toggleAttribute("data-aim", toScreenPoint(m.screen, rect, EDGE_SLACK) !== null);
       }
 
       const statusEl = audioStatusRef.current;
