@@ -18,14 +18,21 @@ import type { Size, Vec2 } from "../../lib/gesture/types";
  * - 폭발성(가속도)·최소 속도를 낮춘다: 카메라가 15~20fps 로 떨어지면 가속 구간이 1~2 프레임뿐이라 가속도가 낮게 나온다.
  * - 속도 평활화를 줄인다: 짧은 스윙의 최고 속도가 깎이지 않게.
  * - 쿨다운을 줄인다: 연타 사이 간격이 0.3초 안팎이다.
- * 거두기(반대 방향) 거르기와 천천히 옮기는 동작 거르기는 그대로 둔다.
+ * - 막 화면에 들어온 손의 최소 속도를 낮추고, 12fps 까지 떨어진 카메라도 끊김으로 보지 않는다.
+ * - 거두기는 거의 정반대(코사인 -0.8 이하)이고 펀치 직후 0.35초 안일 때만 거른다. 좌우로 휘두르는 것은 대부분 센다.
+ * 겨누려고 손을 옮기는 동작(1 m/s 안팎)과 천천히 들어 올리는 동작은 여전히 거른다.
  */
 export const SMASH_PUNCH_OPTIONS: Partial<PunchOptions> = {
   requireFist: false,
-  minAccel: 8,
-  minPeakSpeed: 1.6,
-  cooldownS: 0.1,
-  smoothing: 0.8,
+  startSpeed: 0.8,
+  minPeakSpeed: 1.2,
+  minAccel: 5,
+  entryMinPeakSpeed: 1.6,
+  cooldownS: 0.06,
+  smoothing: 0.85,
+  maxGapS: 0.25,
+  retractCos: -0.8,
+  retractWindowS: 0.35,
 };
 
 export interface SmashHandInput extends PunchHandInput {

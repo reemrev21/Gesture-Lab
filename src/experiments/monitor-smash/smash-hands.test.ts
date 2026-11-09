@@ -78,6 +78,15 @@ describe("SmashHands", () => {
     expect(countDefault(frames)).toBeLessThan(10);
   });
 
+  it("카메라가 12fps 까지 떨어져도 연타(초당 2.5회, 최고 3 m/s)를 모두 잰다", () => {
+    expect(countSmash(track(12, 4, flurry(2.5, 3)))).toBe(10);
+  });
+
+  it("살살 치는 연타(최고 1.6 m/s, 30fps 는 1.3 m/s)도 잰다", () => {
+    expect(countSmash(track(15, 4, flurry(2.5, 1.6)))).toBe(10);
+    expect(countSmash(track(30, 4, flurry(2.5, 1.3)))).toBe(10);
+  });
+
   it("30fps 에서 초당 1.5~3회 연타를 모두 잰다", () => {
     for (const hz of [1.5, 2, 2.5, 3]) {
       expect(countSmash(track(30, 4, flurry(hz, 3))), `${hz}Hz`).toBe(4 * hz);
@@ -94,9 +103,18 @@ describe("SmashHands", () => {
     expect(countSmash(track(30, 2, lift))).toBe(0);
   });
 
-  it("손을 천천히 흔드는 동작(초당 1회, 최고 2 m/s)은 펀치가 아니다", () => {
-    const wave = (t: number): Vec2 => ({ x: 2 * Math.sin(t * 2 * Math.PI), y: 0 });
+  it("손을 천천히 흔드는 동작(초당 1회, 최고 1.2 m/s)은 펀치가 아니다", () => {
+    const wave = (t: number): Vec2 => ({ x: 1.2 * Math.sin(t * 2 * Math.PI), y: 0 });
     expect(countSmash(track(30, 4, wave, OPEN))).toBe(0);
+  });
+
+  it("겨누려고 손을 옮기는 동작(0.6초에 30cm, 1초마다)은 펀치가 아니다", () => {
+    const aim = (t: number): Vec2 => {
+      const ph = t % 1;
+      return { x: ph < 0.6 ? 0.785 * Math.sin((ph / 0.6) * Math.PI) : 0, y: 0 };
+    };
+    expect(countSmash(track(30, 4, aim, OPEN))).toBe(0);
+    expect(countSmash(track(15, 4, aim, OPEN))).toBe(0);
   });
 
   it("왼손·오른손을 따로 재고, 같은 손이 둘이면 점수가 높은 손을 쓴다", () => {
