@@ -43,6 +43,7 @@ export interface FrameState {
     /** 뷰포트 픽셀 좌표, One Euro 필터 후 */
     filtered: Vec2;
   };
+  /** 주 사용 손의 집게 비율: 영상에 보이는 엄지 끝·검지 끝 거리 / 손바닥 크기 (features.pinchRatio2D). 손이 없으면 null */
   pinchRatio: number | null;
   pinch: PinchState;
   /** 주 사용 손이 주먹인지 */

@@ -1,6 +1,6 @@
 import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
 import { config } from "./config";
-import { cursorAnchor, pinchRatio } from "./gesture/features";
+import { cursorAnchor, pinchRatio2D } from "./gesture/features";
 import { videoToScreen, zoneToViewport } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
 import { PinchTracker } from "./gesture/pinch";
@@ -54,7 +54,7 @@ export class HandPipeline {
       frame.cursor.visible = true;
       frame.cursor.raw = raw;
       frame.cursor.filtered = this.cursorFilter.filter(raw, info.timestampMs);
-      frame.pinchRatio = hand.world ? pinchRatio(hand.world) : null;
+      frame.pinchRatio = pinchRatio2D(hand.landmarks, video);
       frame.pinch.visible = true;
       frame.pinch.point = this.pinchFilter.filter(
         videoToScreen(cursorAnchor(hand.landmarks, "pinchMid"), video, viewport),
