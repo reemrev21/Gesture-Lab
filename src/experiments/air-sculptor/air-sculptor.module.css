@@ -1,0 +1,195 @@
+.root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- 손바닥을 따라다니는 고리 ---------- */
+
+/* 위치(transform)는 매 프레임 스크립트가 손바닥 중심으로 옮긴다. 보이는 손만 띄우고, 빚는 중이면 밝게 */
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    background-color 0.15s;
+  will-change: transform;
+}
+
+.anchor[data-visible] {
+  opacity: 1;
+}
+
+.anchor[data-active] {
+  border-color: var(--signal);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- 아래 판: 안내 · 높이 · 버튼 ---------- */
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 14px var(--gutter) max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+  pointer-events: auto;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 15px;
+  word-break: keep-all;
+}
+
+.hint::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.hint[data-mode="shape"],
+.hint[data-mode="notice"] {
+  color: var(--line);
+}
+
+.hint[data-mode="shape"]::before,
+.hint[data-mode="notice"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+/* 높이가 안 맞거나 같은 손 둘: 경고는 흰 글자에 점선 */
+.hint[data-mode="unlevel"],
+.hint[data-mode="duplicate"] {
+  color: var(--line);
+}
+
+.hint[data-mode="unlevel"]::before,
+.hint[data-mode="duplicate"]::before {
+  border-style: dashed;
+}
+
+.right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.statValue {
+  font-family: var(--display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.button kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- 튜닝 수치판 (D 키) ---------- */
+
+/* 공용 디버그 수치판(.hud, 왼쪽 위)과 같은 모양으로 오른쪽 위에 둔다 */
+.debug {
+  position: fixed;
+  top: 72px;
+  right: var(--gutter);
+  min-width: 200px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  line-height: 1.8;
+  pointer-events: none;
+}
+
+.debugRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.debugRow span:first-child {
+  color: var(--muted);
+}
+
+.debugRow span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .debug {
+    top: auto;
+    right: var(--gutter);
+    bottom: 120px;
+    left: var(--gutter);
+    min-width: 0;
+  }
+}

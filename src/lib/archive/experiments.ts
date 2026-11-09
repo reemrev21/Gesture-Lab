@@ -170,6 +170,26 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "air-sculptor",
+    no: "011",
+    title: "허공 조각실",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "두 손으로 공중의 점토를 빚는 3D 조각실입니다. 물레 위에서 돌아가는 점토를 양손으로 감싸면 오므릴 때 눌리고 펼칠 때 부풀어 오릅니다. 손목을 기울여 작품을 둘러보고, 완성작은 GLB 파일로 저장합니다.",
+    glyph: { pose: "open", pair: true },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 두 손이 모두 보이게 서 주세요.",
+      "두 손을 점토 양옆에 가져가면 그 높이에 띠가 생깁니다. 오므리면 잘록해지고 펼치면 부풀어요.",
+      "진짜 점토처럼 부피를 지켜요. 허리를 조이면 키가 자라고 넓히면 낮아집니다.",
+      "키를 키우려면 두 손으로 꼭대기를 감싸고 위로 올리세요. 손을 따라 점토가 늘어나고, 손을 떼면 화면이 키에 맞춰 물러납니다.",
+      "한 손만 남기고 손목을 기울이면 위에서 내려다볼 수 있어요.",
+      "S 키나 저장 버튼을 누르면 GLB 파일로 내려받습니다. R 키를 누르면 새 점토로 시작해요.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

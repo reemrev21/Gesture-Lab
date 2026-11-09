@@ -3,6 +3,7 @@ import type { OneEuroParams } from "./gesture/one-euro";
 import type { PinchOptions } from "./gesture/pinch";
 import type { PointOptions } from "./gesture/point";
 import type { PokeOptions } from "./gesture/poke";
+import type { ElevationOptions, TouchOptions } from "./sculpt/hands";
 import type { NormRect } from "./gesture/types";
 import type { ZoomOptions } from "./gesture/zoom";
 
@@ -80,4 +81,23 @@ export const config = {
    * dwellS 는 검지를 편 손끝이 팔레트 한 칸 위에 이만큼(초) 머물면 고르는 시간, clearDwellS 는 모두 지우기 칸만 더 길게 (실수로 지우지 않게)
    */
   pen: { tailDropS: 0.15, stripMarginPx: 24, jumpFrac: 0.4, dwellS: 0.5, clearDwellS: 1.2 },
+
+  /**
+   * 허공 조각실(011). touch: 손바닥 중심에서 점토 표면까지의 여유·최소 굵기·두 손 높이 차 한도(월드 단위, 1 = 10cm).
+   * pressRate 는 손 간격 쪽으로 점토가 따라가는 속도(1/s), wheelSpeed 는 물레 회전(rad/s),
+   * elevation 은 한 손 손목 기울기 → 카메라 고도(도), cameraRate 는 카메라가 목표 고도로 가는 속도(1/s)
+   */
+  sculpt: {
+    touch: { inset: 0.12, minRadius: 0.08, maxLevel: 0.7 } satisfies TouchOptions,
+    /** 손 간격 굵기가 지금 점토 굵기에서 이보다 멀면 닿지 않은 것으로 본다 (멀리서 손을 넣어도 부풀지 않게) */
+    reach: 0.6,
+    pressRate: 10,
+    wheelSpeed: 0.9,
+    elevation: { rollMax: Math.PI / 2.2, min: 10, max: 65 } satisfies ElevationOptions,
+    cameraRate: 5,
+    /** 꼭대기에서 이만큼 위까지 감싼 손은 끌어올리기로 본다 */
+    liftRange: 0.8,
+    /** 손을 뗐을 때 카메라가 점토 키에 맞춰 물러나는 속도(1/s) */
+    reframeRate: 1.5,
+  },
 };
