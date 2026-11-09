@@ -102,7 +102,8 @@ const MAX_DT = 0.05;
 
 /**
  * 핑거 블레이드 한 판의 규칙. React·캔버스와 무관하다.
- * step(dt, hands): dt 는 벽시계 초, hands 는 새 인식 프레임이 있을 때만 넘기고 없으면 null.
+ * step(dt, hands): dt 는 벽시계 초, hands 는 새 인식 프레임이 있을 때 넘기고 없으면 null.
+ * 인식 사이에도 스윙 중이면 예측으로 늘린 선분을 started: false 로 넘겨 더 일찍 벨 수 있다 (같은 strokeId 라 콤보는 이어진다).
  * 손 판정을 먼저 하고(지금 화면에 보이는 과일 위치 기준) 그다음 물리를 dt 만큼 진행한다.
  */
 export class BladeGame {

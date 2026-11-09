@@ -20,6 +20,8 @@ export interface SwingState {
   move: Segment | null;
   /** 이번 프레임이 점프(짧은 변의 jumpFrac 초과)라 버려졌다 */
   jumped: boolean;
+  /** 직전 점 → 지금 점 속도 (px/초, 촬영 시각 기준). 잴 수 없으면 0 */
+  velocity: Vec2;
 }
 
 /**
@@ -42,6 +44,7 @@ export class SwingTracker {
       segment: null,
       move: null,
       jumped,
+      velocity: { x: 0, y: 0 },
     });
 
     if (!tip || shortSide <= 0) {
@@ -82,6 +85,7 @@ export class SwingTracker {
       segment: this.swinging ? { a: prev.p, b: tip } : null,
       move: { a: prev.p, b: tip },
       jumped: false,
+      velocity: { x: (tip.x - prev.p.x) / dt, y: (tip.y - prev.p.y) / dt },
     };
   }
 

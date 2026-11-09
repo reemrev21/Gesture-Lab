@@ -1,4 +1,3 @@
-import { config } from "@/lib/config";
 import { OneEuroFilter2D } from "@/lib/gesture/one-euro";
 import type { Curls } from "@/lib/gesture/point";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
@@ -25,7 +24,7 @@ export interface HandBlade {
   visible: boolean;
   /** 검지 끝, 필터 전 */
   raw: Vec2;
-  /** 검지 끝, One Euro 필터 후 (커서용) */
+  /** 커서 자리. update 직후는 가벼운 One Euro 필터 결과, predictHand 를 거치면 스윙 중 예측 자리 */
   point: Vec2;
   pose: PoseName;
   /** 칼날 자세(가리키기·유예) */
@@ -41,6 +40,10 @@ export interface HandBlade {
   segment: Segment | null;
   move: Segment | null;
   jumped: boolean;
+  /** 검지 끝 속도 (px/초). 스윙 예측에 쓴다 */
+  velocity: Vec2;
+  /** 이 인식 결과를 받은 시각 (performance.now ms) */
+  wallMs: number;
   trail: TrailPoint[];
 }
 
@@ -63,6 +66,8 @@ function emptyHand(hand: Hand): HandBlade {
     segment: null,
     move: null,
     jumped: false,
+    velocity: { x: 0, y: 0 },
+    wallMs: 0,
     trail: [],
   };
 }
@@ -74,7 +79,7 @@ export class BladeTracker {
   private soloSlot: Hand | null = null;
   private readonly poses = { Left: new PoseTracker(), Right: new PoseTracker() };
   private readonly swings = { Left: new SwingTracker(), Right: new SwingTracker() };
-  private readonly filters = { Left: new OneEuroFilter2D(config.penFilter), Right: new OneEuroFilter2D(config.penFilter) };
+  private readonly filters = { Left: new OneEuroFilter2D(BLADE.cursorFilter), Right: new OneEuroFilter2D(BLADE.cursorFilter) };
 
   /**
    * @param tS 촬영 시각(초) — 속도·자세
@@ -115,6 +120,8 @@ export class BladeTracker {
     h.segment = swing.segment;
     h.move = swing.move;
     h.jumped = swing.jumped;
+    h.velocity = swing.velocity;
+    h.wallMs = wallMs;
 
     // 궤적: 끊긴 곳(손 없음·점프)에서는 새로 시작한다
     if (!input || swing.jumped) h.trail = [];
@@ -124,4 +131,32 @@ export class BladeTracker {
     const cutoff = wallMs - BLADE.trailS * 1000 * 2;
     while (h.trail.length > 0 && h.trail[0].wallMs < cutoff) h.trail.shift();
   }
+}
+
+/**
+ * 그리는 순간(nowMs)의 손. 스윙 중이면 마지막 속도로 "받은 뒤 지난 시간 + leadMs" 만큼 앞을 내다봐
+ * 커서를 그 자리에 두고 베는 선분 끝도 거기까지 늘린다. 인식 사이(초당 30번)에 칼이 멈춰 보이지 않고,
+ * 화면에 그어진 칼날과 실제로 베는 선이 같다. 스윙이 아니면 원래 손을 그대로 돌려준다.
+ */
+export function predictHand(h: HandBlade, nowMs: number, shortSide: number): HandBlade {
+  if (!h.visible || !h.swinging || !h.segment) return h;
+  const o = BLADE.predict;
+  const leadS = Math.min(Math.max(nowMs - h.wallMs, 0) + o.leadMs, o.maxMs) / 1000;
+  let dx = h.velocity.x * leadS;
+  let dy = h.velocity.y * leadS;
+  const len = Math.hypot(dx, dy);
+  const maxLen = o.maxFrac * shortSide;
+  if (len > maxLen) {
+    dx *= maxLen / len;
+    dy *= maxLen / len;
+  }
+  const tip = { x: h.raw.x + dx, y: h.raw.y + dy };
+  return { ...h, point: tip, segment: { a: h.segment.a, b: tip } };
+}
+
+/** 화면 커서를 목표 자리로 시간 상수 tauS 만큼 부드럽게 다가가게 한다. prev 가 없거나 tauS ≤ 0 이면 목표 그대로 */
+export function easePoint(prev: Vec2 | null, target: Vec2, dtS: number, tauS: number): Vec2 {
+  if (!prev || tauS <= 0) return target;
+  const k = 1 - Math.exp(-Math.max(0, dtS) / tauS);
+  return { x: prev.x + (target.x - prev.x) * k, y: prev.y + (target.y - prev.y) * k };
 }

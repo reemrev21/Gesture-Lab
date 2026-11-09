@@ -415,6 +415,14 @@ export class BladeRenderer {
         this.line(a.x, a.y, b.x, b.y);
       }
     }
+    // 스윙 중이면 마지막 인식 점에서 예측한 칼끝(h.point)까지 이어 그린다
+    const last = pts[pts.length - 1];
+    if (h.swinging && last.live && (h.point.x !== last.x || h.point.y !== last.y)) {
+      const w = short * (last.blade ? 0.055 : 0.016);
+      ctx.strokeStyle = last.blade ? "rgba(170,215,255,0.85)" : "rgba(255,255,255,0.95)";
+      ctx.lineWidth = last.blade ? w * 0.6 : w;
+      this.line(last.x, last.y, h.point.x, h.point.y);
+    }
   }
 
   private line(ax: number, ay: number, bx: number, by: number): void {

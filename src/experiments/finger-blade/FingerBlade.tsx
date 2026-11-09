@@ -9,7 +9,7 @@ import { readHandInputs } from "@/lib/blade/hands";
 import { KINDS } from "@/lib/blade/kinds";
 import { BLADE } from "@/lib/blade/options";
 import type { PoseName } from "@/lib/blade/pose";
-import { BladeTracker, type HandBlade } from "@/lib/blade/tracker";
+import { BladeTracker, easePoint, predictHand, type HandBlade } from "@/lib/blade/tracker";
 import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import { useStatus } from "@/lib/status-store";
@@ -246,19 +246,35 @@ function Round({
     let shownDebug = "";
 
     let raf = 0;
+    const shown: Record<Hand, { x: number; y: number } | null> = { Left: null, Right: null };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.max(0, (now - prev) / 1000);
       prev = now;
 
-      let hands: HandBlade[] | null = null;
-      if (frame.detectCount !== seenDetect) {
+      const vp = viewport();
+      const short = Math.min(vp.width, vp.height);
+      const fresh = frame.detectCount !== seenDetect;
+      if (fresh) {
         seenDetect = frame.detectCount;
-        const vp = viewport();
-        const short = Math.min(vp.width, vp.height);
         tracker.update(readHandInputs(frame.hands, frame.videoSize, vp), frame.frameTimeS, now, short);
-        hands = HANDS.map((h) => tracker.hands[h]).filter((h) => h.visible);
       }
+      // 스윙 중인 손은 지금 시각까지 내다본 자리로 그리고 벤다 (인식은 초당 30번이라 그 사이 칼이 멈춰 보이지 않게)
+      const view: Record<Hand, HandBlade> = { Left: predictHand(tracker.hands.Left, now, short), Right: predictHand(tracker.hands.Right, now, short) };
+      // 그리기용: 커서는 목표 자리로 미끄러지게 (판정은 view 의 선분 그대로)
+      const drawn = {} as Record<Hand, HandBlade>;
+      for (const h of HANDS) {
+        const v = view[h];
+        shown[h] = v.visible ? easePoint(shown[h], v.point, dt, BLADE.cursorEaseS) : null;
+        drawn[h] = shown[h] ? { ...v, point: shown[h] } : v;
+      }
+      const visible = HANDS.map((h) => view[h]).filter((h) => h.visible);
+      // 인식 사이 프레임: 스윙 중일 때만 늘어난 선분으로 한 번 더 벤다. 시작 소리·느림 로그는 인식 프레임에서만
+      const hands: HandBlade[] | null = fresh
+        ? visible
+        : visible.some((h) => h.swinging)
+          ? visible.map((h) => ({ ...h, started: false, move: null }))
+          : null;
 
       const events = game.step(dt, hands);
       for (const e of events) handle(e, now);
@@ -273,7 +289,7 @@ function Round({
       fx.update(dt);
 
       const status = useStatus.getState();
-      renderer.draw({ game, hands: tracker.hands, fx, showVideo: status.showVideo, debug: status.showDebug, nowMs: now });
+      renderer.draw({ game, hands: drawn, fx, showVideo: status.showVideo, debug: status.showDebug, nowMs: now });
 
       // HUD
       if (game.score !== shownScore && scoreRef.current) {

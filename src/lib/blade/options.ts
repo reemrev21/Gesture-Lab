@@ -77,6 +77,19 @@ export const BLADE = {
   overDelayS: 0.8,
   /** 손 궤적을 그리는 시간 */
   trailS: 0.15,
+  /**
+   * 커서 필터 (픽셀 단위). 그림펜(config.penFilter, minCutoff 1)은 선을 곱게 긋도록 무겁게 걸려 있어
+   * 휘두르기 시작에서 커서가 한참 뒤처진다. 칼은 그보다 가볍게 걸되, 너무 가벼우면(minCutoff 4) 멈춘 손끝 떨림이 보여 중간을 쓴다.
+   */
+  cursorFilter: { minCutoff: 2.5, beta: 0.01, dCutoff: 2 },
+  /** 화면 커서가 목표 자리로 다가가는 시간 상수(초). 인식(초당 30번)마다 한 번에 뛰지 않고 미끄러지게 */
+  cursorEaseS: 0.03,
+  /**
+   * 스윙 중 예측. 인식은 초당 30번이라 그 사이 화면은 멈춰 있고, 결과도 촬영보다 늦게 온다.
+   * 마지막 속도로 "받은 뒤 지난 시간 + leadMs" 만큼 앞을 그리고, 그 앞까지 벤 것으로 친다.
+   * 앞서 나갔다 되돌아오면 불안해 보여 leadMs 는 0(인식 사이만 메움), 한 인식 간격(maxMs)과 짧은 변의 maxFrac 로 자른다.
+   */
+  predict: { leadMs: 0, maxMs: 33, maxFrac: 0.04 },
 } as const;
 
 export type BladeOptions = typeof BLADE;
