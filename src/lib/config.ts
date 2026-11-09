@@ -2,6 +2,7 @@ import type { CursorAnchor } from "./gesture/features";
 import type { OneEuroParams } from "./gesture/one-euro";
 import type { PinchOptions } from "./gesture/pinch";
 import type { NormRect } from "./gesture/types";
+import type { ZoomOptions } from "./gesture/zoom";
 
 export const config = {
   camera: { width: 1280, height: 720, frameRate: 30 },
@@ -37,4 +38,16 @@ export const config = {
 
   /** 집기 지점(엄지·검지 끝 중점) 필터. 커서와 같은 값으로 시작 */
   pinchFilter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
+
+  /** 두 손 확대(007): 배율 범위, 잡는 순간 최소 거리, 깜빡임 창, 가장자리 제외 폭, 기록 상한, 거리 필터(영상 폭 단위) */
+  zoom: {
+    min: 1,
+    max: 4,
+    dMin: 0.05,
+    flickerMs: 300,
+    edgeMargin: 0.1,
+    maxRecords: 200,
+    // beta 는 cursorFilter 의 픽셀 단위 값(0.007)을 영상 폭 단위로 환산(×1280 ≈ 9). 카메라 앞에서 조정할 값
+    distanceFilter: { minCutoff: 1.0, beta: 9, dCutoff: 1.0 },
+  } satisfies Omit<ZoomOptions, "pinch">,
 };

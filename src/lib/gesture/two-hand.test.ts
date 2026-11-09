@@ -20,6 +20,13 @@ function hand(handedness: Hand, x: number, score = 0.9): TwoHandInput {
   return { landmarks: screenHand(x, 500), world: FIST, handedness, score, screen: { x, y: 500 } };
 }
 
+/** 엄지 끝만 검지 끝에서 gapPx 만큼 떨어뜨린 손. 손바닥 폭 80px 이 기준이라 집게 비율은 gapPx / 80 */
+function pinchHand(handedness: Hand, x: number, gapPx: number): TwoHandInput {
+  const h = hand(handedness, x);
+  h.landmarks[4] = { x: (x + gapPx) / 1000, y: 0.5 };
+  return h;
+}
+
 /** 정지(주먹 인식 + 막 들어온 손 구간) 뒤 빠르게 옮기는 프레임당 이동량(px). 100px/프레임 = 3 m/s */
 const PUNCH_STEPS = [...Array<number>(10).fill(0), 20, 80, 150, 200, 150, 40, 5, 0, 0];
 
@@ -77,5 +84,30 @@ describe("TwoHandPunchTracker", () => {
     const f = tracker.update([], VIDEO, DT);
     expect(f.Left.visible).toBe(false);
     expect(f.Left.screen).toEqual({ x: 300, y: 500 });
+  });
+});
+
+describe("HandMeasure 의 norm·pinchRatio", () => {
+  it("고른 손의 손바닥 중심(정규화)과 영상 기준 집게 비율을 낸다", () => {
+    const f = new TwoHandPunchTracker().update([pinchHand("Right", 700, 20)], VIDEO, 0);
+    expect(f.Right.norm.x).toBeCloseTo(0.7);
+    expect(f.Right.norm.y).toBeCloseTo(0.5);
+    expect(f.Right.pinchRatio).toBeCloseTo(20 / 80);
+    expect(f.Left.pinchRatio).toBeNull();
+  });
+
+  it("같은 손이 둘이면 점수 높은 쪽의 값이다", () => {
+    const f = new TwoHandPunchTracker().update([hand("Right", 300, 0.5), hand("Right", 700, 0.9)], VIDEO, 0);
+    expect(f.duplicate).toBe(true);
+    expect(f.Right.norm.x).toBeCloseTo(0.7);
+  });
+
+  it("손이 사라지면 norm 은 마지막 값, pinchRatio 는 null", () => {
+    const t = new TwoHandPunchTracker();
+    t.update([hand("Left", 200)], VIDEO, 0);
+    const f = t.update([], VIDEO, DT);
+    expect(f.Left.visible).toBe(false);
+    expect(f.Left.norm.x).toBeCloseTo(0.2);
+    expect(f.Left.pinchRatio).toBeNull();
   });
 });

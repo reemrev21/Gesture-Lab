@@ -17,7 +17,7 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, se
     const video = videoRef.current;
     if (session <= 0 || !video) return;
 
-    const { setStatus, setError, setDelegate } = useStatus.getState();
+    const { setStatus, setError, setDelegate, setStream } = useStatus.getState();
     let cancelled = false;
     let stream: MediaStream | null = null;
     let landmarker: { close(): void } | null = null;
@@ -30,6 +30,7 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, se
         const s = await openCamera(video);
         if (cancelled) return stopStream(s);
         stream = s;
+        setStream(s);
 
         setStatus("model");
         const { createHandTracker, startDetectionLoop } = await trackerModule;
@@ -58,6 +59,7 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, se
       stopLoop?.();
       landmarker?.close();
       stopStream(stream);
+      setStream(null);
       video.srcObject = null;
       resetFrame();
       setDelegate(null);

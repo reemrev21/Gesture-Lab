@@ -5,11 +5,13 @@ import { videoToScreen, zoneToViewport } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
 import { PinchTracker } from "./gesture/pinch";
 import { PunchTracker } from "./gesture/punch";
-import { TwoHandPunchTracker } from "./gesture/two-hand";
+import { TwoHandPunchTracker, type HandMeasure } from "./gesture/two-hand";
 import type { Size } from "./gesture/types";
+import { ZoomTracker, type ZoomHandInput } from "./gesture/zoom";
 import { frame, type HandSample } from "./frame";
 import { emitHandPunch, emitPunch } from "./punch-events";
 import type { DetectionInfo } from "./vision/hand-tracker";
+import { takeZoomReset } from "./zoom-reset";
 
 /**
  * 인식 결과 → frame 갱신.
@@ -21,6 +23,7 @@ export class HandPipeline {
   private pinch = new PinchTracker(config.pinch);
   private punch = new PunchTracker();
   private twoHand = new TwoHandPunchTracker();
+  private zoom = new ZoomTracker({ ...config.zoom, pinch: config.pinch });
 
   update(result: HandLandmarkerResult, info: DetectionInfo, video: Size, viewport: Size): void {
     const hands: HandSample[] = result.landmarks.map((landmarks, i) => {
@@ -112,5 +115,18 @@ export class HandPipeline {
     );
     frame.byHand = { Left: both.Left, Right: both.Right, duplicate: both.duplicate };
     for (const { hand: side, punch } of both.punches) emitHandPunch(side, punch);
+
+    // 두 손 확대: 손별 집게·정규화 위치로 배율과 흔들림 기록을 갱신한다. 초기화 요청은 여기서 꺼내 간다.
+    if (takeZoomReset()) this.zoom.reset();
+    const zoomHand = (m: HandMeasure): ZoomHandInput => ({
+      visible: m.visible,
+      norm: m.visible ? m.norm : null,
+      pinchRatio: m.visible ? m.pinchRatio : null,
+    });
+    frame.zoom = this.zoom.update(
+      { Left: zoomHand(both.Left), Right: zoomHand(both.Right), duplicate: both.duplicate },
+      video,
+      info.timestampMs,
+    );
   }
 }

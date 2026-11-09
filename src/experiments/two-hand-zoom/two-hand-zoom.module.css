@@ -1,0 +1,529 @@
+.root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- 확대되는 거울 영상 ---------- */
+
+/* 공용 틀의 영상 위에 같은 스트림을 한 장 더 띄우고, 매 프레임 transform 으로 배율만 바꾼다 */
+.zoomVideo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  transform-origin: 50% 50%;
+  transition: opacity 0.3s;
+}
+
+/* 영상 위에서도 좌우 숫자가 읽히도록 양쪽 가장자리를 어둡게 (영상 뒤가 아니라 위에 깔려야 해서 별도 층) */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.78),
+    rgba(0, 0, 0, 0) 32%,
+    rgba(0, 0, 0, 0) 68%,
+    rgba(0, 0, 0, 0.78)
+  );
+}
+
+/* ---------- 상단 가운데 큰 배율 ---------- */
+
+.scaleBox {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.scale {
+  font-family: var(--display);
+  font-size: clamp(64px, 11vw, 150px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
+}
+
+.hint {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- 두 칩을 잇는 점선 ---------- */
+
+.link {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.link line {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 7;
+  visibility: hidden;
+}
+
+/* ---------- 좌우 기둥: 집게 측정기 ---------- */
+
+.side {
+  position: absolute;
+  top: 200px;
+  bottom: 190px;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 40px);
+  max-width: calc(50% - var(--gutter));
+}
+
+.side[data-hand="Left"] {
+  left: var(--gutter);
+}
+
+/* 오른손은 좌우를 뒤집어 화면 바깥쪽에 게이지가 오도록 */
+.side[data-hand="Right"] {
+  right: var(--gutter);
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: min(40vh, 320px);
+}
+
+.side[data-hand="Right"] .gauge {
+  align-items: flex-end;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  width: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* 손가락이 모일수록(비율이 작을수록) 위쪽이 드러난다 */
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--level-ramp);
+  clip-path: inset(100% 0 0 0);
+  opacity: 0.85;
+}
+
+.gaugeTick {
+  position: absolute;
+  left: 100%;
+  width: 8px;
+  border-top: 1px solid var(--muted);
+}
+
+.gaugeTick[data-strong] {
+  width: 12px;
+  border-top: 2px solid var(--line);
+}
+
+.tickLabel {
+  position: absolute;
+  top: -0.8em;
+  left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.side[data-hand="Right"] .gaugeTick {
+  right: 100%;
+  left: auto;
+}
+
+.side[data-hand="Right"] .tickLabel {
+  right: 18px;
+  left: auto;
+}
+
+/* 눈금 글자가 게이지 안쪽으로 뻗어 나오므로 그만큼 띄운다 */
+.readout {
+  min-width: 0;
+  padding-left: 60px;
+}
+
+.side[data-hand="Right"] .readout {
+  padding-right: 60px;
+  padding-left: 0;
+}
+
+.sideHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.side[data-hand="Right"] .sideHead {
+  justify-content: flex-end;
+}
+
+.sideName {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.sideState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sideState::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.sideState[data-state="pinched"] {
+  color: var(--line);
+}
+
+.sideState[data-state="pinched"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.sideState[data-state="lost"]::before {
+  border-style: dashed;
+}
+
+.ratio {
+  margin-top: 6px;
+  font-family: var(--display);
+  font-size: clamp(40px, 5vw, 72px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ratioLabel {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- 손을 따라다니는 칩과 고리 ---------- */
+
+/* 위치(transform)는 매 프레임 스크립트가 손바닥 중심으로 옮긴다. 한 번이라도 보인 손만 띄운다 */
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+  will-change: transform;
+}
+
+.anchor[data-visible] {
+  opacity: 1;
+}
+
+/* 손바닥 중심의 고리: 편 손은 선, 집게는 채움, 놓치면 점선 */
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.anchor[data-state="pinched"] .ring {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.anchor[data-state="lost"] .ring {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+
+/* 고리 위에 띄워서 손을 가리지 않는다 */
+.chip {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 12px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.anchor[data-state="lost"] .chip {
+  border-style: dashed;
+}
+
+.chipName {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.chipState {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.anchor[data-state="pinched"] .chipState {
+  color: var(--line);
+}
+
+/* ---------- 아래 판: 안내 · 자 · 개수 ---------- */
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 14px var(--gutter) 22px;
+  border-top: 1px solid var(--rule);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.6));
+  pointer-events: auto;
+}
+
+.seenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.seen {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.seen::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.seen[data-seen="both"],
+.seen[data-seen="grabbing"] {
+  color: var(--line);
+}
+
+.seen[data-seen="both"]::before,
+.seen[data-seen="grabbing"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+/* 놓침·같은 손은 경고: 흰 글자에 점선 표시 */
+.seen[data-seen="left"],
+.seen[data-seen="right"],
+.seen[data-seen="duplicate"] {
+  color: var(--line);
+}
+
+.seen[data-seen="left"]::before,
+.seen[data-seen="right"]::before,
+.seen[data-seen="duplicate"]::before {
+  border-style: dashed;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reset kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panelBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 48px;
+  margin-top: 12px;
+}
+
+.ruler {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.rulerHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rulerTitle {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.bandLabel {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 자: 0 = 붙음, 1 = 영상 폭. 띠와 눈금은 React 가, 삼각형은 rAF 가 옮긴다 */
+.rulerTrack {
+  position: relative;
+  height: 26px;
+  margin-top: 10px;
+  border-bottom: 1px solid var(--muted);
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(45deg, var(--muted) 0 2px, transparent 2px 6px);
+  opacity: 0.6;
+}
+
+.tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.tick[data-kind="drop"] {
+  height: 100%;
+  background: var(--line);
+}
+
+.tick[data-kind="duplicate"] {
+  height: 62%;
+  background: var(--level-2);
+}
+
+.tick[data-kind="flicker"] {
+  height: 38%;
+  background: var(--level-1);
+}
+
+.marker {
+  position: absolute;
+  top: 100%;
+  width: 0;
+  height: 0;
+  margin-top: 3px;
+  border-right: 6px solid transparent;
+  border-bottom: 8px solid var(--signal);
+  border-left: 6px solid transparent;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.rulerEnds {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.statLabel {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.statValue {
+  font-family: var(--display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 좁은 화면: 큰 배율과 겹치는 좌우 기둥은 숨기고 칩·자만 남긴다 */
+@media (max-width: 760px) {
+  .side,
+  .shade {
+    display: none;
+  }
+
+  .scaleBox {
+    top: 110px;
+  }
+
+  .panelBody {
+    gap: 10px 20px;
+  }
+}

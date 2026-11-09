@@ -15,6 +15,9 @@ interface StatusState {
   toggleDebug: () => void;
   setShowDebug: (show: boolean) => void;
   toggleVideo: () => void;
+  /** useHandTracking 이 연 카메라 스트림. 실험이 자기 <video> 에 같이 붙일 수 있다 */
+  stream: MediaStream | null;
+  setStream: (stream: MediaStream | null) => void;
 }
 
 export const useStatus = create<StatusState>((set) => ({
@@ -29,4 +32,6 @@ export const useStatus = create<StatusState>((set) => ({
   toggleDebug: () => set((s) => ({ showDebug: !s.showDebug })),
   setShowDebug: (showDebug) => set({ showDebug }),
   toggleVideo: () => set((s) => ({ showVideo: !s.showVideo })),
+  stream: null,
+  setStream: (stream) => set({ stream }),
 }));
