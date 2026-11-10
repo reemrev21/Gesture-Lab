@@ -1,3 +1,4 @@
+import { Interactions } from "./interact";
 import { describe, expect, it } from "vitest";
 import type { HandSample } from "@/lib/frame";
 import { palmFrame } from "@/lib/gesture/fist";
@@ -189,6 +190,42 @@ describe("UniverseHands", () => {
     expect(back.out[0].vel).toEqual({ x: 0, y: 0, z: 0 });
   });
 
+  it("a held fist that the tracker loses for longer than the grace does not burst when it is seen again", () => {
+    const u = new UniverseHands();
+    const it = new Interactions();
+    const bursts: number[] = [];
+    let prev = 0;
+    const step = (hands: HandSample[], t: number) => {
+      const out = it.update(u.update(hands, VIDEO, VIEW, t), t - prev);
+      prev = t;
+      bursts.push(...out.bursts.map((b) => b.power));
+      return out;
+    };
+    let t = 0;
+    for (; t < 1.5; t += DT) step([makeHand({ shape: "fist" })], t);
+    // 탭을 가렸다 돌아옴: 5초 동안 갱신이 없다가 여전히 쥔 주먹이 다시 보인다
+    t += 5;
+    let out = step([makeHand({ shape: "fist" })], t);
+    for (let i = 0; i < 30; i++) out = step([makeHand({ shape: "fist" })], (t += DT));
+    expect(bursts).toEqual([]);
+    expect(out.sources[0].kind).toBe("collapse");
+    // 그 뒤에 펴면 다시 쥔 만큼만 터진다
+    for (let i = 0; i < 5; i++) step([makeHand({ shape: "open" })], (t += DT));
+    expect(bursts).toHaveLength(1);
+    expect(bursts[0]).toBeLessThan(0.9);
+  });
+
+  it("a slot reused by another hand gets a new id", () => {
+    const u = new UniverseHands();
+    const a = feed(u, 0.3, () => [makeHand({ cx: 0.2 })]);
+    const id = a.out[0].id;
+    const gone = feed(u, 0.5, () => [], a.t);
+    const b = feed(u, 0.3, () => [makeHand({ cx: 0.8 })], gone.t);
+    expect(b.out[0].visible).toBe(true);
+    expect(b.out[0].id).not.toBe(id);
+    expect(feed(u, 0.3, () => [makeHand({ cx: 0.8 })], b.t).out[0].id).toBe(b.out[0].id);
+  });
+
   it("depth stays finite and clamped when the hand fills the frame", () => {
     const u = new UniverseHands();
     const a = feed(u, 0.4, () => [makeHand({ width: 0.05 })]);
@@ -225,6 +262,7 @@ describe("predict", () => {
     rollRate: 0,
     normal: { x: 0, y: 0, z: 1 },
     tS: 5,
+    id: 0,
   };
   it("extrapolates along the velocity", () => {
     expect(predict(h, 5.02, 0.05).x).toBeCloseTo(1.2);

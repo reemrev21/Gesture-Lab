@@ -1,0 +1,189 @@
+.root {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  pointer-events: none;
+}
+
+/* V 로 웹캠 영상을 켜면 바탕을 비워 영상 위에 은하가 뜬다 */
+.root[data-video] {
+  background: transparent;
+}
+
+.unsupported {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100% - 2 * var(--gutter)));
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  word-break: keep-all;
+}
+
+/* ---------- 왼쪽 사용법 카드 (지구본과 같은 모양) ---------- */
+
+.guide {
+  position: absolute;
+  top: 50%;
+  left: var(--gutter);
+  width: min(290px, calc(50% - 200px));
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(8px);
+  transform: translateY(-50%);
+  word-break: keep-all;
+}
+
+.guideSteps {
+  display: grid;
+  gap: 10px;
+}
+
+.guideStep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 15px;
+  transition: color 0.2s;
+}
+
+.guideStep[data-active] {
+  color: var(--line);
+}
+
+.guideGlyph {
+  flex: none;
+  width: 30px;
+  height: 34px;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+/* 작은 크기에서는 손 그림 선이 너무 가늘어 굵게 */
+.guideGlyph line {
+  stroke-width: 4;
+}
+
+.guideGlyph circle {
+  stroke-width: 2.5;
+}
+
+.guideStep[data-active] .guideGlyph {
+  opacity: 1;
+}
+
+.guideKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.guideKeys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.guideKeys kbd,
+.guideButton kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rule);
+  color: var(--line);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 사용법을 숨긴 뒤 다시 여는 단추 (왼쪽 아래) */
+.guideButton {
+  position: absolute;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  left: var(--gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+
+
+/* ---------- 수치판 (D) ---------- */
+.debug {
+  position: fixed;
+  right: var(--gutter);
+  bottom: 22px;
+  min-width: 220px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.debugRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.debugRow span:first-child {
+  color: var(--muted);
+}
+
+.debugRow span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* 좁은 화면: 사용법은 위쪽 띠 */
+@media (max-width: 760px) {
+  .guide {
+    top: 64px;
+    right: var(--gutter);
+    width: auto;
+    padding: 10px 12px;
+    transform: none;
+  }
+
+  .guideSteps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .guideStep {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .guideKeys {
+    display: none;
+  }
+}

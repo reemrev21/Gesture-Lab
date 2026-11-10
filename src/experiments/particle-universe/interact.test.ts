@@ -12,6 +12,7 @@ const NONE: UHand = {
   rollRate: 0,
   normal: { x: 0, y: 0, z: 1 },
   tS: 0,
+  id: 0,
 };
 const hand = (shape: HandShape, x = 0, y = 0, vx = 0): UHand => ({
   ...NONE,
@@ -89,6 +90,15 @@ describe("Interactions: one hand", () => {
     expect(hold(it, 0.3, NONE).all).toHaveLength(0);
     // 다시 들어온 편 손도 터지지 않는다
     expect(hold(it, 0.3, hand("open")).all).toHaveLength(0);
+  });
+
+  it("a different hand taking the slot (new id) does not burst the old fist", () => {
+    const it = new Interactions();
+    hold(it, 1, hand("fist"));
+    expect(hold(it, 0.2, { ...hand("open", 0.8), id: 1 }).all).toHaveLength(0);
+    // 합쳐진 블랙홀도 마찬가지
+    hold(it, 2, hand("fist", -0.1), hand("fist", 0.1));
+    expect(hold(it, 0.2, { ...hand("open", -0.1), id: 2 }, hand("fist", 0.1)).all).toHaveLength(0);
   });
 
   it("fist to pinch does not burst and starts attracting", () => {

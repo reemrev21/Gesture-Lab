@@ -326,6 +326,25 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "particle-universe",
+    no: "016",
+    title: "입자 우주",
+    kind: "experience",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "천천히 도는 나선 은하에 손을 넣습니다. 편 손은 입자를 물처럼 비켜 흐르게 하고, 집게손은 중력을 만들고, 주먹은 은하를 삼켰다가 초신성으로 터뜨립니다.",
+    glyph: { pose: "open", pair: true },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손을 보여 주세요.",
+      "손을 펴고 은하 속으로 천천히 넣거나 빠르게 쓸어 보세요.",
+      "엄지와 검지를 모으면 입자가 손끝으로 모여듭니다.",
+      "주먹을 쥐고 기다렸다가 확 펼쳐 보세요.",
+      "두 손을 펴고 함께 벌리면 은하가 커집니다. R 키는 처음 상태, H 는 사용법 숨기기예요.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

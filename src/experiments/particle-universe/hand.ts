@@ -23,6 +23,8 @@ export interface UHand {
   normal: Vec3;
   /** 이 값을 잰 시각 (초) */
   tS: number;
+  /** 자리가 비워졌다 다시 채워질 때마다 바뀐다. 같은 자리라도 값이 다르면 이어진 손이 아니다 */
+  id: number;
 }
 
 export interface CameraOptions {
@@ -56,10 +58,13 @@ const hidden = (): UHand => ({
   rollRate: 0,
   normal: v3(0, 0, 1),
   tS: 0,
+  id: 0,
 });
 
 /** MediaPipe 세계 좌표(x 오른쪽, y 아래) → 거울 화면의 세계 좌표. z 축 둘레 180° 회전이라 손의 좌우가 뒤집히지 않는다 */
 const toScene = (v: Vec3): Vec3 => ({ x: -v.x, y: -v.y, z: v.z });
+
+let nextId = 0;
 
 class Slot {
   active = false;
@@ -73,6 +78,7 @@ class Slot {
   private readonly shape = new ShapeTracker();
   private readonly depth = new RelativeDepth();
   private fresh = true;
+  private id = 0;
   private anchorMix = 0;
   private up: Vec3 | null = null;
 
@@ -113,7 +119,8 @@ class Slot {
       this.up = up;
     }
 
-    this.hand = { visible: true, shape, pos, vel, rollRate, normal, tS };
+    if (this.fresh) this.id = ++nextId;
+    this.hand = { visible: true, shape, pos, vel, rollRate, normal, tS, id: this.id };
     this.screen = center;
     this.lastSeenS = tS;
     this.active = true;

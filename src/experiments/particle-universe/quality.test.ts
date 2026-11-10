@@ -20,11 +20,12 @@ describe("QualityGovernor", () => {
     expect(new QualityGovernor().tier).toBe(1);
   });
 
-  it("goes up once after the probe if the median frame is under 12ms", () => {
+  it("goes up once after the probe when frames keep up with a 60Hz display", () => {
     const q = new QualityGovernor();
-    expect(run(q, 2.4, 8)).toEqual([]);
-    expect(run(q, 0.3, 8)).toEqual([2]);
+    expect(run(q, 2.4, 16.7)).toEqual([]);
+    expect(run(q, 0.3, 16.7)).toEqual([2]);
     expect(q.tier).toBe(2);
+    expect(run(new QualityGovernor(), 3, 8)).toEqual([2]);
   });
 
   it("goes down after the probe if the median frame is over 20ms", () => {
@@ -32,15 +33,15 @@ describe("QualityGovernor", () => {
     expect(run(q, 3, 30)).toEqual([0]);
   });
 
-  it("stays put after the probe at a normal 60fps", () => {
+  it("stays put after the probe when frames are a little slow", () => {
     const q = new QualityGovernor();
-    expect(run(q, 20, 16.7)).toEqual([]);
+    expect(run(q, 20, 19)).toEqual([]);
     expect(q.tier).toBe(1);
   });
 
   it("after the probe, drops one tier only after 3s above 20ms", () => {
     const q = new QualityGovernor();
-    run(q, 3, 16.7);
+    run(q, 3, 19);
     expect(run(q, 2.5, 30)).toEqual([]);
     expect(run(q, 1, 16.7)).toEqual([]); // 잠깐 느렸다 돌아오면 다시 센다
     expect(run(q, 2.5, 30)).toEqual([]);
@@ -57,7 +58,7 @@ describe("QualityGovernor", () => {
 
   it("ignores stalls", () => {
     const q = new QualityGovernor();
-    run(q, 3, 16.7);
+    run(q, 3, 19);
     for (let i = 0; i < 20; i++) expect(q.sample(1.5)).toBeNull();
     expect(q.sample(Number.NaN)).toBeNull();
     expect(q.sample(0)).toBeNull();

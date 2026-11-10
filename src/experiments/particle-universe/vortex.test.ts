@@ -16,6 +16,7 @@ const NONE: UHand = {
   rollRate: 0,
   normal: { x: 0, y: 0, z: 1 },
   tS: 0,
+  id: 0,
 };
 const KIND = { open: "repel", pinch: "attract", fist: "collapse" } as const;
 const hand = (shape: HandShape, pos: Vec3, vel: Vec3 = { x: 0, y: 0, z: 0 }, rollRate = 0): UHand => ({

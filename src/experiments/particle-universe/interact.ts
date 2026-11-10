@@ -44,6 +44,7 @@ export class Interactions {
   private fistS = [0, 0];
   private wasFist = [false, false];
   private fistPos: [Vec3, Vec3] = [v3(), v3()];
+  private ids: (number | null)[] = [null, null];
   private merged = false;
   private mergedS = 0;
   private mergedPos: Vec3 = v3();
@@ -64,6 +65,17 @@ export class Interactions {
     const both = hands[0].visible && hands[1].visible;
     const d = both ? dist(hands[0].pos, hands[1].pos) : Number.POSITIVE_INFINITY;
     const mergeDist = O.mergeDist * this.scale;
+
+    // 자리에 다른 손이 들어왔거나 놓쳤다 다시 잡은 손: 쥐고 있던 것은 터지지 않고 풀린다
+    for (const i of [0, 1]) {
+      if (!hands[i].visible || hands[i].id === this.ids[i]) continue;
+      if (this.ids[i] !== null) {
+        if (this.merged) this.endMerge();
+        this.fistS[i] = 0;
+        this.wasFist[i] = false;
+      }
+      this.ids[i] = hands[i].id;
+    }
 
     if (this.merged) {
       const opened = kinds.includes("repel");
@@ -157,6 +169,7 @@ export class Interactions {
 
   reset(): void {
     this.endMerge();
+    this.ids = [null, null];
     this.scale = 1;
     this.prevDist = null;
     this.shown = [null, null];

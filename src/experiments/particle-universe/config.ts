@@ -49,7 +49,7 @@ export const universe = {
     coreStrength: 0.6,
   },
 
-  quality: { startTier: 1, probeS: 2.5, upBelowMs: 12, downAboveMs: 20, downHoldS: 3, stallMs: 250 },
+  quality: { startTier: 1, probeS: 2.5, upBelowMs: 17.5, downAboveMs: 20, downHoldS: 3, stallMs: 250 },
 
   physics: {
     maxDt: 1 / 30,
@@ -64,9 +64,9 @@ export const universe = {
   },
 
   force: {
-    repel: { radius: 0.38, strength: 5.0, deflect: 0.8, drag: 3.0, dragFullSpeed: 1.5 },
-    attract: { radius: 0.9, strength: 2.4, soft: 0.07, swirl: 1.4, core: 0.05 },
-    collapse: { strength: 7.0, soft: 0.1, core: 0.07, coreDamp: 6.0, swirl: 2.0 },
+    repel: { radius: 0.38, strength: 0.3, deflect: 0.8, drag: 3.0, dragFullSpeed: 1.5 },
+    attract: { radius: 0.9, strength: 2.4, soft: 0.07, swirl: 1.4, core: 0.05, damp: 3.0 },
+    collapse: { strength: 7.0, soft: 0.1, core: 0.07, coreDamp: 6.0, swirl: 2.0, dampZone: 5.0 },
     merged: { strengthMul: 2.2, coreMul: 1.5, swirlMul: 2.5 },
     burst: { speed: 4.5, radius: 0.6, jitter: 0.35 },
     vortex: { radius: 0.3, strength: 5.0 },
@@ -75,17 +75,17 @@ export const universe = {
   look: {
     pointPx: 2.2,
     pointJitter: 0.6,
-    exposure: 1.0,
+    exposure: 0.55,
     /** 이 속도(제 궤도 대비)에서 완전히 파랑·보라 */
     speedBlue: 1.6,
     /** 중력원 가까이의 금빛 달아오름 */
-    hot: { radius: 0.12, gain: 2.5 },
+    hot: { radius: 0.12, gain: 1.4 },
     afterimageDamp: 0.86,
-    bloom: { strength: 0.55, radius: 0.5, threshold: 0.82 },
+    bloom: { strength: 0.28, radius: 0.5, threshold: 0.9 },
     fog: { near: 0.6, far: 2.4, minBrightness: 0.35 },
     /** 손 위치에 따른 카메라 이동 (세계 단위) */
     parallax: 0.12,
     shadow: { radius: 0.22, dim: 0.35 },
-    handGlow: 0.25,
+    handGlow: 0.15,
   },
 };
