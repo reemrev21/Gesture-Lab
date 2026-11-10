@@ -257,6 +257,25 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "table-tennis",
+    no: "015",
+    title: "제스처 탁구",
+    kind: "game",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "손을 라켓처럼 휘둘러 컴퓨터와 11점 탁구 경기를 합니다. 아래로 깎으면 백스핀, 위로 쓸면 톱스핀 — 휘두른 방향대로 공이 진짜처럼 휘고 튑니다.",
+    glyph: { pose: "fist", rotate: -20 },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 앉고, 라켓 쥘 손을 고르세요.",
+      "그 손을 화면에 보여 주면 라켓이 따라 움직입니다. 손 모양은 상관없어요.",
+      "서브: 공이 저절로 떠오르면 떨어질 때 휘두르세요. 내 쪽에 한 번, 상대 쪽에 한 번 튀어야 합니다.",
+      "공이 내 쪽에 튄 뒤 라켓 근처로 오면 휘두르세요. 위로 쓸면 톱스핀, 아래로 깎으면 백스핀, 가만히 대면 블록이에요.",
+      "11점을 먼저 내면 이깁니다. R 다시, M 소리, P 일시정지, D 판정 보기.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {
