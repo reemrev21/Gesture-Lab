@@ -1,35 +1,80 @@
-import { assignSlots } from "@/lib/blade/hands";
 import type { HandSample } from "@/lib/frame";
 import { cursorAnchor } from "@/lib/gesture/features";
 import { OneEuroFilter2D } from "@/lib/gesture/one-euro";
-import { HANDS, type Hand } from "@/lib/gesture/two-hand";
+import type { Hand } from "@/lib/gesture/two-hand";
 import type { Size, Vec2 } from "@/lib/gesture/types";
 import { INPUT } from "./constants";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** 라켓 손의 손바닥 중심(정규화 영상 좌표, 거울 전). 고른 손이 안 보이면 null. */
-export function readPaddleHand(hands: readonly HandSample[], chosen: Hand, solo: Hand | null): { pt: Vec2 } | null {
-  const usable = hands.filter((h) => h.landmarks.length >= 21);
-  const h = assignSlots(usable, solo).picked[chosen];
-  return h ? { pt: cursorAnchor(h.landmarks, "palmCenter") } : null;
+const other = (h: Hand): Hand => (h === "Right" ? "Left" : "Right");
+
+interface Sample {
+  label: Hand;
+  pt: Vec2;
 }
 
 /**
- * 프레임마다 라켓 손을 읽는다. 직전 프레임에 손이 하나만 보였으면 그 자리를 이어 가서
- * 좌우 라벨이 한 프레임 뒤바뀌어도 끊기지 않는다. 두 손이 보이다 라켓 손만 사라지면
- * 남은 손을 라켓으로 오인하지 않고 null.
+ * 프레임마다 라켓 손을 읽는다. 어느 손이든 라켓이 되고, 팔이 지치면 다른 손으로 넘겨 친다.
+ *
+ * - 처음 보인 손이 라켓이 된다 (두 손이 함께 보이면 오른손).
+ * - 라켓 손이 보이는 동안은 다른 손이 같이 보여도 바뀌지 않는다.
+ * - 라켓 손을 방금(freshS) 봤으면 좌우 라벨보다 위치를 믿는다: 직전 자리에서 가장 가까운 손을 잇는다.
+ *   MediaPipe 가 두 손의 라벨을 서로 바꾸거나 한 손의 라벨이 한 프레임 뒤집혀도 라켓이 튀지 않게.
+ * - 라켓 손이 handoffS 이상 계속 안 보이고 다른 손이 보이면 그 손에게 넘긴다 (switched).
+ *   세게 휘두르다 흐려져 잠깐 놓친 사이에 쉬는 손이 라켓을 가져가지 않게 유예를 둔다.
+ *
+ * 시각은 촬영 시각(초).
  */
 export class PaddleHandReader {
-  private solo: Hand | null = null;
+  /** 지금 라켓인 손. 아직 아무 손도 안 보였으면 null */
+  hand: Hand | null = null;
+  /** 라켓 손을 마지막으로 본 자리와 시각 */
+  private last: { pt: Vec2; t: number } | null = null;
 
-  read(hands: readonly HandSample[], chosen: Hand): { pt: Vec2 } | null {
-    const usable = hands.filter((h) => h.landmarks.length >= 21);
-    const { picked } = assignSlots(usable, this.solo);
-    const present = HANDS.filter((hand) => picked[hand] !== null);
-    this.solo = present.length === 1 ? present[0] : null;
-    const h = picked[chosen];
-    return h ? { pt: cursorAnchor(h.landmarks, "palmCenter") } : null;
+  read(hands: readonly HandSample[], tS: number): { pt: Vec2; switched: boolean } | null {
+    const samples: Sample[] = [...hands]
+      .filter((h) => h.landmarks.length >= 21)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 2)
+      .map((h) => ({ label: h.handedness, pt: cursorAnchor(h.landmarks, "palmCenter") }));
+
+    if (this.hand === null) {
+      const first = samples.find((s) => s.label === "Right") ?? samples[0];
+      if (!first) return null;
+      this.hand = first.label;
+      return this.seen(first, tS, false);
+    }
+
+    const o = INPUT.hands;
+    const last = this.last;
+    let pick: Sample | null = null;
+    if (last && tS - last.t <= o.freshS) {
+      let best = Infinity;
+      for (const s of samples) {
+        const d = Math.hypot(s.pt.x - last.pt.x, s.pt.y - last.pt.y);
+        if (d <= o.followDist && d < best) {
+          best = d;
+          pick = s;
+        }
+      }
+    }
+    pick ??= samples.find((s) => s.label === this.hand) ?? null;
+    if (pick) return this.seen(pick, tS, false);
+
+    // 라켓 손이 안 보인다. 유예가 지났으면 보이는 다른 손에게 넘긴다
+    const since = last?.t ?? -Infinity;
+    if (samples.length > 0 && tS - since >= o.handoffS) {
+      const next = samples.find((s) => s.label !== this.hand) ?? samples[0];
+      this.hand = other(this.hand);
+      return this.seen(next, tS, true);
+    }
+    return null;
+  }
+
+  private seen(s: Sample, tS: number, switched: boolean): { pt: Vec2; switched: boolean } {
+    this.last = { pt: s.pt, t: tS };
+    return { pt: s.pt, switched };
   }
 }
 

@@ -22,6 +22,11 @@ export const INPUT = {
   filter: { minCutoff: 1.0, beta: 0.5, dCutoff: 1.0 },
   /** 스윙: 짧은 변/초 */
   swing: { enter: 1.0, exit: 0.5, maxGapS: 0.25, jumpFrac: 0.4, avgFrames: 3, speedMax: 4.0 },
+  /**
+   * 라켓 손 고르기. handoffS: 라켓 손이 이만큼 계속 안 보이면 보이는 다른 손에게 넘긴다.
+   * 라켓 손을 freshS 안에 봤으면 라벨보다 위치를 믿어, 직전 자리에서 followDist(정규화 영상) 안의 가장 가까운 손을 잇는다
+   */
+  hands: { handoffS: 0.3, freshS: 0.15, followDist: 0.2 },
   spinAngleDeg: 30,
 } as const;
 

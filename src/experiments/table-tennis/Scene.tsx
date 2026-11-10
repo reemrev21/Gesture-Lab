@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -47,10 +47,19 @@ const MAX_SPIN_VIS = 40;
 const TRAIL_N = 8;
 const PADDLE_R = 0.08;
 const NET_W = table.width + 0.3;
-/** 손잡이 기울기: 고른 손 쪽 아래로 */
+/** 손잡이 기울기: 라켓 쥔 손 쪽 아래로 */
 const HANDLE_TILT = 0.45;
 
-export function Scene(props: { game: TableTennisGame; paddle: PaddleTracker; hand: Hand; fx: SceneFx; tick: (dt: number) => number }) {
+interface RigProps {
+  game: TableTennisGame;
+  paddle: PaddleTracker;
+  /** 지금 라켓인 손 (경기 중에 바뀔 수 있다). 아직 모르면 null */
+  getHand: () => Hand | null;
+  fx: SceneFx;
+  tick: (dt: number) => number;
+}
+
+export function Scene(props: RigProps) {
   return (
     <Canvas
       shadows
@@ -187,7 +196,7 @@ function Paddle({ face, opacity, tilt }: { face: string; opacity: number; tilt: 
 const tmpQ = new Quaternion();
 const tmpAxis = new Vector3();
 
-function Rig({ game, paddle, hand, fx, tick }: { game: TableTennisGame; paddle: PaddleTracker; hand: Hand; fx: SceneFx; tick: (dt: number) => number }) {
+function Rig({ game, paddle, getHand, fx, tick }: RigProps) {
   const ballRef = useRef<Mesh>(null);
   const shadowRef = useRef<Mesh>(null);
   const myRef = useRef<Group>(null);
@@ -212,12 +221,15 @@ function Rig({ game, paddle, hand, fx, tick }: { game: TableTennisGame; paddle: 
   // 꼬리 점들. 공이 바뀌면(새 랠리) 비운다
   const trailRef = useRef<{ pts: Vec3[]; last: Ball | null }>({ pts: [], last: null });
 
-  // 오른손이면 손잡이가 오른쪽 아래로 (화면은 거울)
+  // 오른손이면 손잡이가 오른쪽 아래로 (화면은 거울). 손을 바꿔 쥐면 드물게 한 번 다시 그린다
+  const [hand, setHand] = useState<Hand>(() => getHand() ?? "Right");
   const tilt = hand === "Right" ? HANDLE_TILT : -HANDLE_TILT;
 
   useFrame((_, rawDelta) => {
     // 일시정지면 tick 이 0 을 돌려준다: 공 회전·라켓 당김도 멈춘다
     const delta = tick(Math.min(0.1, rawDelta));
+    const h = getHand();
+    if (h && h !== hand) setHand(h);
 
     // 공
     const b = game.ball;

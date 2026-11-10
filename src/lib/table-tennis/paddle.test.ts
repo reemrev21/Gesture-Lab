@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HandSample } from "@/lib/frame";
 import { INPUT } from "./constants";
-import { PaddleHandReader, PaddleTracker, readPaddleHand, toPlane } from "./paddle";
+import { PaddleHandReader, PaddleTracker, toPlane } from "./paddle";
 
 const VIDEO = { width: 1280, height: 720 };
 const DT = 1 / 30;
@@ -18,40 +18,81 @@ describe("toPlane", () => {
   });
 });
 
-describe("readPaddleHand", () => {
-  const hand = (handedness: "Left" | "Right", x: number): HandSample => ({
+describe("PaddleHandReader", () => {
+  const hand = (handedness: "Left" | "Right", x: number, score = 0.9): HandSample => ({
     landmarks: Array.from({ length: 21 }, () => ({ x, y: 0.5, z: 0, visibility: 1 })),
     world: Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0, visibility: 1 })),
     handedness,
-    score: 0.9,
+    score,
   });
-  it("고른 손의 손바닥 중심", () => {
-    const pt = readPaddleHand([hand("Left", 0.2), hand("Right", 0.7)], "Right", null)?.pt;
-    expect(pt?.x).toBeCloseTo(0.7, 9);
-    expect(pt?.y).toBeCloseTo(0.5, 9);
-  });
-  it("한 손만 보이고 라벨이 뒤바뀌어도 solo 손이면 잡힌다", () => {
-    expect(readPaddleHand([hand("Left", 0.4)], "Right", "Right")?.pt.x).toBeCloseTo(0.4);
-  });
-  it("고른 손이 없으면 null", () => {
-    expect(readPaddleHand([hand("Left", 0.4)], "Right", null)).toBeNull();
-  });
+  const { handoffS } = INPUT.hands;
+  const expectRead = (got: { pt: { x: number }; switched: boolean } | null, x: number, switched: boolean) => {
+    expect(got?.pt.x).toBeCloseTo(x, 9);
+    expect(got?.switched).toBe(switched);
+  };
 
-  describe("PaddleHandReader (직전 프레임을 기억)", () => {
-    it("두 손이 보이다 라켓 손만 사라지면 null — 남은 손이 라켓이 되지 않는다", () => {
-      const r = new PaddleHandReader();
-      expect(r.read([hand("Left", 0.2), hand("Right", 0.7)], "Right")?.pt.x).toBeCloseTo(0.7, 9);
-      expect(r.read([hand("Left", 0.2)], "Right")).toBeNull();
-    });
-    it("라켓 손만 보이다 좌우 라벨이 한 프레임 뒤바뀌어도 이어 간다", () => {
-      const r = new PaddleHandReader();
-      expect(r.read([hand("Right", 0.7)], "Right")?.pt.x).toBeCloseTo(0.7, 9);
-      expect(r.read([hand("Left", 0.71)], "Right")?.pt.x).toBeCloseTo(0.71, 9);
-      expect(r.read([hand("Right", 0.72)], "Right")?.pt.x).toBeCloseTo(0.72, 9);
-    });
-    it("처음부터 반대 손만 보이면 null", () => {
-      expect(new PaddleHandReader().read([hand("Left", 0.4)], "Right")).toBeNull();
-    });
+  it("아무 손도 안 보이면 null, 처음 보인 손이 라켓", () => {
+    const r = new PaddleHandReader();
+    expect(r.read([], 0)).toBeNull();
+    expect(r.hand).toBeNull();
+    expectRead(r.read([hand("Left", 0.3)], DT), 0.3, false);
+    expect(r.hand).toBe("Left");
+  });
+  it("처음에 두 손이 함께 보이면 오른손", () => {
+    const r = new PaddleHandReader();
+    expect(r.read([hand("Left", 0.2), hand("Right", 0.7)], 0)?.pt.x).toBeCloseTo(0.7, 9);
+    expect(r.hand).toBe("Right");
+  });
+  it("라켓 손이 보이는 동안은 다른 손이 같이 보여도 그대로", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Right", 0.7)], 0);
+    expect(r.read([hand("Left", 0.2), hand("Right", 0.72)], DT)?.pt.x).toBeCloseTo(0.72, 9);
+    expect(r.read([hand("Left", 0.2, 0.99), hand("Right", 0.74, 0.5)], 2 * DT)?.pt.x).toBeCloseTo(0.74, 9);
+    expect(r.hand).toBe("Right");
+  });
+  it("라켓 손만 보이다 좌우 라벨이 한 프레임 뒤바뀌어도 이어 간다", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Right", 0.7)], 0);
+    expect(r.read([hand("Left", 0.71)], DT)?.pt.x).toBeCloseTo(0.71, 9);
+    expect(r.read([hand("Right", 0.72)], 2 * DT)?.pt.x).toBeCloseTo(0.72, 9);
+    expect(r.hand).toBe("Right");
+  });
+  it("두 손의 라벨이 서로 바뀌어도 위치로 라켓 손을 잇는다", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Left", 0.2), hand("Right", 0.7)], 0);
+    expect(r.read([hand("Right", 0.2), hand("Left", 0.71)], DT)?.pt.x).toBeCloseTo(0.71, 9);
+    expect(r.hand).toBe("Right");
+  });
+  it("라켓 손이 잠깐(유예 안) 안 보이면 null — 쉬는 손이 가져가지 않는다", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Left", 0.2), hand("Right", 0.7)], 0);
+    expect(r.read([hand("Left", 0.2)], DT)).toBeNull();
+    expect(r.read([hand("Left", 0.2)], handoffS - DT)).toBeNull();
+    expect(r.read([hand("Left", 0.2), hand("Right", 0.6)], handoffS - DT / 2)?.pt.x).toBeCloseTo(0.6, 9);
+    expect(r.hand).toBe("Right");
+  });
+  it("라켓 손이 유예 넘게 안 보이고 다른 손이 보이면 그 손으로 넘긴다", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Left", 0.2), hand("Right", 0.7)], 0);
+    expectRead(r.read([hand("Left", 0.2)], handoffS), 0.2, true);
+    expect(r.hand).toBe("Left");
+    // 넘긴 뒤에는 원래 손이 다시 보여도 새 손이 라켓
+    expectRead(r.read([hand("Left", 0.22), hand("Right", 0.7)], handoffS + DT), 0.22, false);
+    expect(r.hand).toBe("Left");
+  });
+  it("손을 다 내렸다가 다른 손만 들어도 넘긴다", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Right", 0.7)], 0);
+    expect(r.read([], 0.2)).toBeNull();
+    expect(r.read([hand("Left", 0.3)], 1)?.switched).toBe(true);
+    expect(r.hand).toBe("Left");
+  });
+  it("오래 안 보이던 라켓 손은 라벨로 다시 찾는다", () => {
+    const r = new PaddleHandReader();
+    r.read([hand("Right", 0.7)], 0);
+    expect(r.read([], 0.2)).toBeNull();
+    expectRead(r.read([hand("Right", 0.4)], 1), 0.4, false);
+    expect(r.hand).toBe("Right");
   });
 });
 

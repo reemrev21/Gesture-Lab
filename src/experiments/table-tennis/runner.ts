@@ -11,7 +11,7 @@ import { classify, SPIN_LABEL, type ShotKind } from "@/lib/table-tennis/shot";
 import { panFromX, TTAudio, type TTSfx, type TTSfxParams } from "./audio";
 import type { MatchResult } from "./Result";
 import { PULL_S, type SceneFx } from "./Scene";
-import { HAND_LABEL, type TTSetup } from "./Setup";
+import type { TTSetup } from "./Setup";
 
 /** 타구 직후 속도·회전 띄우는 시간 */
 const SHOT_S = 1.2;
@@ -32,9 +32,10 @@ export function reasonText(e: { winner: Player; reason: PointReason }): string {
   return `${e.winner === "player" ? "상대 " : ""}${REASON_LABEL[e.reason]}`;
 }
 
-export function handHint(hand: Hand): string {
-  return `${HAND_LABEL[hand]}을 화면에 보여 주세요`;
-}
+export const HAND_LABEL: Record<Hand, string> = { Right: "오른손", Left: "왼손" };
+
+/** 어느 손이든 라켓이 된다 */
+export const HAND_HINT = "라켓 쥘 손을 화면에 보여 주세요";
 
 export function scoreText(s: Record<Player, number>): string {
   return `나 ${s.player} : ${s.opp} 상대`;
@@ -58,7 +59,6 @@ export class MatchRunner {
   readonly game: TableTennisGame;
   readonly paddle = new PaddleTracker();
   readonly fx: SceneFx = { pull: 0, pullTo: null };
-  readonly hand: Hand;
 
   private muted = false;
   private paused = false;
@@ -82,8 +82,12 @@ export class MatchRunner {
   private shown = { score: "", server: "", shot: "", reason: "", reasonWin: false, hint: "", debug: "" };
 
   constructor(setup: TTSetup, seed = Math.floor(Math.random() * 2 ** 32)) {
-    this.hand = setup.hand;
     this.game = new TableTennisGame({ difficulty: setup.difficulty, rng: mulberry32(seed) });
+  }
+
+  /** 지금 라켓인 손. 아직 아무 손도 안 보였으면 null */
+  get hand(): Hand | null {
+    return this.reader.hand;
   }
 
   setMuted(m: boolean): void {
@@ -121,7 +125,9 @@ export class MatchRunner {
     const fresh = frame.detectCount !== this.seenDetect;
     if (fresh) {
       this.seenDetect = frame.detectCount;
-      const read = this.reader.read(frame.hands, this.hand);
+      const read = this.reader.read(frame.hands, frame.frameTimeS);
+      // 다른 손으로 넘어가면 순간이동한 거리가 스윙으로 잡히지 않게 필터·속도를 새로 잰다
+      if (read?.switched) this.paddle.reset();
       this.paddle.update(read?.pt ?? null, frame.frameTimeS, performance.now(), frame.videoSize);
     }
     if (this.paused) {
@@ -203,9 +209,9 @@ export class MatchRunner {
     const g = this.game;
     if (useStatus.getState().status !== "running") return "";
     if (g.phase === "over") return "";
-    if (this.hiddenFor >= HIDDEN_HINT_S) return handHint(this.hand);
+    if (this.hiddenFor >= HIDDEN_HINT_S) return HAND_HINT;
     if (this.clock < this.retossUntil) return "다시 띄울게요 — 공이 떨어질 때 휘두르세요";
-    if (g.phase === "ready") return this.paddle.visible ? "준비!" : handHint(this.hand);
+    if (g.phase === "ready") return this.paddle.visible ? "준비!" : HAND_HINT;
     if (g.phase === "toss" && this.myServes <= SERVE_TIPS) return "공이 떨어질 때 휘두르세요";
     if (g.phase === "opp-serve") return "상대 서브";
     return "";
@@ -266,7 +272,7 @@ export class MatchRunner {
     const win = g.hitWindow;
     const b = g.ball;
     return [
-      `라켓 ${HAND_LABEL[this.hand]}  ${p.visible ? `x ${p.pos.x.toFixed(2)}  y ${p.pos.y.toFixed(2)}` : "안 보임"}`,
+      `라켓 ${this.hand ? HAND_LABEL[this.hand] : "-"}  ${p.visible ? `x ${p.pos.x.toFixed(2)}  y ${p.pos.y.toFixed(2)}` : "안 보임"}`,
       `스윙 ${(p.swing?.speed ?? 0).toFixed(2)} / ${o.enter.toFixed(2)}  ${p.swinging ? `스윙 중 · ${classify(p.swing, false)} · 세기 ${(p.swing?.speedNorm ?? 0).toFixed(2)}` : "-"}`,
       `단계 ${g.phase}  서브 ${g.server()}  늦춤 ${g.slowFactor.toFixed(2)}`,
       `창 ${win ? `열림 ${(win.t * 1000).toFixed(0)}ms · 가장 가까움 ${win.closest.toFixed(2)}m` : "-"}  판정 ${g.judge ?? "-"}`,

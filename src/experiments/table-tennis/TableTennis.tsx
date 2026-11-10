@@ -12,14 +12,13 @@ import { Setup, type TTSetup } from "./Setup";
 import styles from "./table-tennis.module.css";
 
 const SETUP_KEY = "gesture-lab:table-tennis:setup";
-const DEFAULT_SETUP: TTSetup = { hand: "Right", difficulty: "normal" };
+const DEFAULT_SETUP: TTSetup = { difficulty: "normal" };
 const DIFFS: Difficulty[] = ["easy", "normal", "hard"];
 
 function readSetup(): TTSetup {
   try {
     const raw = JSON.parse(localStorage.getItem(SETUP_KEY) ?? "null") as Partial<TTSetup> | null;
     return {
-      hand: raw?.hand === "Left" || raw?.hand === "Right" ? raw.hand : DEFAULT_SETUP.hand,
       difficulty: raw?.difficulty && DIFFS.includes(raw.difficulty) ? raw.difficulty : DEFAULT_SETUP.difficulty,
     };
   } catch {
@@ -164,7 +163,7 @@ function Match({
 
   return (
     <div className={styles.root}>
-      <Scene game={runner.game} paddle={runner.paddle} hand={runner.hand} fx={runner.fx} tick={tick} />
+      <Scene game={runner.game} paddle={runner.paddle} getHand={() => runner.hand} fx={runner.fx} tick={tick} />
 
       <div className={styles.hud}>
         <div className={styles.board}>
