@@ -70,7 +70,7 @@ describe("PoseTracker", () => {
     expect(r.pose).toBe("fist");
   });
 
-  it("유예 중 손날이 확정되면 칼날이 아니다 (일섬 판정으로 넘어간다)", () => {
+  it("유예 중 손날이 확정되면 칼날이 아니다 (손날 판정으로 넘어간다)", () => {
     const t = new PoseTracker();
     const clock = { tS: 0 };
     feed(t, POINT, 4, clock);
@@ -78,6 +78,49 @@ describe("PoseTracker", () => {
     expect(r.bladeOn).toBe(true);
     expect(r.cutting).toBe(false);
     expect(r.pose).toBe("blade");
+  });
+
+  it("손을 펴면 2 프레임(0.06초) 만에 손날이 켜진다", () => {
+    const t = new PoseTracker();
+    const clock = { tS: 0 };
+    expect(feed(t, OPEN, 1, clock).bladeOn).toBe(false);
+    expect(feed(t, OPEN, 2, clock).bladeOn).toBe(true);
+  });
+
+  it("손을 옆으로 세워 접힘이 0.4 쯤 잡혀도 손날이다", () => {
+    const t = new PoseTracker();
+    const SIDE: Curls = { index: 0.4, middle: 0.42, ring: 0.4, pinky: 0.38 };
+    expect(feed(t, SIDE, 3, { tS: 0 }).pose).toBe("blade");
+  });
+
+  it("손을 옆으로 세워 뒤쪽 손가락 하나가 가려져 접힌 것으로 잡혀도 손날이다", () => {
+    const t = new PoseTracker();
+    const HIDDEN: Curls = { index: 0.2, middle: 0.3, ring: 0.45, pinky: 0.95 };
+    expect(feed(t, HIDDEN, 3, { tS: 0 }).pose).toBe("blade");
+  });
+
+  it("두 손가락이 접히면(브이) 손날이 아니다, 검지가 접혀도(모션 블러) 손날이 아니다", () => {
+    const V: Curls = { index: 0.1, middle: 0.1, ring: 0.9, pinky: 0.9 };
+    expect(feed(new PoseTracker(), V, 6, { tS: 0 }).bladeOn).toBe(false);
+    expect(feed(new PoseTracker(), BLUR, 6, { tS: 0 }).bladeOn).toBe(false);
+  });
+
+  it("손날로 휘두르다 접힘이 흔들려도 0.25초 동안은 손날이고, 그 뒤 풀린다", () => {
+    const t = new PoseTracker();
+    const clock = { tS: 0 };
+    const SHAKY: Curls = { index: 0.7, middle: 0.7, ring: 0.5, pinky: 0.5 };
+    expect(feed(t, OPEN, 3, clock).bladeOn).toBe(true);
+    const r = feed(t, SHAKY, 5, clock);
+    expect(r).toMatchObject({ bladeOn: true, cutting: false, pose: "blade" });
+    expect(feed(t, SHAKY, 6, clock).bladeOn).toBe(false);
+  });
+
+  it("손날 유예 중 가리키기가 잡히면 바로 칼날로 바뀐다", () => {
+    const t = new PoseTracker();
+    const clock = { tS: 0 };
+    feed(t, OPEN, 3, clock);
+    const r = feed(t, POINT, 4, clock);
+    expect(r).toMatchObject({ bladeOn: false, cutting: true, pose: "point" });
   });
 
   it("손이 없으면 즉시 아무것도 아니다", () => {

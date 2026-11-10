@@ -228,7 +228,7 @@ export class BladeRenderer {
 
     // 과일·폭탄
     for (const f of game.fruits) {
-      if (f.kind === "bomb" && !f.defused) this.drawBombGlow(f, t);
+      if (f.kind === "bomb") this.drawBombGlow(f, t);
       if (f.ready) this.drawReadyRing(f, t);
       const s = this.sprites.get(f.kind, f.r);
       if (!s) continue;
@@ -273,13 +273,11 @@ export class BladeRenderer {
     }
     ctx.globalAlpha = 1;
 
-    // 일섬 줄
-    for (const s of fx.slashes) this.drawSlash(s.x, s.y, s.angle, s.age / s.life, W, H);
-
     // 궤적과 커서
     if (d.hands) {
-      for (const hand of HANDS) this.drawTrail(d.hands[hand], nowMs, short);
-      for (const hand of HANDS) this.drawCursor(d.hands[hand], short);
+      // 손날은 피버 중에만 넓은 칼날로 보인다. 평소엔 그냥 옮기는 손
+      for (const hand of HANDS) this.drawTrail(d.hands[hand], nowMs, short, game.fever);
+      for (const hand of HANDS) this.drawCursor(d.hands[hand], short, game.fever);
     }
 
     // 디버그: 판정원
@@ -357,30 +355,7 @@ export class BladeRenderer {
     ctx.stroke();
   }
 
-  /** 화면을 가로지르는 넓은 베기 줄. k: 0→1 진행 */
-  private drawSlash(x: number, y: number, angle: number, k: number, W: number, H: number): void {
-    const { ctx } = this;
-    const len = Math.hypot(W, H);
-    const reach = Math.min(1, k / 0.35);
-    const fade = k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65;
-    const width = Math.min(W, H) * (0.05 + 0.03 * (1 - fade));
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.globalCompositeOperation = "lighter";
-    const half = len * reach;
-    const g = ctx.createLinearGradient(0, -width, 0, width);
-    g.addColorStop(0, "rgba(120,200,255,0)");
-    g.addColorStop(0.4, `rgba(140,215,255,${0.55 * fade})`);
-    g.addColorStop(0.5, `rgba(255,255,255,${fade})`);
-    g.addColorStop(0.6, `rgba(140,215,255,${0.55 * fade})`);
-    g.addColorStop(1, "rgba(120,200,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(-half, -width, 2 * half, 2 * width);
-    ctx.restore();
-  }
-
-  private drawTrail(h: HandBlade, nowMs: number, short: number): void {
+  private drawTrail(h: HandBlade, nowMs: number, short: number, fever: boolean): void {
     const pts = h.trail;
     if (!h.visible || pts.length < 2) return;
     const { ctx } = this;
@@ -393,15 +368,15 @@ export class BladeRenderer {
       const age = nowMs - b.wallMs;
       if (age > maxAge) continue;
       const k = 1 - age / maxAge;
-      if (b.blade) {
-        const w = short * 0.055 * k;
+      if (b.blade && fever) {
+        const w = short * BLADE.fever.bladeReach * k;
         ctx.strokeStyle = `rgba(70,140,255,${0.35 * k})`;
         ctx.lineWidth = w * 1.6;
         this.line(a.x, a.y, b.x, b.y);
         ctx.strokeStyle = `rgba(170,215,255,${0.85 * k})`;
         ctx.lineWidth = w * 0.6;
         this.line(a.x, a.y, b.x, b.y);
-      } else if (b.live) {
+      } else if (b.live && !b.blade) {
         const w = short * 0.016 * k;
         ctx.strokeStyle = `rgba(110,210,255,${0.5 * k})`;
         ctx.lineWidth = w * 2.6;
@@ -417,8 +392,8 @@ export class BladeRenderer {
     }
     // 스윙 중이면 마지막 인식 점에서 예측한 칼끝(h.point)까지 이어 그린다
     const last = pts[pts.length - 1];
-    if (h.swinging && last.live && (h.point.x !== last.x || h.point.y !== last.y)) {
-      const w = short * (last.blade ? 0.055 : 0.016);
+    if (h.swinging && last.live && (!last.blade || fever) && (h.point.x !== last.x || h.point.y !== last.y)) {
+      const w = short * (last.blade ? BLADE.fever.bladeReach : 0.016);
       ctx.strokeStyle = last.blade ? "rgba(170,215,255,0.85)" : "rgba(255,255,255,0.95)";
       ctx.lineWidth = last.blade ? w * 0.6 : w;
       this.line(last.x, last.y, h.point.x, h.point.y);
@@ -433,13 +408,13 @@ export class BladeRenderer {
     ctx.stroke();
   }
 
-  private drawCursor(h: HandBlade, short: number): void {
+  private drawCursor(h: HandBlade, short: number, fever: boolean): void {
     if (!h.visible) return;
     const { ctx } = this;
     const { x, y } = h.point;
     const r = short * 0.014;
-    if (h.bladeOn) {
-      // 손날: 넓은 띠
+    if (h.bladeOn && fever) {
+      // 피버 손날: 넓은 띠
       const last = h.trail.length >= 2 ? h.trail[h.trail.length - 2] : null;
       const a = last ? Math.atan2(h.raw.y - last.y, h.raw.x - last.x) : 0;
       ctx.save();
@@ -449,7 +424,9 @@ export class BladeRenderer {
       ctx.strokeStyle = "rgba(190,225,255,0.95)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-r * 2.6, -r * 0.6, r * 5.2, r * 1.2, r * 0.6);
+      // 띠 길이 = 실제로 베는 폭 (판정원에 더하는 bladeReach 양쪽)
+      const half = short * BLADE.fever.bladeReach;
+      ctx.roundRect(-half, -r * 0.6, half * 2, r * 1.2, r * 0.6);
       ctx.fill();
       ctx.stroke();
       ctx.restore();

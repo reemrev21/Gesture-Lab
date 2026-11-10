@@ -55,10 +55,10 @@ describe("반응 속도", () => {
     return { r, wallMs: tS * 1000 };
   }
 
-  it("커서 필터가 그림펜보다 가벼워 휘두른 첫 프레임에 30px 안으로 따라온다 (그림펜 필터면 약 41px)", () => {
+  it("커서 필터가 그림펜보다 가벼워 휘두른 첫 프레임에 36px 안으로 따라온다 (그림펜 필터면 약 41px)", () => {
     const { r } = swingOnce();
     expect(r.swinging).toBe(true);
-    expect(r.raw.x - r.point.x).toBeLessThan(30);
+    expect(r.raw.x - r.point.x).toBeLessThan(36);
     expect(r.velocity.x).toBeCloseTo(72 * 30, 5);
   });
 

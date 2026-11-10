@@ -74,12 +74,12 @@ describe("준비 → 시작", () => {
 });
 
 describe("베기 · 콤보", () => {
-  it("과일 하나에 +1, 게이지 +1, 연속 +1", () => {
+  it("과일 하나에 +1, 연속 +1", () => {
     const g = started();
     const ev = cutOne(g, place(g, 0), 2);
     expect(types(ev)).toEqual(["slice"]);
+    expect(ev[0]).toMatchObject({ wide: false });
     expect(g.score).toBe(1);
-    expect(g.gauge).toBe(1);
     expect(g.streak).toBe(1);
   });
 
@@ -164,7 +164,7 @@ describe("피버", () => {
     return ev;
   }
 
-  it("연속 20개면 피버, 점수 2배, 놓침 무시, 10초 뒤 끝나고 연속 0", () => {
+  it("연속 fever.streak 개면 피버, 점수 2배, 놓침 무시, 10초 뒤 끝나고 연속 0", () => {
     const g = started();
     const ev = toFever(g);
     expect(types(ev).filter((t) => t === "fever-in")).toHaveLength(1);
@@ -190,66 +190,89 @@ describe("피버", () => {
   });
 });
 
-describe("일섬", () => {
-  function fillGauge(g: BladeGame): void {
-    for (let i = 0; i < BLADE.gaugeMax; i++) cutOne(g, place(g, i), 100 + i);
-    expect(g.gaugeFull).toBe(true);
+describe("손날 (피버 중 넓은 칼날)", () => {
+  function toFever(g: BladeGame): void {
+    for (let i = 0; i < BLADE.fever.streak; i++) cutOne(g, place(g, i % 20), 100 + i);
+    expect(g.fever).toBe(true);
   }
 
-  const bladeSwing = (strokeId: number, speed = 2): HandCut => ({
+  /** y=600 줄을 가로로 지나는 손날 스윙 */
+  const bladeSwing = (strokeId: number, extra: Partial<HandCut> = {}): HandCut => ({
     hand: "Left",
     cutting: false,
     bladeOn: true,
     swinging: true,
     started: true,
-    speed,
+    speed: 2,
     strokeId,
-    segment: { a: { x: 100, y: 600 }, b: { x: 200, y: 600 } },
+    segment: { a: { x: 100, y: 600 }, b: { x: 900, y: 600 } },
+    ...extra,
   });
 
-  it("게이지 15 + 손날 + 속도 1.8 → 0.25초 멈춘 뒤 모든 과일을 베고 폭탄은 무벌점", () => {
+  const short = Math.min(VIEW.width, VIEW.height);
+
+  it("피버가 아니면 손날은 아무것도 안 베고 휘두름 소리도 없다", () => {
     const g = started();
-    fillGauge(g);
-    const score = g.score;
-    const fruits = [g.spawnAt("orange", 300, 200), g.spawnAt("apple", 600, 250), g.spawnAt("kiwi", 900, 300)];
-    const bomb = g.spawnAt("bomb", 700, 400);
+    const f = g.spawnAt("orange", 300, 600);
     const ev = g.step(0, [bladeSwing(200)]);
-    expect(types(ev)).toContain("special-start");
-    expect(g.gauge).toBe(0);
-
-    const y = fruits[0].y;
-    // step 은 한 번에 0.05초까지만 진행한다
-    expect(g.step(0.05, null).concat(g.step(0.05, null))).toEqual([]);
-    expect(fruits[0].y).toBe(y);
-    const ev2 = g.step(0.05, null).concat(g.step(0.05, null), g.step(0.05, null));
-    expect(types(ev2).filter((t) => t === "slice")).toHaveLength(3);
-    expect(types(ev2)).toContain("defuse");
-    const sp = ev2.find((e) => e.type === "special");
-    expect(sp).toMatchObject({ type: "special", count: 3, points: 6 });
-    expect(g.score).toBe(score + 6);
-    expect(g.strikes).toBe(0);
-    expect(bomb.defused).toBe(true);
-    for (const f of fruits) expect(g.fruits).not.toContain(f);
-  });
-
-  it("느린 손날 스윙은 일섬이 아니다", () => {
-    const g = started();
-    fillGauge(g);
-    g.step(0, [bladeSwing(200, 1.5)]);
-    expect(g.freeze).toBe(0);
-    expect(g.gauge).toBe(BLADE.gaugeMax);
-  });
-
-  it("게이지가 덜 찼으면 손날은 아무것도 안 베고 스윙마다 gauge-empty 한 번", () => {
-    const g = started();
-    const f = g.spawnAt("orange", 150, 600);
-    const e1 = g.step(0, [bladeSwing(200)]);
-    const e2 = g.step(0, [{ ...bladeSwing(200), started: false }]);
-    expect(types(e1)).toEqual(["swish", "gauge-empty"]);
-    expect(types(e2)).toEqual([]);
+    expect(ev).toEqual([]);
     expect(g.fruits).toContain(f);
-    const e3 = g.step(0, [bladeSwing(201)]);
-    expect(types(e3)).toContain("gauge-empty");
+    expect(g.score).toBe(0);
+  });
+
+  it("피버 중 손날은 판정원보다 bladeReach 만큼 넓게 벤다", () => {
+    const g = started();
+    toFever(g);
+    const near = g.spawnAt("orange", 300, 600);
+    // 손가락이면 빗나갈 거리: 판정원 밖, 넓힌 폭 안
+    const off = near.hitR + BLADE.fever.bladeReach * short * 0.8;
+    const wideOnly = g.spawnAt("apple", 600, 600 - off);
+    const far = g.spawnAt("kiwi", 800, 600 - wideOnly.hitR - BLADE.fever.bladeReach * short - 10);
+
+    const score = g.score;
+    const ev = g.step(0, [bladeSwing(300)]);
+    expect(types(ev)).toEqual(["swish", "slice", "slice"]);
+    expect(ev.find((e) => e.type === "swish")).toMatchObject({ blade: true });
+    expect(ev.filter((e) => e.type === "slice").every((e) => e.type === "slice" && e.wide)).toBe(true);
+    expect(g.fruits).not.toContain(near);
+    expect(g.fruits).not.toContain(wideOnly);
+    expect(g.fruits).toContain(far);
+    expect(g.score).toBe(score + 2 * BLADE.fever.mul);
+  });
+
+  it("같은 폭이라도 손가락은 넓게 베지 않는다", () => {
+    const g = started();
+    toFever(g);
+    const f = g.spawnAt("apple", 600, 0);
+    f.y = 600 - f.hitR - BLADE.fever.bladeReach * short * 0.8;
+    g.step(0, [{ ...bladeSwing(300), bladeOn: false, cutting: true, hand: "Right" }]);
+    expect(g.fruits).toContain(f);
+  });
+
+  it("멈춤 없이 바로 다음 스윙으로 또 벤다, 한 스윙 3개면 콤보", () => {
+    const g = started();
+    toFever(g);
+    for (const x of [300, 500, 700]) g.spawnAt("orange", x, 600);
+    expect(types(g.step(0, [bladeSwing(300)])).filter((t) => t === "slice")).toHaveLength(3);
+    expect(types(g.step(0.016, [{ ...bladeSwing(300), started: false, swinging: false, segment: null }]))).toContain("combo");
+    const next = g.spawnAt("kiwi", 400, 600);
+    g.step(0.016, [bladeSwing(301)]);
+    expect(g.fruits).not.toContain(next);
+  });
+
+  it("스윙이 아닌 손날은 피버라도 안 벤다", () => {
+    const g = started();
+    toFever(g);
+    const f = g.spawnAt("orange", 300, 600);
+    g.step(0, [bladeSwing(300, { swinging: false, started: false, segment: null })]);
+    expect(g.fruits).toContain(f);
+  });
+
+  it("시작 수박은 손날로 못 벤다", () => {
+    const g = new BladeGame(VIEW, seeded(1));
+    const w = g.fruits[0];
+    g.step(0, [bladeSwing(1, { segment: { a: { x: w.x - 2 * w.r, y: w.y }, b: { x: w.x + 2 * w.r, y: w.y } } })]);
+    expect(g.phase).toBe("ready");
   });
 });
 

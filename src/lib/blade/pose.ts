@@ -9,7 +9,7 @@ export interface PoseState {
   pose: PoseName;
   /** 지금 칼날로 베는지 (가리키기 또는 가리키기 유예) */
   cutting: boolean;
-  /** 손날 확정 */
+  /** 손날 (확정 또는 손날 유예) */
   bladeOn: boolean;
   /** 주먹 확정 */
   fistOn: boolean;
@@ -53,15 +53,17 @@ export class HoldToggle {
 }
 
 /**
- * 손 하나의 자세: 가리키기(칼날) · 손날(일섬) · 주먹(안전).
+ * 손 하나의 자세: 가리키기(칼날) · 손날(피버 중 넓은 칼날) · 주먹(안전).
  * 가리키기는 기존 PointDetector, 손날·주먹은 네 손가락 접힘으로 따로 본다.
  * 가리키기가 꺼져도 graceS 동안은 칼날로 친다 (빠른 스윙의 모션 블러). 주먹·손날이 확정되면 유예를 바로 끊는다.
+ * 손날도 같다: 휘두르다 접힘이 흔들려 꺼져도 graceS 동안은 손날로 친다. 가리키기·주먹이 잡히면 바로 끊는다.
  */
 export class PoseTracker {
   private readonly point = new PointDetector(config.point);
-  private readonly blade = new HoldToggle(BLADE.pose.holdS);
+  private readonly blade = new HoldToggle(BLADE.pose.bladeHoldS);
   private readonly fist = new HoldToggle(BLADE.pose.holdS);
   private lastPointT: number | null = null;
+  private lastBladeT: number | null = null;
   private lastT: number | null = null;
 
   update(curls: Curls | null, tS: number): PoseState {
@@ -77,9 +79,10 @@ export class PoseTracker {
 
     const values = FINGERS.map((f) => curls[f]);
     const pt = this.point.update(curls, tS);
+    const others = [curls.middle, curls.ring, curls.pinky];
     const bladeOn = this.blade.update(
-      values.every((v) => v <= o.bladeOn),
-      values.some((v) => v > o.bladeOff),
+      curls.index <= o.bladeOn && others.filter((v) => v <= o.bladeOn).length >= o.bladeOthers,
+      curls.index > o.bladeOff || others.filter((v) => v > o.bladeOff).length > 3 - o.bladeOthers,
       tS,
     );
     const fistOn = this.fist.update(
@@ -88,18 +91,23 @@ export class PoseTracker {
       tS,
     );
 
-    if (bladeOn || fistOn) this.lastPointT = null;
+    if (bladeOn) this.lastBladeT = tS;
+    else if (fistOn || pt.pointing) this.lastBladeT = null;
+    const blade = bladeOn || (this.lastBladeT !== null && tS - this.lastBladeT <= o.graceS + EPS);
+
+    if (blade || fistOn) this.lastPointT = null;
     else if (pt.pointing) this.lastPointT = tS;
 
     const inGrace = this.lastPointT !== null && tS - this.lastPointT <= o.graceS + EPS;
-    const cutting = !bladeOn && !fistOn && (pt.pointing || inGrace);
-    const pose: PoseName = bladeOn ? "blade" : fistOn ? "fist" : cutting ? "point" : "none";
-    return { pose, cutting, bladeOn, fistOn, pointScore: pt.score };
+    const cutting = !blade && !fistOn && (pt.pointing || inGrace);
+    const pose: PoseName = blade ? "blade" : fistOn ? "fist" : cutting ? "point" : "none";
+    return { pose, cutting, bladeOn: blade, fistOn, pointScore: pt.score };
   }
 
   reset(): void {
     this.blade.reset();
     this.fist.reset();
     this.lastPointT = null;
+    this.lastBladeT = null;
   }
 }

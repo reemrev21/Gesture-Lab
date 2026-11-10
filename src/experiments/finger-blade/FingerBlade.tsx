@@ -25,9 +25,8 @@ const POSE_LABEL: Record<PoseName, string> = { point: "가리키기", blade: "�
 const HINT = {
   start: "검지를 펴고 수박을 빠르게 그어 시작",
   noHand: "손이 안 보여요. 화면 앞으로 손을 들어 주세요",
-  gaugeEmpty: "게이지가 다 차면 손날로 한 번에 베어요",
   fist: "주먹은 아무것도 베지 않아요. 폭탄 옆을 지날 때 쓰세요",
-  gaugeFull: "손날 준비! 네 손가락을 쭉 펴고 크게 휘두르면 일섬",
+  fever: "피버! 손을 쫙 펴고 휘두르면 넓은 칼날로 베어요",
 } as const;
 /** 잠깐 띄우는 안내의 시간 */
 const TEMP_HINT_MS = 2500;
@@ -52,7 +51,7 @@ function viewport() {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
-/** 012 핑거 블레이드: 검지로 과일을 베고, 게이지가 차면 손날로 화면을 한 번에 벤다 */
+/** 012 핑거 블레이드: 검지로 과일을 베고, 피버 중에는 손을 펴 휘두르면 넓은 칼날이 된다 */
 export default function FingerBlade() {
   const [round, setRound] = useState(1);
   const [muted, setMuted] = useState(readMuted);
@@ -102,10 +101,10 @@ function Round({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef<HTMLParagraphElement>(null);
   const livesRef = useRef<HTMLDivElement>(null);
-  const gaugeRef = useRef<HTMLDivElement>(null);
-  const gaugeFillRef = useRef<HTMLSpanElement>(null);
   const feverRef = useRef<HTMLDivElement>(null);
   const feverBarRef = useRef<HTMLSpanElement>(null);
+  const streakRef = useRef<HTMLDivElement>(null);
+  const streakFillRef = useRef<HTMLSpanElement>(null);
   const hintRef = useRef<HTMLParagraphElement>(null);
   const debugRef = useRef<HTMLPreElement>(null);
 
@@ -161,7 +160,7 @@ function Round({
 
     let doneTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const handle = (e: GameEvent, now: number) => {
+    const handle = (e: GameEvent) => {
       const W = game.view.width;
       const short = Math.min(W, game.view.height);
       switch (e.type) {
@@ -170,11 +169,11 @@ function Round({
           break;
         case "slice": {
           const spec = KINDS[e.kind];
-          const n = game.fever ? 26 : e.special ? 16 : 14;
+          const n = game.fever ? 26 : 14;
           fx.juice(e.x, e.y, spec.juice, e.angle, n, spec.size * short);
           fx.splat(e.x, e.y, spec.juice, spec.size * short * 0.9);
-          if (e.points > 0 && !e.special) fx.popup(e.x, e.y - spec.size * short, `+${e.points}`, game.fever ? "#ffd34d" : "#ffffff");
-          if (!e.special) sound("slice", { pitch: spec.pitch, pan: safePan(e.x, W) });
+          if (e.points > 0) fx.popup(e.x, e.y - spec.size * short, `+${e.points}`, game.fever ? "#ffd34d" : "#ffffff");
+          sound("slice", { pitch: spec.pitch, pan: safePan(e.x, W) });
           break;
         }
         case "combo":
@@ -188,9 +187,6 @@ function Round({
           fx.shake(short * 0.03, 0.4);
           sound("bomb", { pan: safePan(e.x, W) });
           break;
-        case "defuse":
-          sound("defuse", { pan: safePan(e.x, W) });
-          break;
         case "miss":
           fx.popup(e.x, game.view.height - short * 0.06, "✕", "#ff4d4d", 1.2);
           sound("miss", { pan: safePan(e.x, W) });
@@ -202,30 +198,12 @@ function Round({
         case "fever-out":
           sound("fever-out");
           break;
-        case "special-start":
-          fx.doFlash(0.9);
-          fx.slash(e.x, e.y, e.angle);
-          sound("special-start", { pan: safePan(e.x, W) });
-          break;
-        case "special":
-          fx.popup(W / 2, game.view.height * 0.4, `일섬! +${e.points}`, "#9fe0ff", 1.8);
-          fx.shake(short * 0.012, 0.25);
-          sound("special", { count: e.count });
-          bump(scoreRef.current, styles.bump);
-          break;
         case "swish": {
           const x = tracker.hands[e.hand].raw.x;
           const k = Math.min(1, Math.max(0, (e.speed - BLADE.swing.enter) / 2.5));
           sound("swish", { k, pan: safePan(x, W), blade: e.blade });
           break;
         }
-        case "gauge-full":
-          sound("gauge-full");
-          break;
-        case "gauge-empty":
-          bump(gaugeRef.current, styles.wobble);
-          showTemp(HINT.gaugeEmpty, now);
-          break;
         case "over":
           sound("over");
           break;
@@ -240,8 +218,9 @@ function Round({
     let prev = performance.now();
     let shownScore = -1;
     let shownStrikes = -1;
-    let shownGauge = -1;
     let shownFever = -1;
+    /** 피버까지 막대에 보이는 연속 수. -1 이면 숨김(준비·피버·끝) */
+    let shownStreak = -1;
     let shownHint = "";
     let shownDebug = "";
 
@@ -277,14 +256,13 @@ function Round({
           : null;
 
       const events = game.step(dt, hands);
-      for (const e of events) handle(e, now);
+      for (const e of events) handle(e);
 
-      // 심지 불꽃 (일섬 멈춤 중에는 쉰다)
-      if (game.freeze <= 0) {
-        for (const f of game.fruits) if (f.kind === "bomb" && !f.defused) {
-          const tip = fuseTip(f);
-          fx.fuse(tip.x, tip.y);
-        }
+      // 심지 불꽃
+      for (const f of game.fruits) {
+        if (f.kind !== "bomb") continue;
+        const tip = fuseTip(f);
+        fx.fuse(tip.x, tip.y);
       }
       fx.update(dt);
 
@@ -303,17 +281,25 @@ function Round({
         if (game.strikes > shownStrikes && shownStrikes >= 0) bump(livesRef.current, styles.wobble);
         shownStrikes = game.strikes;
       }
-      if (game.gauge !== shownGauge) {
-        const ratio = Math.min(1, game.gauge / BLADE.gaugeMax);
-        if (gaugeFillRef.current) gaugeFillRef.current.style.transform = `scaleX(${ratio.toFixed(3)})`;
-        gaugeRef.current?.toggleAttribute("data-full", game.gaugeFull);
-        shownGauge = game.gauge;
-      }
       const feverLeft = game.fever ? Math.ceil(game.feverLeft * 20) / 20 : 0;
       if (feverLeft !== shownFever) {
         feverRef.current?.toggleAttribute("data-on", game.fever);
         if (feverBarRef.current) feverBarRef.current.style.transform = `scaleX(${(game.feverLeft / BLADE.fever.durationS).toFixed(3)})`;
         shownFever = feverLeft;
+      }
+      // 피버까지 막대: 플레이 중 피버가 아닐 때만. 피버가 되면 위의 FEVER 막대가 이어받는다
+      const streak = game.phase === "play" && !game.fever ? Math.min(game.streak, BLADE.fever.streak) : -1;
+      if (streak !== shownStreak) {
+        const box = streakRef.current;
+        box?.toggleAttribute("data-on", streak >= 0);
+        if (streak >= 0) {
+          if (streakFillRef.current) streakFillRef.current.style.transform = `scaleX(${(streak / BLADE.fever.streak).toFixed(3)})`;
+          box?.toggleAttribute("data-hot", streak >= BLADE.fever.streak * 0.75);
+          // 끊기면 흔들고, 오르면 막대가 톡 (몇 개인지는 보여 주지 않는다)
+          if (shownStreak > 0 && streak === 0) bump(box, styles.wobble);
+          else if (streak > shownStreak && shownStreak >= 0) bump(box, styles.tick);
+        }
+        shownStreak = streak;
       }
 
       // 안내 문구
@@ -329,7 +315,7 @@ function Round({
         if (status.status === "running" && !anyHand) hint = HINT.noHand;
         else if (tempHint) hint = tempHint.text;
         else if (game.phase === "ready") hint = HINT.start;
-        else if (game.gaugeFull) hint = HINT.gaugeFull;
+        else if (game.fever) hint = HINT.fever;
       }
       if (hint !== shownHint && hintRef.current) {
         hintRef.current.textContent = hint;
@@ -354,7 +340,7 @@ function Round({
           );
         }
         lines.push(
-          `게이지 ${game.gauge}/${BLADE.gaugeMax}  연속 ${game.streak}/${BLADE.fever.streak}  X ${game.strikes}/${BLADE.lives}${tracker.duplicate ? "  손 겹침" : ""}`,
+          `${game.fever ? `피버 ${game.feverLeft.toFixed(1)}초  ` : ""}연속 ${game.streak}/${BLADE.fever.streak}  X ${game.strikes}/${BLADE.lives}${tracker.duplicate ? "  손 겹침" : ""}`,
           `과일 ${game.fruits.length}  반쪽 ${game.halves.length}  알갱이 ${fx.particles.length}  ${audio ? `소리 ${audio.status.state}·복구 ${audio.status.rebuilds}` : "소리 없음"}`,
           "─ 판정 ─",
           ...(game.log.length > 0 ? game.log : ["판정 기록 없음"]),
@@ -408,11 +394,11 @@ function Round({
       </div>
 
       <div className={styles.bottom}>
-        <div ref={gaugeRef} className={styles.gauge}>
-          <div className={styles.gaugeTrack}>
-            <span ref={gaugeFillRef} className={styles.gaugeFill} />
+        <div ref={streakRef} className={styles.streak} aria-hidden="true">
+          <span className={styles.streakLabel}>FEVER</span>
+          <div className={styles.streakTrack}>
+            <span ref={streakFillRef} className={styles.streakFill} />
           </div>
-          <p className={styles.gaugeLabel}>손날 준비</p>
         </div>
         <p ref={hintRef} className={styles.hint} />
       </div>

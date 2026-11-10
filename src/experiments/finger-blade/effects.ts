@@ -1,5 +1,5 @@
 /**
- * 화면 효과의 상태(즙 알갱이·얼룩·연기·불꽃·점수 팝업·번쩍임·흔들림·일섬 줄).
+ * 화면 효과의 상태(즙 알갱이·얼룩·연기·불꽃·점수 팝업·번쩍임·흔들림).
  * 상태만 들고 update(dt) 로 늙힌다. 그리기는 renderer.ts 가 한다.
  * 크기는 모두 뷰포트 짧은 변(short) 비율로 잡는다.
  */
@@ -41,14 +41,6 @@ export interface Popup {
   life: number;
 }
 
-export interface SlashLine {
-  x: number;
-  y: number;
-  angle: number;
-  age: number;
-  life: number;
-}
-
 const SPLAT_LIFE = 4;
 const SPLAT_MAX = 40;
 const PARTICLE_MAX = 900;
@@ -60,7 +52,6 @@ export class Effects {
   readonly particles: Particle[] = [];
   readonly splats: Splat[] = [];
   readonly popups: Popup[] = [];
-  readonly slashes: SlashLine[] = [];
   /** 번쩍임: 남은 세기 0~1 과 색 */
   flash = 0;
   flashColor = "255,255,255";
@@ -192,10 +183,6 @@ export class Effects {
     this.shakeLeft = dur;
   }
 
-  slash(x: number, y: number, angle: number): void {
-    this.slashes.push({ x, y, angle, age: 0, life: 0.45 });
-  }
-
   /** 지금 화면 흔들림 (px) */
   shakeOffset(): { x: number; y: number } {
     if (this.shakeLeft <= 0) return { x: 0, y: 0 };
@@ -233,10 +220,6 @@ export class Effects {
       p.age += d;
       p.y -= this.short * 0.12 * d;
       if (p.age >= p.life) this.popups.splice(i, 1);
-    }
-    for (let i = this.slashes.length - 1; i >= 0; i--) {
-      this.slashes[i].age += d;
-      if (this.slashes[i].age >= this.slashes[i].life) this.slashes.splice(i, 1);
     }
   }
 

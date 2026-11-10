@@ -3,13 +3,9 @@ export type BladeSfx =
   | "slice"
   | "combo"
   | "bomb"
-  | "defuse"
   | "miss"
   | "fever-in"
   | "fever-out"
-  | "special-start"
-  | "special"
-  | "gauge-full"
   | "over";
 
 export interface BladeSfxParams {
@@ -19,9 +15,9 @@ export interface BladeSfxParams {
   pitch?: number;
   /** 세기 0~1 (휘두른 속도 등) */
   k?: number;
-  /** 콤보·일섬 개수 */
+  /** 콤보 개수 */
   count?: number;
-  /** 손날 휘두름 */
+  /** 피버 손날(넓은 칼날) 휘두름 */
   blade?: boolean;
 }
 
@@ -132,9 +128,6 @@ export class BladeAudio {
         case "bomb":
           this.sfxBomb(t, pan);
           break;
-        case "defuse":
-          this.sfxDefuse(t, pan);
-          break;
         case "miss":
           this.sfxMiss(t, pan);
           break;
@@ -143,15 +136,6 @@ export class BladeAudio {
           break;
         case "fever-out":
           this.sfxFeverOut(t);
-          break;
-        case "special-start":
-          this.sfxSpecialStart(t, pan);
-          break;
-        case "special":
-          this.sfxSpecial(t, count);
-          break;
-        case "gauge-full":
-          this.sfxGaugeFull(t);
           break;
         case "over":
           this.sfxOver(t);
@@ -322,12 +306,6 @@ export class BladeAudio {
     }
   }
 
-  /** 일섬에 튕겨 나간 폭탄: 쨍 */
-  private sfxDefuse(t: number, pan: number): void {
-    this.tone(t, { type: "triangle", freq: 1500, toFreq: 1400, gain: 0.18, attack: 0.002, decay: 0.3, pan });
-    this.tone(t, { type: "sine", freq: 1500 * 2.76, gain: 0.06, attack: 0.002, decay: 0.2, pan });
-  }
-
   /** 놓침: 아래로 꺼지는 둔탁한 음 */
   private sfxMiss(t: number, pan: number): void {
     this.tone(t, { type: "triangle", freq: 330, toFreq: 140, gain: 0.28, attack: 0.005, decay: 0.28, pan });
@@ -348,36 +326,6 @@ export class BladeAudio {
   private sfxFeverOut(t: number): void {
     this.noise(t, { type: "bandpass", freq: 4000, toFreq: 300, Q: 1.5, gain: 0.25, attack: 0.02, decay: 0.5 });
     this.tone(t, { type: "triangle", freq: 784, toFreq: 392, gain: 0.12, attack: 0.01, decay: 0.45 });
-  }
-
-  /** 일섬 발동: 칼을 뽑는 금속음 */
-  private sfxSpecialStart(t: number, pan: number): void {
-    this.noise(t, { type: "bandpass", freq: 2500, toFreq: 7000, Q: 6, gain: 0.3, attack: 0.04, decay: 0.2, pan });
-    this.tone(t, { type: "sawtooth", freq: 220, toFreq: 880, gain: 0.05, attack: 0.05, decay: 0.2, pan });
-  }
-
-  /** 일섬: 크게 울리는 쇳소리 + 한꺼번에 베이는 소리 */
-  private sfxSpecial(t: number, count: number): void {
-    for (const [f, g, d] of [
-      [1320, 0.22, 1.2],
-      [1320 * 2.76, 0.07, 0.8],
-      [1320 * 5.4, 0.03, 0.5],
-    ] as const) {
-      this.tone(t, { type: "sine", freq: f, toFreq: f * 0.995, gain: g, attack: 0.002, decay: d });
-    }
-    this.noise(t, { type: "highpass", freq: 5000, gain: 0.45, attack: 0.002, decay: 0.25 });
-    this.tone(t, { freq: 90, toFreq: 40, gain: 0.5, attack: 0.004, decay: 0.3 });
-    const n = clamp(count, 0, 10);
-    for (let i = 0; i < n; i++) {
-      const at = t + 0.03 + i * 0.03;
-      this.noise(at, { type: "lowpass", freq: rand(500, 900), Q: 4, gain: 0.2, attack: 0.004, decay: 0.06, pan: rand(-0.7, 0.7) });
-    }
-  }
-
-  /** 게이지 다 참: 딩 */
-  private sfxGaugeFull(t: number): void {
-    this.tone(t, { type: "sine", freq: 1046.5, gain: 0.18, attack: 0.003, decay: 0.5 });
-    this.tone(t + 0.08, { type: "sine", freq: 1568, gain: 0.14, attack: 0.003, decay: 0.6 });
   }
 
   /** 끝: 내려가는 세 음 */

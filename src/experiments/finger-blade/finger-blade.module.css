@@ -1,4 +1,4 @@
-/* 012 핑거 블레이드. 매 프레임 바뀌는 값(점수, X, 게이지, 피버 막대, 안내)은 rAF 가 속성·style·textContent 를 직접 고친다. */
+/* 012 핑거 블레이드. 매 프레임 바뀌는 값(점수, X, 피버 막대, 피버까지 막대, 안내)은 rAF 가 속성·style·textContent 를 직접 고친다. */
 
 .root {
   position: fixed;
@@ -219,7 +219,7 @@
   transform-origin: left center;
 }
 
-/* ---------- 아래: 손날 게이지 · 안내 ---------- */
+/* ---------- 아래: 피버까지 막대 · 안내 ---------- */
 
 .bottom {
   position: absolute;
@@ -233,54 +233,73 @@
   gap: 12px;
 }
 
-.gauge {
+/* 연속 베기 수만큼 막대가 차오른다(개수는 안 보인다). 끊기면 0 으로 떨어지며 흔들리고, 3/4 부터 달아오른다 */
+.streak {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.gaugeTrack {
-  position: relative;
-  width: min(280px, 56vw);
-  height: 10px;
-  overflow: hidden;
-  border: 1px solid var(--rule);
+  padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.25s;
 }
 
-.gaugeFill {
+.streak[data-on] {
+  opacity: 1;
+}
+
+.streakLabel {
+  font-family: var(--display);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(255, 211, 77, 0.55);
+  transition: color 0.2s;
+}
+
+.streakTrack {
+  position: relative;
+  width: min(300px, 52vw);
+  height: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 211, 77, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.streakFill {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #3d7bff, #8fe3ff);
+  background: linear-gradient(90deg, #ff8a3d, #ffd34d);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 0.15s ease-out;
 }
 
-.gaugeLabel {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-  transition: color 0.2s;
+.streak[data-hot] .streakLabel {
+  color: #ffd34d;
 }
 
-.gauge[data-full] .gaugeTrack {
-  border-color: #8fe3ff;
-  box-shadow: 0 0 16px rgba(120, 210, 255, 0.7);
-  animation: gauge-glow 0.7s ease-in-out infinite alternate;
+.streak[data-hot] .streakTrack {
+  border-color: #ffd34d;
+  animation: streak-hot 0.45s ease-in-out infinite alternate;
 }
 
-.gauge[data-full] .gaugeLabel {
-  color: #bfefff;
-  font-weight: 600;
-}
-
-@keyframes gauge-glow {
+@keyframes streak-hot {
+  from {
+    box-shadow: 0 0 6px rgba(255, 170, 60, 0.5);
+  }
   to {
-    box-shadow: 0 0 28px rgba(120, 210, 255, 1);
+    box-shadow: 0 0 20px rgba(255, 170, 60, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak[data-hot] .streakTrack {
+    animation: none;
+    box-shadow: 0 0 14px rgba(255, 170, 60, 0.8);
   }
 }
 
