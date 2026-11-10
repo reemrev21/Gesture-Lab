@@ -25,6 +25,10 @@ export interface ShapeOptions {
   thumbOutExit: number;
   /** pinchRatio 가 이 값 이하면 핀치 */
   pinchClosed: number;
+  /** 핀치에서 나가려면 엄지를 접은 채 pinchRatio 가 이 값 이상이어야 한다 */
+  pinchApart: number;
+  /** 나가는 조건이 이 시간(초) 이어져야 핀치에서 나간다 */
+  pinchExitHoldS: number;
   /** 모양이 바뀐 뒤 이 시간(초) 동안 settling */
   settleS: number;
 }
@@ -45,6 +49,8 @@ export class ShapeTracker {
   private readonly point: PointDetector;
   private shape: HandShape = "rest";
   private pinching = false;
+  /** 핀치 중 "엄지 접고 두 끝 벌어짐" 이 시작된 시각. 아니면 null */
+  private apartSince: number | null = null;
   private changedAt = -Infinity;
 
   constructor(opts: ShapeOptions) {
@@ -67,14 +73,22 @@ export class ShapeTracker {
       next = "open";
     } else if (isPoint) {
       if (this.pinching) {
-        if (f.thumbOut <= o.thumbOutExit && f.pinchRatio > o.pinchClosed) this.pinching = false;
+        // 오므리는 동안 엄지 끝이 검지 마디 곁을 지나 thumbOut 이 떨어진다. 두 끝이 벌어진 채 잠시 이어져야 나간다.
+        const apart = f.thumbOut <= o.thumbOutExit && f.pinchRatio >= o.pinchApart;
+        if (!apart) this.apartSince = null;
+        else {
+          this.apartSince ??= tS;
+          if (tS - this.apartSince >= o.pinchExitHoldS - EPS) this.pinching = false;
+        }
       } else if (f.thumbOut >= o.thumbOutEnter || f.pinchRatio <= o.pinchClosed) {
         this.pinching = true;
+        this.apartSince = null;
       }
       next = this.pinching ? "pinch" : "point";
     } else {
       this.pinching = false;
     }
+    if (!this.pinching) this.apartSince = null;
 
     const changed = next !== this.shape;
     if (changed) {
@@ -89,6 +103,7 @@ export class ShapeTracker {
     this.point.reset();
     this.shape = "rest";
     this.pinching = false;
+    this.apartSince = null;
     this.changedAt = -Infinity;
   }
 }

@@ -184,12 +184,21 @@ export const config = {
       thumbOutEnter: 0.6,
       thumbOutExit: 0.35,
       pinchClosed: 0.3,
+      /**
+       * 핀치에서 나가려면 엄지를 접은(thumbOutExit 이하) 채 두 끝이 이 비율 이상 벌어져 있어야 한다.
+       * 오므리는 동안 엄지 끝이 검지 마디 곁을 지나며 thumbOut 이 0 근처로 떨어지므로, 비율만으로 "아직 핀치" 를 지킨다.
+       */
+      pinchApart: 0.5,
+      /** 그 상태가 이 시간(초) 이어져야 핀치에서 나간다 (한 프레임 튐 방지) */
+      pinchExitHoldS: 0.1,
       settleS: 0.1,
     },
     filter: {
       minCutoff: 1.0,
       beta: 0.007,
       dCutoff: 1.0,
+      /** 검지 끝용. 손바닥보다 조금 더 차분하게 — 섬나라 위에서 머무를 때 손끝 떨림을 줄인다 (굼뜨면 minCutoff 를 1.0 으로) */
+      tip: { minCutoff: 0.6, beta: 0.007, dCutoff: 1.0 },
       /** log(pinchRatio) 용. 손을 멈추면 비율 잡음(1~3%)을 거르고, 벌리면 빨리 따라간다 */
       pinch: { minCutoff: 0.5, beta: 3, dCutoff: 1.0 },
     },
@@ -204,9 +213,11 @@ export const config = {
       latCosFloorDeg: 60,
       velocityWindowS: 0.1,
       minVelocitySpanS: 0.04,
-      minFlingRadS: 0.15,
+      /** 놓는 순간 이보다 느리면 관성 없이 그 자리에 선다 (천천히 맞추다 놓은 손이 흘러가지 않게). 1.2 rad/s ≈ 70°/s */
+      minFlingRadS: 1.2,
       maxFlingRadS: Math.PI,
-      flingTauS: 0.29,
+      /** 관성 감쇠 시간상수. 최대 속도에서도 약 1.1 s 안에 선다 */
+      flingTauS: 0.22,
       stopRadS: 0.02,
       releaseUndoS: 0.15,
       zoomGain: 1,
@@ -217,6 +228,15 @@ export const config = {
       fitFill: 0.35,
       initial: { latDeg: 30, lonDeg: 127.5 },
     },
-    pick: { dwellS: 0.8, minPickPx: 20, smallDeg: 1.5, historyS: 0.5 },
+    pick: {
+      dwellS: 0.8,
+      minPickPx: 20,
+      smallDeg: 1.5,
+      historyS: 0.5,
+      /** 나라 위에서 손끝이 바다·우주로 빠져도 이 시간(초) 안에 돌아오면 같은 나라로 친다 (머무르기·호버·찌르기 기록) */
+      graceS: 0.25,
+      /** 바다라도 이 거리(px) 안에 나라 해안이 있으면 그 나라로 친다. 0 이면 끔 */
+      coastPx: 20,
+    },
   },
 };

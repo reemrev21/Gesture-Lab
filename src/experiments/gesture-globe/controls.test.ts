@@ -43,11 +43,11 @@ function make() {
 }
 
 /** 검지 손: 손끝 x, 깊이를 정해 n 프레임 넣고 이벤트를 모은다. */
-function feed(c: GlobeControls, t0: number, n: number, mk: (i: number) => GlobeHand | null) {
+function feed(c: GlobeControls, t0: number, n: number, mk: (i: number) => GlobeHand | null, pk = pick) {
   const events: ReturnType<GlobeControls["update"]>["events"] = [];
   let last!: ReturnType<GlobeControls["update"]>;
   for (let i = 0; i < n; i++) {
-    last = c.update(mk(i), pick, vp, t0 + i * DT);
+    last = c.update(mk(i), pk, vp, t0 + i * DT);
     events.push(...last.events);
   }
   return { events, last, t: t0 + n * DT };
@@ -147,6 +147,63 @@ describe("GlobeControls", () => {
       expect(c2.events).toEqual([]);
       const back = run(c2.t, Math.ceil(0.9 / DT), 100);
       expect(back.events).toEqual([{ type: "select", code: "JPN", via: "dwell" }]);
+    });
+  });
+
+  describe("brief slips off a country onto the sea while pointing", () => {
+    const n = (s: number) => Math.round(s / DT);
+    const kor = () => hand("point", { tip: { x: 100, y: 400 } });
+    const jpn = () => hand("point", { tip: { x: 300, y: 400 } });
+    const sea = () => hand("point", { tip: { x: 450, y: 400 } });
+
+    it("a gap shorter than graceS keeps the dwell and hover on the same country", () => {
+      const { c } = make();
+      const a = feed(c, 0, n(0.3), kor);
+      const g1 = feed(c, a.t, n(0.1), sea);
+      expect(g1.last.hover).toEqual({ kind: "country", code: "KOR" });
+      expect(g1.last.dwellProgress).toBeGreaterThan(0.3);
+      const b = feed(c, g1.t, n(0.3), kor);
+      const g2 = feed(c, b.t, n(0.1), sea);
+      const d = feed(c, g2.t, n(0.3), kor);
+      const all = [...a.events, ...g1.events, ...b.events, ...g2.events, ...d.events];
+      expect(all).toEqual([{ type: "select", code: "KOR", via: "dwell" }]);
+    });
+
+    it("a gap longer than graceS resets the dwell", () => {
+      const { c } = make();
+      const a = feed(c, 0, n(0.3), kor);
+      const g = feed(c, a.t, n(0.4), sea);
+      expect(g.last.hover).toEqual({ kind: "ocean" });
+      expect(g.last.dwellProgress).toBe(0);
+      const b = feed(c, g.t, n(0.7), kor);
+      expect([...a.events, ...g.events, ...b.events]).toEqual([]);
+      const d = feed(c, b.t, n(0.2), kor);
+      expect(d.events).toEqual([{ type: "select", code: "KOR", via: "dwell" }]);
+    });
+
+    it("moving straight onto another country switches at once with no carried-over progress", () => {
+      const { c } = make();
+      const a = feed(c, 0, n(0.5), kor);
+      const j = feed(c, a.t, 1, jpn);
+      expect(j.last.hover).toEqual({ kind: "country", code: "JPN" });
+      expect(j.last.dwellProgress).toBeLessThan(0.1);
+      const b = feed(c, j.t, n(0.5), jpn);
+      expect([...a.events, ...j.events, ...b.events]).toEqual([]);
+      const d = feed(c, b.t, n(0.4), jpn);
+      expect(d.events).toEqual([{ type: "select", code: "JPN", via: "dwell" }]);
+    });
+
+    it("a poke that starts just after the tip slipped 30px onto the sea still selects the island", () => {
+      const { c } = make();
+      // 섬: x<200 KOR, 그 밖은 바다
+      const island = (p: Vec2): PickHit => (p.x < 200 ? { kind: "country", code: "KOR" } : { kind: "ocean" });
+      const warm = feed(c, 0, 6, () => hand("point", { tip: { x: 190, y: 400 }, depth: 0.5 }), island);
+      // 바다로 살짝 빠진 채 2 프레임 (유예 안) → 그 자리에서 찌르기 시작
+      const slip = feed(c, warm.t, 2, () => hand("point", { tip: { x: 220, y: 400 }, depth: 0.5 }), island);
+      const push = feed(c, slip.t, 3, (i) => hand("point", { tip: { x: 220, y: 400 }, depth: 0.5 - 0.03 * (i + 1) }), island);
+      const back = feed(c, push.t, 4, () => hand("point", { tip: { x: 220, y: 400 }, depth: 0.5 }), island);
+      const all = [...warm.events, ...slip.events, ...push.events, ...back.events];
+      expect(all).toEqual([{ type: "select", code: "KOR", via: "poke" }]);
     });
   });
 

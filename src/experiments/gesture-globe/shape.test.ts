@@ -48,6 +48,20 @@ describe("ShapeTracker", () => {
     expect(run(tr, feat(0.1, 0.2), 10, r.t).last.shape).toBe("pinch");
   });
 
+  it("pinch holds while closing even when the thumb reads tucked (ratio below pinchApart)", () => {
+    const tr = new ShapeTracker(config.globe.shape);
+    const r = run(tr, feat(0.8, 1.0), 10, 0);
+    // 오므리는 동안 엄지 끝이 검지 마디에 가까워져 thumbOut 이 0 근처로 떨어지지만, 두 끝은 아직 안 벌어졌다
+    expect(run(tr, feat(0.2, 0.45), 10, r.t).last.shape).toBe("pinch");
+  });
+
+  it("pinch -> point waits pinchExitHoldS with the fingers apart", () => {
+    const tr = new ShapeTracker(config.globe.shape);
+    const r = run(tr, feat(0.8, 1.0), 10, 0);
+    expect(tr.update(feat(0.3, 0.6), r.t).shape).toBe("pinch");
+    expect(run(tr, feat(0.3, 0.6), 5, r.t + DT).last.shape).toBe("point");
+  });
+
   it("pinch -> point needs thumb tucked and fingers apart", () => {
     const tr = new ShapeTracker(config.globe.shape);
     let r = run(tr, feat(0.8, 1.0), 10, 0);

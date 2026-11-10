@@ -52,7 +52,13 @@ import type { HandShape } from "./shape";
  */
 
 const O = config.globe.orbit;
-const PICK_OPTS = { fovDeg: O.fovDeg, fill: O.fill, minPickPx: config.globe.pick.minPickPx, smallDeg: config.globe.pick.smallDeg };
+const PICK_OPTS = {
+  fovDeg: O.fovDeg,
+  fill: O.fill,
+  minPickPx: config.globe.pick.minPickPx,
+  smallDeg: config.globe.pick.smallDeg,
+  coastPx: config.globe.pick.coastPx,
+};
 
 /** 국경선을 띄우는 반지름 (지구 1) */
 const BORDER_LIFT = 1.002;

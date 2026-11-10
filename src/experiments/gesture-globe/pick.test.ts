@@ -7,8 +7,8 @@ import { makePicker } from "./pick";
 
 const borders = loadBordersFromDisk();
 const o = config.globe.orbit;
-const { minPickPx, smallDeg } = config.globe.pick;
-const opts = { fovDeg: o.fovDeg, fill: o.fill, minPickPx, smallDeg };
+const { minPickPx, smallDeg, coastPx } = config.globe.pick;
+const opts = { fovDeg: o.fovDeg, fill: o.fill, minPickPx, smallDeg, coastPx };
 const vp = { width: 1280, height: 800 };
 
 const viewAt = (lat: number, lon: number, zoom = 1): GlobeView => ({ lat: rad(lat), lon: rad(lon), zoom, offsetX: 0 });
@@ -32,6 +32,24 @@ describe("pick", () => {
 
   it("outside disc -> space", () => {
     expect(makePicker(borders, viewAt(30, 127), vp, opts)({ x: 2, y: 2 })).toEqual({ kind: "space" });
+  });
+
+  it("sea within coastPx of a coast picks the coastal country; open sea stays ocean", () => {
+    const f = focus("KOR");
+    const v = viewAt(f.lat, f.lon, 4);
+    const raw = makePicker(borders, v, vp, { ...opts, coastPx: 0 });
+    const pick = makePicker(borders, v, vp, opts);
+    const p = toScreen("KOR", v);
+    // 서울에서 동쪽으로 걸어 처음 바다가 되는 px (자석 없이)
+    let e = 0;
+    while (e < 200 && raw({ x: p.x + e, y: p.y }).kind === "country") e++;
+    expect(e).toBeGreaterThan(0);
+    expect(e).toBeLessThan(200);
+    const near = { x: p.x + e + 8, y: p.y };
+    expect(raw(near)).toEqual({ kind: "ocean" });
+    expect(pick(near)).toEqual({ kind: "country", code: "KOR" });
+    // 동해 한가운데: 가장 가까운 육지가 30px 넘게 떨어져 있다
+    expect(pick({ x: p.x + 150, y: p.y })).toEqual({ kind: "ocean" });
   });
 
   it("Greenland -> territory GRL", () => {

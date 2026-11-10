@@ -44,6 +44,8 @@ export class GlobeControls {
   /** 날아가는 동안 커서 밑에 와서 막아 둔 칸. 손이 떠나면 null */
   private flyCell: number | null = null;
   private lastReject: PokeRejectReason | null = null;
+  /** 가리키던 마지막 나라와 그 위를 떠난 시각 (아직 위에 있으면 null). 바다·우주로 잠깐 빠진 것을 잇는다 */
+  private lastCountry: { hit: PickHit; leftS: number | null } | null = null;
 
   constructor(
     private readonly orbit: Orbit,
@@ -65,6 +67,7 @@ export class GlobeControls {
       this.history = [];
       this.progress = 0;
       this.flyCell = null;
+      this.lastCountry = null;
       return this.frame("none", null, pk.phase, events);
     }
 
@@ -103,8 +106,10 @@ export class GlobeControls {
 
     let hover: PickHit | null = null;
     if (pointing) {
-      hover = pick(hand.tip);
+      hover = this.withGrace(pick(hand.tip), tS);
       this.history.push({ tS, hit: hover });
+    } else {
+      this.lastCountry = null;
     }
     // 기록은 나이로만 지운다: 찌르기 판정기는 밀기 중 가리키기가 잠깐 꺼져도(유예) 확정할 수 있다.
     const horizon = tS - this.o.pick.historyS;
@@ -148,6 +153,27 @@ export class GlobeControls {
     this.progress = 0;
     this.flyCell = null;
     this.lastReject = null;
+    this.lastCountry = null;
+  }
+
+  /**
+   * 섬나라 위에서 손끝이 바다·우주로 잠깐(graceS 안) 빠져도 직전 나라를 유지한다 — 머무르기·호버·찌르기 기록 모두.
+   * 다른 나라나 영토로 옮기면 바로 바뀐다.
+   */
+  private withGrace(raw: PickHit, tS: number): PickHit {
+    if (raw.kind === "country") {
+      this.lastCountry = { hit: raw, leftS: null };
+      return raw;
+    }
+    const last = this.lastCountry;
+    if (!last || raw.kind === "territory") {
+      this.lastCountry = null;
+      return raw;
+    }
+    last.leftS ??= tS;
+    if (tS - last.leftS <= this.o.pick.graceS + 1e-9) return last.hit;
+    this.lastCountry = null;
+    return raw;
   }
 
   private endActive(tS: number, reason: "released" | "lost"): void {

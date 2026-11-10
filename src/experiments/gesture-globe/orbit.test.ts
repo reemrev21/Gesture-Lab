@@ -102,9 +102,9 @@ describe("Orbit drag", () => {
 describe("Orbit fling", () => {
   it("release fling continues and stops within 1.5 s", () => {
     const ob = make();
-    // 약 -1 rad/s: 오른쪽으로 끌기
+    // 약 -2 rad/s: 오른쪽으로 세게 쓸기
     const rpp = radPerPx(1, 800, lens);
-    const t = dragLine(ob, 1 / rpp / 5 + 6, 0, 12, 1 / 60); // 0.2 s 동안 대략 0.2 rad 이상
+    const t = dragLine(ob, 0.4 / rpp + 6, 0, 12, 1 / 60); // 0.2 s 동안 0.4 rad
     const lon0 = ob.view.lon;
     ob.endDrag(t, "released");
     expect(ob.busy).toBe(true);
@@ -112,6 +112,17 @@ describe("Orbit fling", () => {
     expect(ob.view.lon).toBeLessThan(lon0);
     run(ob, 1.5, t + 0.3);
     expect(ob.busy).toBe(false);
+  });
+
+  it("a slow adjustment (~0.6 rad/s) released leaves the globe where it is", () => {
+    const ob = make();
+    const rpp = radPerPx(1, 800, lens);
+    const t = dragLine(ob, 0.18 / rpp + 6, 0, 18, 1 / 60); // 0.3 s 동안 0.18 rad
+    ob.endDrag(t, "released");
+    expect(ob.busy).toBe(false);
+    const lon0 = ob.view.lon;
+    run(ob, 0.5, t);
+    expect(ob.view.lon).toBe(lon0);
   });
 
   it("fling capped at π rad/s", () => {
@@ -125,11 +136,11 @@ describe("Orbit fling", () => {
     expect(speed).toBeLessThanOrEqual(Math.PI + 1e-6);
   });
 
-  it("fling at the π cap stops within 1.5 s", () => {
+  it("fling at the π cap stops within 1.2 s", () => {
     const ob = make();
     const t = dragLine(ob, 800, 0, 6, 1 / 60);
     ob.endDrag(t, "released");
-    run(ob, 1.5, t);
+    run(ob, 1.2, t);
     expect(ob.busy).toBe(false);
   });
 

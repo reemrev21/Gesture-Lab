@@ -8,6 +8,15 @@ import { Orbit } from "./orbit";
 const VIDEO = { width: 640, height: 480 };
 const VIEW = { width: 640, height: 480 };
 
+/** 결정적인 ±amp 균등 잡음 */
+function noise(seed: number, amp: number) {
+  let x = seed;
+  return () => {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    return (x / 2147483648) * 2 * amp - amp;
+  };
+}
+
 /**
  * 손바닥(손목·검지 MCP·새끼 MCP)이 cx,cy 근처, 폭이 width(정규화) 인 단순 2D 랜드마크.
  * pinch 를 주면 엄지 끝을 검지 끝 옆에 두어 pinchRatio2D 가 그 값이 되게 하고, 세계 좌표는 엄지를 편 검지 손(핀치 모양).
@@ -61,16 +70,38 @@ describe("HandReader", () => {
     expect(b.depth).toBeCloseTo(a.depth / 2, 5);
   });
 
+  describe("index tip filter", () => {
+    const DT = 1 / 30;
+    /** 손바닥은 가만히 두고 검지 끝만 dy(정규화) 만큼 옮긴 손 */
+    function jitterTip(s: HandSample, dy: number): HandSample {
+      const lms = s.landmarks.map((p) => ({ ...p }));
+      lms[8] = { ...lms[8], y: lms[8].y + dy };
+      return { ...s, landmarks: lms };
+    }
+    /** 검지 끝이 ±1% 떨리는 가만한 손을 3초 넣고, 자리 잡은 뒤(1초~) 손끝 y 의 폭(px) */
+    function tipSpread(globe: typeof config.globe) {
+      const r = new HandReader(globe);
+      const n = noise(3, 0.01);
+      let min = Infinity;
+      let max = -Infinity;
+      for (let i = 0; i < 90; i++) {
+        const g = r.update([jitterTip(sample("Right", 0.9, 0.5), n())], VIDEO, VIEW, i * DT)!;
+        if (i < 30) continue;
+        min = Math.min(min, g.tip.y);
+        max = Math.max(max, g.tip.y);
+      }
+      return max - min;
+    }
+
+    it("the tip has its own filter (filter.tip): a lower minCutoff calms a jittering fingertip", () => {
+      const calm = { ...config.globe, filter: { ...config.globe.filter, tip: { minCutoff: 0.3, beta: 0, dCutoff: 1 } } };
+      const loose = { ...config.globe, filter: { ...config.globe.filter, tip: { minCutoff: 5, beta: 0, dCutoff: 1 } } };
+      expect(tipSpread(calm)).toBeLessThan(tipSpread(loose) * 0.5);
+    });
+  });
+
   describe("pinch ratio filter", () => {
     const DT = 1 / 30;
-    /** 결정적인 ±amp 균등 잡음 */
-    function noise(seed: number, amp: number) {
-      let x = seed;
-      return () => {
-        x = (x * 1103515245 + 12345) % 2147483648;
-        return (x / 2147483648) * 2 * amp - amp;
-      };
-    }
 
     /** ratio(i) 로 n 프레임 핀치 손을 넣고, 핀치가 자리 잡은 뒤 Orbit 배율을 따른다 */
     function pinchRun(ratio: (i: number) => number, n: number) {

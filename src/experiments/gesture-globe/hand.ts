@@ -41,7 +41,7 @@ export class HandReader {
   constructor(opts: typeof config.globe = config.globe) {
     this.shape = new ShapeTracker(opts.shape);
     this.palmFilter = new OneEuroFilter2D(opts.filter);
-    this.tipFilter = new OneEuroFilter2D(opts.filter);
+    this.tipFilter = new OneEuroFilter2D(opts.filter.tip);
     this.pinchFilter = new OneEuroFilter(opts.filter.pinch);
   }
 
