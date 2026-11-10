@@ -285,4 +285,104 @@ export const config = {
       minLengthRatio: 0.6,
     },
   },
+  /** 허공 박물관(017). 손 읽기는 지구본과 같은 값에서 시작해 따로 맞춘다 */
+  museum: {
+    /**
+     * 집게 조작. config.gallery 의 값을 복사한 값 (참조하지 않음 — 미술관을 고쳐도 박물관은 그대로).
+     * 짧게 집었다 놓기 = 고르기, 집어 끌기 = 돌리기·둘러보기, 두 손 집어 벌리기·오므리기 = 확대·물러나기.
+     */
+    gesture: {
+      pinch: { close: 0.35, open: 0.55, frames: 2, releaseFrames: 3, graceMs: 300 } satisfies PinchOptions,
+      filter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
+      /**
+       * 탭: 이 시간(ms) 안에 놓고, 손바닥 크기 × tapSlop 보다 덜 움직여야 한다.
+       * 미술관(350)보다 길다 — 3D 장면이 무거워 손 인식이 15~20 fps 로 떨어지면 잡기 확정 → 놓기 확정(3 프레임)만으로
+       * 보통의 집었다 놓기가 0.5 s 를 넘는다. 2 s 를 쥐고 있는 것은 여전히 탭이 아니다
+       */
+      tapMaxMs: 700,
+      tapSlop: 0.25,
+      panGain: 1,
+      zoomGain: 1,
+      /** 놓기 직전 이 시간(ms) 동안의 움직임으로 관성 속도를 잰다 */
+      velocityWindowMs: 100,
+      /** px/s. 이보다 느리면 관성 없음 */
+      minFlingSpeed: 60,
+      /** 두 손 줌 기준 거리 최소값(px) */
+      minZoomDistPx: 80,
+      /**
+       * 두 손으로 오므려 이 배율 아래에서 놓으면 물러난다. 감상은 1× 에서 더 오므린 배율(원하는 배율)로,
+       * 전시실·입구는 오므린 비율로 잰다
+       */
+      backBelow: 0.85,
+    },
+    /** 감상 화면: 트랙볼 회전·관성·배율. 거리 단위는 화면 높이 (px / viewport.height) */
+    view: {
+      fovDeg: 40,
+      /** 1배에서 유물(가장 긴 변)이 화면 높이의 이만큼 */
+      fill: 0.6,
+      /** 유물을 화면 가운데에서 이만큼(화면 너비 비율) 왼쪽에 — 오른쪽은 정보 카드 */
+      offsetX: -0.12,
+      /** 화면 높이 1 만큼 움직이면 이만큼(rad) 돈다 (배율로 나눔) */
+      radPerUnit: 4.0,
+      /** 이만큼 움직여야 돌리기 시작 */
+      dragSlop: 0.01,
+      /** 줄 당기기 데드존 — 이보다 작은 떨림은 무시 */
+      deadzone: 0.004,
+      velocityWindowS: 0.1,
+      minVelocitySpanS: 0.04,
+      /** 놓는 순간 이보다 느리면 관성 없이 선다 */
+      minFlingRadS: 1.2,
+      maxFlingRadS: Math.PI,
+      /** 관성 감쇠 시간상수. 최대 속도에서도 약 1 s 안에 선다 */
+      flingTauS: 0.2,
+      stopRadS: 0.02,
+      /** 놓기 직전 이 시간(초)의 움직임은 되돌린다 (손을 거두며 생긴 회전) */
+      releaseUndoS: 0.15,
+      minZoom: 1,
+      maxZoom: 4,
+      zoomGain: 1,
+      minPinchRatio: 0.15,
+      /** 핀치 비율 떨림 데드밴드 (비율로 4%) */
+      pinchDeadband: 0.04,
+    },
+    /** 돔 홀 둘러보기: 집어서 좌우로 끌기 */
+    look: {
+      /** 화면 높이 1 만큼 끌면 이만큼(rad) 돈다 */
+      radPerUnit: 1.1,
+      /** 놓은 뒤 미끄러지는 속도가 줄어드는 시간 상수(초) */
+      frictionS: 0.325,
+      /** rad/s. 이보다 빠르게 돌고 있으면 "움직이는 중" (잡으면 멈춤만, 탭 아님) */
+      movingRadS: 0.05,
+    },
+    /** 장면 흐름 */
+    flow: {
+      /** 장면 전환(카메라 비행) 시간. 이 동안 손짓을 무시한다 */
+      transitionS: 1.0,
+      /** 물러난 뒤 이 시간(초) 동안은 다시 물러나지 않는다 */
+      backCooldownS: 0.5,
+    },
+    /** 전시실 배치 (m) */
+    layout: {
+      domeRadius: 9,
+      eyeY: 1.6,
+      /** 진열대 윗면 높이 */
+      pedestalY: 1.0,
+      /** 진열대 위 유물의 가장 긴 변 */
+      displaySize: 0.8,
+      hallFovDeg: 65,
+      corridorSections: 3,
+      sectionLength: 8,
+      corridorHalfWidth: 2.5,
+    },
+    /** 짧게 집었다 놓아 고르기 */
+    pick: {
+      /** 대상 반지름이 이보다 작아도 이만큼(px)은 맞는 것으로 */
+      minPickPx: 24,
+      /**
+       * 집는 지점이 대상 밖이면, 잡기 직전 이 시간(s) 안에 커서가 올라가 있던 대상을 고른다.
+       * 엄지·검지 사이 점은 손가락을 모으는 동안 손끝이 움직인 거리의 절반쯤 밀린다
+       */
+      hoverMemoryS: 0.3,
+    },
+  },
 };

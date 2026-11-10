@@ -345,6 +345,25 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "air-museum",
+    no: "017",
+    title: "허공 박물관",
+    kind: "experience",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "어두운 박물관에서 세계의 유물을 손으로 돌려 봅니다. 허공 미술관처럼 엄지·검지로 진열대를 짧게 집으면 날아가고, 집어서 끌면 어느 방향으로든 돌고, 두 손으로 집어 벌리면 코앞까지 다가옵니다.",
+    glyph: { pose: "pinch", pair: true },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손을 보여 주세요. 엄지·검지 사이의 고리가 커서예요.",
+      "입구에서 문을, 전시실에서 진열대를 짧게 집었다 놓으면 들어갑니다. 돔 홀은 집어서 좌우로 끌면 둘러봅니다.",
+      "유물은 집어서 끌면 돌고, 두 손으로 집어 벌리면 확대됩니다.",
+      "두 손으로 집어 작게 오므렸다 놓으면 한 단계 물러납니다.",
+      "Esc 물러나기, M 입구로, R 자세 초기화, H 사용법 숨기기.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

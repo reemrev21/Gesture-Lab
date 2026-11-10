@@ -1,0 +1,140 @@
+{
+  "_comment": "허공 박물관(air-museum) 유물 원본. scripts/build-museum.py 가 읽는다. cache 는 ~/.cache/air-museum 아래 경로. faces 는 감상용 면 수 목표, tex(선택)는 감상용 텍스처 한 변 상한 (기본 2048, 텍스처가 많아 5MB 를 넘는 유물만 낮춤). 전시실용은 스크립트 공통값. parts(선택)는 zip 을 푼 폴더 기준 [{model, color?, normal?}] — 여러 부분을 한 점으로 합치고 부분마다 텍스처를 붙임 (없으면 zip 안 가장 큰 모델 하나). material(선택)은 {color?, roughness?} — 텍스처 없는 부분의 재질, 금속성 0.",
+  "items": [
+    {
+      "id": "pensive-bodhisattva",
+      "kind": "sketchfab",
+      "page": "https://sketchfab.com/3d-models/e989b930c7474232a5b52d43b1abd89e",
+      "cache": "sketchfab/pensive-bodhisattva.glb",
+      "cast": false,
+      "faces": 100000,
+      "credit": "국가유산청(Korea Heritage Service), CC BY 4.0"
+    },
+    {
+      "id": "cheonmachong-crown",
+      "kind": "sketchfab",
+      "page": "https://sketchfab.com/3d-models/d9b3c2ddf8464605a8dd9e9b0f2b5f3e",
+      "cache": "sketchfab/cheonmachong-crown.glb",
+      "cast": false,
+      "faces": 100000,
+      "tex": 1024,
+      "credit": "국가유산청(Korea Heritage Service), CC BY 4.0"
+    },
+    {
+      "id": "seongdeok-bell",
+      "kind": "sketchfab",
+      "page": "https://sketchfab.com/3d-models/3dd09cf0a6f848b3acfb33926fd53791",
+      "cache": "sketchfab/seongdeok-bell.glb",
+      "cast": false,
+      "faces": 100000,
+      "credit": "국가유산청(Korea Heritage Service), CC BY 4.0"
+    },
+    {
+      "id": "horse-rider-vessel",
+      "kind": "nmk",
+      "page": "https://www.museum.go.kr/MUSEUM/contents/M0505000000.do?schM=view&searchId=search&relicId=3802",
+      "url": "https://www.museum.go.kr/afile/fileDownloadById/31708",
+      "cache": "nmk/horse-rider-vessel.zip",
+      "cast": false,
+      "faces": 100000,
+      "credit": "국립중앙박물관, 공공누리 제1유형",
+      "parts": [
+        {
+          "model": "프린트_STL/bon009705-001-30000.stl"
+        }
+      ],
+      "material": {
+        "color": "#77736b",
+        "roughness": 0.8
+      }
+    },
+    {
+      "id": "celadon-incense-burner",
+      "kind": "nmk",
+      "page": "https://www.museum.go.kr/MUSEUM/contents/M0505000000.do?schM=view&searchId=search&relicId=1227",
+      "url": "https://www.museum.go.kr/afile/fileDownloadById/31667",
+      "cache": "nmk/celadon-incense-burner.zip",
+      "cast": false,
+      "faces": 100000,
+      "credit": "국립중앙박물관, 공공누리 제1유형",
+      "parts": [
+        {
+          "model": "디지털콘텐츠_OBJ/duk002990_000_30000/duk002990_001_30000.obj",
+          "color": "디지털콘텐츠_OBJ/duk002990_000_30000/duk002990_001_30000.jpg",
+          "normal": "디지털콘텐츠_OBJ/duk002990_000_30000/duk002990_001_30000_nor.jpg"
+        },
+        {
+          "model": "디지털콘텐츠_OBJ/duk002990_000_30000/duk002990_002_30000.obj",
+          "color": "디지털콘텐츠_OBJ/duk002990_000_30000/duk002990_002_30000.jpg",
+          "normal": "디지털콘텐츠_OBJ/duk002990_000_30000/duk002990_002_30000_nor.jpg"
+        }
+      ],
+      "material": {
+        "roughness": 0.35
+      }
+    },
+    {
+      "id": "pieta",
+      "kind": "smk",
+      "url": "https://api.smk.dk/api/v1/download-3d/4m90f1143_KAS115_small.stl",
+      "cache": "smk/pieta.stl",
+      "cast": true,
+      "faces": 100000,
+      "credit": "SMK – Statens Museum for Kunst, Public Domain Mark 1.0"
+    },
+    {
+      "id": "laocoon",
+      "kind": "smk",
+      "url": "https://api.smk.dk/api/v1/download-3d/d504rr247_KAS385_small.stl",
+      "cache": "smk/laocoon.stl",
+      "cast": true,
+      "faces": 100000,
+      "credit": "SMK – Statens Museum for Kunst, Public Domain Mark 1.0"
+    },
+    {
+      "id": "venus-de-milo",
+      "kind": "smk",
+      "url": "https://api.smk.dk/api/v1/download-3d/w0892g669_smk-venus-de-milo.stl",
+      "cache": "smk/venus-de-milo.stl",
+      "cast": true,
+      "faces": 100000,
+      "credit": "SMK – Statens Museum for Kunst, Public Domain Mark 1.0"
+    },
+    {
+      "id": "artemision-zeus",
+      "kind": "smk",
+      "url": "https://api.smk.dk/api/v1/download-3d/7m01br55g_smk-poseidon.stl",
+      "cache": "smk/artemision-zeus.stl",
+      "cast": true,
+      "faces": 100000,
+      "credit": "SMK – Statens Museum for Kunst, Public Domain Mark 1.0"
+    },
+    {
+      "id": "apollo-belvedere",
+      "kind": "smk",
+      "url": "https://api.smk.dk/api/v1/download-3d/wm117v118_smk-apollo-belvedere.stl",
+      "cache": "smk/apollo-belvedere.stl",
+      "cast": true,
+      "faces": 100000,
+      "credit": "SMK – Statens Museum for Kunst, Public Domain Mark 1.0"
+    },
+    {
+      "id": "apollo11-columbia",
+      "kind": "si",
+      "url": "https://3d-api.si.edu/content/document/3d_package:d8c6457e-4ebc-11ea-b77f-2e728ce88125/resources/apollo_exterior-150k-4096.glb",
+      "cache": "si/apollo11-columbia.glb",
+      "cast": false,
+      "faces": 100000,
+      "credit": "Smithsonian Institution, CC0 1.0"
+    },
+    {
+      "id": "lincoln-life-mask",
+      "kind": "si",
+      "url": "https://3d-api.si.edu/content/document/3d_package:c02c239d-5ebf-4a7a-a368-e2288bbf4b31/abraham-lincoln-mills-life-mask-150k-2048-medium.glb",
+      "cache": "si/lincoln-life-mask.glb",
+      "cast": false,
+      "faces": 100000,
+      "credit": "Smithsonian Institution, CC0 1.0"
+    }
+  ]
+}

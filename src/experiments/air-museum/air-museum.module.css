@@ -1,0 +1,301 @@
+.root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 회랑 끝 → 처음 구역으로 돌아올 때의 흰 막 (투명도는 장면이 매 프레임 정한다) */
+.fade {
+  position: absolute;
+  inset: 0;
+  background: #f4efe6;
+  opacity: 0;
+}
+
+/* ---------- 커서 (위치는 매 프레임 스크립트가 transform 으로 옮긴다) ---------- */
+
+.cursor,
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+  will-change: transform;
+}
+
+/* 손별 집게 커서 (허공 미술관과 같은 모양): 편 손 = 빈 고리, 집으면 작게 채워 빛남, 손 놓침 유예 = 점선 */
+.cursor {
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.15s, width 0.1s, height 0.1s;
+}
+
+.cursor[data-state="open"] {
+  opacity: 1;
+}
+
+.cursor[data-state="held"] {
+  width: 16px;
+  height: 16px;
+  background: var(--line);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35), 0 0 18px rgba(255, 255, 255, 0.6);
+  opacity: 1;
+}
+
+.cursor[data-state="grace"] {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+/* 가리키는 문·유물 이름 (대상 위쪽, 위치는 스크립트가) */
+.label {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.66);
+  color: var(--line);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* ---------- 왼쪽 아래 사용법 카드 (H 키로 숨김) ---------- */
+
+.guide {
+  position: absolute;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  left: var(--gutter);
+  width: min(300px, calc(100% - 2 * var(--gutter)));
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  word-break: keep-all;
+}
+
+.guideSteps {
+  display: grid;
+  gap: 8px;
+}
+
+.guideStep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  transition: color 0.2s;
+}
+
+.guideStep[data-active] {
+  color: var(--line);
+}
+
+.guideGlyph {
+  flex: none;
+  width: 28px;
+  height: 32px;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.guideGlyph line {
+  stroke-width: 4;
+}
+
+.guideGlyph circle {
+  stroke-width: 2.5;
+}
+
+.guideStep[data-active] .guideGlyph {
+  opacity: 1;
+}
+
+.guideKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.guideKeys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.guideKeys kbd,
+.guideButton kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rule);
+  color: var(--line);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.guideButton {
+  position: absolute;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  left: var(--gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* ---------- 오른쪽 유물 정보 카드 (감상 중) ---------- */
+
+/* 유물은 view.offsetX 로 왼쪽에 있으니 카드는 오른쪽 30% 안에 */
+.card {
+  position: absolute;
+  top: 50%;
+  right: var(--gutter);
+  width: min(360px, 30vw);
+  max-height: calc(100% - 140px);
+  overflow-y: auto;
+  padding: 20px 22px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: rgba(10, 9, 7, 0.68);
+  backdrop-filter: blur(8px);
+  transform: translateY(-50%);
+  word-break: keep-all;
+  pointer-events: auto;
+}
+
+.cardTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.badge {
+  padding: 2px 9px;
+  border: 1px solid #c9a86a;
+  border-radius: 999px;
+  color: #ffd9a0;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.facts dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.facts dd {
+  color: var(--line);
+}
+
+.credit {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.credit a {
+  color: var(--line);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+
+.note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.loading {
+  margin-top: 10px;
+  color: #ffd9a0;
+  font-size: 12px;
+}
+
+/* ---------- 디버그 한 줄 (D 키) ---------- */
+
+.debug {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 22px;
+  max-width: calc(100% - 2 * var(--gutter) - 320px);
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* 좁은 화면: 카드는 아래 띠, 사용법은 위 */
+@media (max-width: 760px) {
+  .card {
+    top: auto;
+    right: var(--gutter);
+    bottom: 22px;
+    left: var(--gutter);
+    width: auto;
+    max-height: 45%;
+    transform: none;
+  }
+
+  .guide {
+    top: 64px;
+    bottom: auto;
+  }
+
+  .guideKeys {
+    display: none;
+  }
+
+  .debug {
+    top: 64px;
+    bottom: auto;
+    max-width: none;
+    left: var(--gutter);
+  }
+}

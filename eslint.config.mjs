@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // scripts/setup-mediapipe.mjs 가 복사한 서드파티 런타임
     "public/mediapipe/**",
+    // scripts/build-museum.py 가 three 에서 복사한 Draco 디코더
+    "public/museum/draco/**",
   ]),
 ]);
 
