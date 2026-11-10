@@ -119,23 +119,24 @@
 .readout {
   display: flex;
   align-items: baseline;
-  gap: 20px;
-  padding: 8px 22px;
+  gap: 14px;
+  padding: 6px 18px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
 }
 
 .timer {
   font-family: var(--display);
-  font-size: clamp(28px, 4vw, 44px);
+  font-size: clamp(22px, 2.4vw, 30px);
   font-weight: 500;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
 
 .count {
   color: var(--level-2);
-  font-size: clamp(16px, 2vw, 22px);
+  font-size: clamp(14px, 1.6vw, 18px);
   font-variant-numeric: tabular-nums;
 }
 

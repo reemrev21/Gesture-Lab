@@ -66,7 +66,9 @@ describe("createPuzzleLayout", () => {
     expect(l.cell.w).toBeCloseTo((l.board.x1 - l.board.x0) / 5);
     expect(l.cell.h).toBeCloseTo((l.board.y1 - l.board.y0) / 5);
     const s = Math.min(l.cell.w, l.cell.h);
-    expect(l.snapR).toBeCloseTo(0.3 * s);
+    // 제 칸 안 어디서 놓아도 끼워지게, 허용 반폭은 칸의 절반
+    expect(l.snapHalf.w).toBeCloseTo(l.cell.w / 2);
+    expect(l.snapHalf.h).toBeCloseTo(l.cell.h / 2);
     expect(l.grabR).toBeCloseTo(PUZZLE_STAGE.grab * s);
     // 너그러운 반경은 홈 여유로 넓힌 몸통보다 커야 의미가 있다
     expect(l.grabR).toBeGreaterThan(Math.min(l.cell.w, l.cell.h) / 2 + l.grabMargin);
@@ -83,6 +85,22 @@ describe("createPuzzleLayout", () => {
   it("36조각에서도 1440×900 창의 칸 짧은 변이 48px 이상이다", () => {
     const l = createPuzzleLayout("puzzle36", config.activeZone, VIDEO, WIDE);
     expect(Math.min(l.cell.w, l.cell.h)).toBeGreaterThanOrEqual(48);
+  });
+
+  it("36조각 트레이 조각(looseScale 배)의 짧은 변이 1440×900 에서 40px 이상이다", () => {
+    const l = createPuzzleLayout("puzzle36", config.activeZone, VIDEO, WIDE);
+    expect(l.looseScale).toBe(PUZZLE_STAGE.looseScale);
+    expect(Math.min(l.cell.w, l.cell.h) * l.looseScale).toBeGreaterThanOrEqual(40);
+  });
+
+  it("가로 창(1920×1080·1440×900·1280×800)에서 판은 모든 조각 수에서 놀이 영역 폭의 절반 이상이다", () => {
+    for (const viewport of [{ width: 1920, height: 1080 }, WIDE, { width: 1280, height: 800 }]) {
+      for (const mode of PUZZLE_MODES) {
+        const l = createPuzzleLayout(mode, config.activeZone, VIDEO, viewport);
+        const zw = l.bounds.x1 - l.bounds.x0;
+        expect((l.board.x1 - l.board.x0) / zw, `${mode} ${viewport.width}×${viewport.height}`).toBeGreaterThanOrEqual(0.5 - EPS);
+      }
+    }
   });
 });
 
@@ -114,8 +132,9 @@ describe("scatterPieces", () => {
         const { cols, rows } = gridOf(mode);
         const centers = scatterPieces(cols * rows, l, seeded(3));
         expect(centers).toHaveLength(cols * rows);
-        const hw = l.cell.w / 2;
-        const hh = l.cell.h / 2;
+        // 느슨한 조각은 looseScale 배로 그려진다
+        const hw = (l.cell.w / 2) * l.looseScale;
+        const hh = (l.cell.h / 2) * l.looseScale;
         const mid = (l.bounds.x0 + l.bounds.x1) / 2;
         let onLeft = 0;
         for (const c of centers) {
@@ -135,8 +154,8 @@ describe("scatterPieces", () => {
         const { cols, rows } = gridOf(mode);
         for (const seed of [1, 3, 7]) {
           const m = l.grabMargin;
-          const hw = l.cell.w / 2 + m;
-          const hh = l.cell.h / 2 + m;
+          const hw = (l.cell.w / 2 + m) * l.looseScale;
+          const hh = (l.cell.h / 2 + m) * l.looseScale;
           const outer = scatterPieces(cols * rows, l, seeded(seed)).map((c) => ({
             x0: c.x - hw,
             y0: c.y - hh,
@@ -159,9 +178,11 @@ describe("scatterPieces", () => {
       for (const mode of PUZZLE_MODES) {
         const l = createPuzzleLayout(mode, config.activeZone, VIDEO, viewport);
         const { cols, rows } = gridOf(mode);
+        const hw = (l.cell.w / 2) * l.looseScale;
+        const hh = (l.cell.h / 2 + l.grabMargin) * l.looseScale;
         for (const c of scatterPieces(cols * rows, l, seeded(11))) {
-          if (c.x + l.cell.w / 2 <= l.trays[0].x1 || c.x - l.cell.w / 2 >= l.trays[1].x0) continue;
-          expect(c.y - l.cell.h / 2 - l.grabMargin, `${mode} ${viewport.width}×${viewport.height}`).toBeGreaterThanOrEqual(PUZZLE_STAGE.hudBottom);
+          if (c.x + hw <= l.trays[0].x1 || c.x - hw >= l.trays[1].x0) continue;
+          expect(c.y - hh, `${mode} ${viewport.width}×${viewport.height}`).toBeGreaterThanOrEqual(PUZZLE_STAGE.hudBottom);
         }
       }
     }

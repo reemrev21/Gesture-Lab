@@ -85,7 +85,7 @@ export function stepPuzzle(
   }
 
   // 든 조각은 매 프레임 따라온다
-  for (const hand of HANDS) if (state.held[hand]) game.move(hand, input[hand].point);
+  for (const hand of HANDS) if (state.held[hand]) game.move(hand, input[hand].point, now);
 
   if (game.phase === "done") {
     state.finished = true;
@@ -110,8 +110,8 @@ export function hintFor(game: PuzzleGame, input: PuzzleInput, loaded: boolean): 
 const HAND_LABEL: Record<Hand, string> = { Left: "왼", Right: "오" };
 
 /**
- * 디버그 줄. 예: `왼 — ○ · 오 0.18 ● 40/30px`
- * (● 쥐고 있음, ○ 벌림, — 손 없음. 든 조각이 있으면 제자리까지 거리/끼우기 허용 거리)
+ * 디버그 줄. 예: `왼 — ○ · 오 0.18 ● 40,0/67×50px`
+ * (● 쥐고 있음, ○ 벌림, — 손 없음. 든 조각이 있으면 제자리까지 가로,세로 거리/끼우기 허용 반폭)
  */
 export function debugText(
   game: PuzzleGame,
@@ -125,7 +125,8 @@ export function debugText(
     let snap = "";
     if (p) {
       const t = targetCenter(game.layout, p.col, p.row);
-      snap = ` ${Math.round(Math.hypot(p.x - t.x, p.y - t.y))}/${Math.round(game.layout.snapR)}px`;
+      const { snapHalf } = game.layout;
+      snap = ` ${Math.round(Math.abs(p.x - t.x))},${Math.round(Math.abs(p.y - t.y))}/${Math.round(snapHalf.w)}×${Math.round(snapHalf.h)}px`;
     }
     return `${HAND_LABEL[hand]} ${ratio} ${held}${snap}`;
   }).join(" · ");

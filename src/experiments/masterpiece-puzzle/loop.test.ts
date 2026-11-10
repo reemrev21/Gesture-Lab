@@ -25,8 +25,9 @@ const LAYOUT: PuzzleLayout = {
   ],
   bounds: { x0: 100, y0: 100, x1: 1100, y1: 600 },
   grabR: 90,
-  snapR: 30,
+  snapHalf: { w: 400 / 6, h: 50 },
   grabMargin: 22,
+  looseScale: 0.6,
 };
 const DT = 33;
 const OPEN = 0.8;
@@ -217,7 +218,7 @@ describe("hudText · hintFor · debugText", () => {
     const p = game.pieces[0];
     put(p, { x: 200, y: 300 });
     game.grab("Right", { x: 200, y: 300 }, 1000);
-    game.move("Right", targetCenter(LAYOUT, p.col, p.row));
+    game.move("Right", targetCenter(LAYOUT, p.col, p.row), 1500);
     game.release("Right", 1500, "released");
     expect(hudText(game, 13_370)).toEqual({ timer: "00:12.37", count: "1 / 9" });
   });
@@ -235,7 +236,7 @@ describe("hudText · hintFor · debugText", () => {
     expect(hintFor(game, one, true)).toBe("playing");
   });
 
-  it("debugText 는 손마다 비율·쥠과 든 조각의 제자리 거리/snapR 을 보여 준다", () => {
+  it("debugText 는 손마다 비율·쥠과 든 조각의 제자리까지 가로,세로 거리/허용 반폭을 보여 준다", () => {
     const game = makeGame();
     const p = game.pieces[4];
     const t = targetCenter(LAYOUT, p.col, p.row);
@@ -244,6 +245,6 @@ describe("hudText · hintFor · debugText", () => {
     const state = createPuzzleLoopState();
     state.held.Right = true;
     const input: PuzzleInput = { Left: hand(away), Right: hand({ ratio: 0.18, point: { x: t.x + 40, y: t.y } }), detectCount: 1 };
-    expect(debugText(game, input, state)).toBe("왼 — ○ · 오 0.18 ● 40/30px");
+    expect(debugText(game, input, state)).toBe("왼 — ○ · 오 0.18 ● 40,0/67×50px");
   });
 });

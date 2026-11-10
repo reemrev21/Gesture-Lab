@@ -23,10 +23,20 @@ export interface Piece {
   y: number;
   locked: boolean;
   heldBy: Hand | null;
+  /** 집은 시각. 놓으면 null */
+  heldAt: number | null;
+  /** 끼우지 않고 놓은 시각 (줄어드는 연출용). 집거나 끼우면 null */
+  droppedAt: number | null;
   lockedAt: number | null;
 }
 
 export type Phase = "ready" | "playing" | "done";
+
+/**
+ * 집은 뒤 이 시간(ms) 동안 조각 중심이 손끝으로 미끄러져 온다. 그 뒤로는 손끝이 곧 조각 중심이라
+ * "손끝을 둔 곳 = 조각이 놓이는 곳"이 된다. 화면의 크기 변화(트레이 배율 → 든 배율)도 같은 시간에 맞춘다
+ */
+export const GRAB_GLIDE_MS = 150;
 
 export class PuzzleGame {
   readonly mode: PuzzleMode;
@@ -63,6 +73,8 @@ export class PuzzleGame {
       y: spots[slot[id]].y,
       locked: false,
       heldBy: null,
+      heldAt: null,
+      droppedAt: null,
       lockedAt: null,
     }));
     this.order = shuffle(
@@ -82,19 +94,21 @@ export class PuzzleGame {
   }
 
   /**
-   * point 로 집을 조각. 위에서부터 홈 여유만큼 넓힌 몸통에 든 첫 조각, 없으면 grabR 안의 가장 가까운 조각.
+   * point 로 집을 조각. 위에서부터 홈 여유만큼 넓힌 몸통(느슨한 조각은 looseScale 배로 그려지니 그만큼 작게)에
+   * 든 첫 조각, 없으면 grabR 안의 가장 가까운 조각.
    * 다른 손이 든 조각도 돌려준다(grab 이 거절한다) — 그 아래 조각을 대신 집지 않게.
    */
   pieceAt(point: Vec2): Piece | null {
-    const { cell, grabMargin, grabR } = this.layout;
+    const { cell, grabMargin, grabR, looseScale } = this.layout;
     const hw = cell.w / 2 + grabMargin;
     const hh = cell.h / 2 + grabMargin;
-    // 화면에 그리는 순서대로 본다: 든 조각이 맨 위, 그 아래 order 순
+    // 화면에 그리는 순서대로 본다: 든 조각(제 크기)이 맨 위, 그 아래 느슨한 조각이 order 순
     for (const held of [true, false]) {
+      const k = held ? 1 : looseScale;
       for (let i = this.order.length - 1; i >= 0; i--) {
         const p = this.pieces[this.order[i]];
         if ((p.heldBy !== null) !== held) continue;
-        if (Math.abs(point.x - p.x) <= hw && Math.abs(point.y - p.y) <= hh) return p;
+        if (Math.abs(point.x - p.x) <= hw * k && Math.abs(point.y - p.y) <= hh * k) return p;
       }
     }
     let best: Piece | null = null;
@@ -120,34 +134,41 @@ export class PuzzleGame {
       this.startedAt = now;
     }
     p.heldBy = hand;
+    p.heldAt = now;
+    p.droppedAt = null;
     this.offsets[hand] = { x: p.x - point.x, y: p.y - point.y };
     this.order = [...this.order.filter((id) => id !== p.id), p.id];
     return p;
   }
 
-  move(hand: Hand, point: Vec2): void {
+  /** 든 조각을 손끝에 따라 옮긴다. 집은 지점과 중심 사이 오프셋은 GRAB_GLIDE_MS 에 걸쳐 0 으로 줄어든다 */
+  move(hand: Hand, point: Vec2, now: number): void {
     const p = this.heldPiece(hand);
     if (!p) return;
     const o = this.offsets[hand];
-    const c = clampTo({ x: point.x + o.x, y: point.y + o.y }, this.layout.bounds);
+    const k = Math.max(0, 1 - (now - (p.heldAt ?? now)) / GRAB_GLIDE_MS);
+    const c = clampTo({ x: point.x + o.x * k, y: point.y + o.y * k }, this.layout.bounds);
     p.x = c.x;
     p.y = c.y;
   }
 
-  /** 든 조각을 놓는다. `released` 이고 제자리에서 snapR 안이면 끼운다. `lost` 는 끼우지 않는다 */
+  /** 든 조각을 놓는다. `released` 이고 중심이 제자리에서 snapHalf 안(제 칸 안)이면 끼운다. `lost` 는 끼우지 않는다 */
   release(hand: Hand, now: number, reason: PinchReleaseReason): "snap" | "drop" | null {
     if (this.phase !== "playing") return null;
     const p = this.heldPiece(hand);
     if (!p) return null;
     p.heldBy = null;
+    p.heldAt = null;
 
     const t = targetCenter(this.layout, p.col, p.row);
-    if (reason !== "released" || Math.hypot(p.x - t.x, p.y - t.y) > this.layout.snapR) {
+    const { snapHalf } = this.layout;
+    if (reason !== "released" || Math.abs(p.x - t.x) > snapHalf.w || Math.abs(p.y - t.y) > snapHalf.h) {
       // 놓은 자리 바로 곁, 몸통이 영역 안이고 홈까지 다른 조각과 안 겹치는 곳에 내려놓는다
       const others = this.pieces.filter((q) => q !== p && !q.locked && q.heldBy === null);
       const spot = settleSpot(p, others, this.layout);
       p.x = spot.x;
       p.y = spot.y;
+      p.droppedAt = now;
       // 맨 위로 — 든 동안 그려지던 모습 그대로 남게
       this.order = [...this.order.filter((id) => id !== p.id), p.id];
       return "drop";
@@ -196,14 +217,16 @@ export class PuzzleGame {
 }
 
 /**
- * 놓을 자리. 조각 중심이 될 수 있는 곳(몸통이 bounds 안) 가운데, 다른 조각의 바깥 상자(몸통 + 사방 홈 여유)와
- * 겹치지 않으면서 원하는 곳에서 가장 가까운 점. 장애물이 모두 축 정렬 사각형이라 답은 원하는 좌표이거나
- * 장애물·영역 경계 위에 있으니 그 후보들만 본다. 빈 곳이 없으면 영역 안에만 맞춘다.
+ * 놓을 자리. 느슨한 조각은 looseScale 배로 그려지니 그 크기로 잰다.
+ * 조각 중심이 될 수 있는 곳(몸통이 bounds 안) 가운데, 다른 조각의 바깥 상자(몸통 + 사방 홈 여유)와
+ * 겹치지 않으면서 놓은 곳에서 가장 가까운 점. 장애물이 모두 축 정렬 사각형이라 답은 놓은 좌표이거나
+ * 장애물·영역 경계 위에 있으니 그 후보들만 본다.
+ * 다만 한 조각(바깥 상자의 긴 변)보다 멀리는 비키지 않는다 — 사용자가 둔 곳에서 멀리 튀는 것보다 조금 겹치는 게 낫다.
  */
 function settleSpot(want: Vec2, others: readonly Vec2[], layout: PuzzleLayout): Vec2 {
-  const { bounds, cell, grabMargin: m } = layout;
-  const hw = cell.w / 2;
-  const hh = cell.h / 2;
+  const { bounds, cell, grabMargin: m, looseScale: s } = layout;
+  const hw = (cell.w / 2) * s;
+  const hh = (cell.h / 2) * s;
   const area: Rect = {
     x0: Math.min(bounds.x0 + hw, (bounds.x0 + bounds.x1) / 2),
     x1: Math.max(bounds.x1 - hw, (bounds.x0 + bounds.x1) / 2),
@@ -211,8 +234,9 @@ function settleSpot(want: Vec2, others: readonly Vec2[], layout: PuzzleLayout): 
     y1: Math.max(bounds.y1 - hh, (bounds.y0 + bounds.y1) / 2),
   };
   const here = clampTo(want, area);
-  const w = cell.w + 2 * m;
-  const h = cell.h + 2 * m;
+  const w = (cell.w + 2 * m) * s;
+  const h = (cell.h + 2 * m) * s;
+  const maxNudge = Math.max(w, h);
   const EPS = 1e-6;
   const free = (c: Vec2) => others.every((q) => Math.abs(c.x - q.x) >= w - EPS || Math.abs(c.y - q.y) >= h - EPS);
   if (free(here)) return here;
@@ -221,10 +245,10 @@ function settleSpot(want: Vec2, others: readonly Vec2[], layout: PuzzleLayout): 
   const xs = [here.x, area.x0, area.x1, ...others.flatMap((q) => [q.x - w, q.x + w])].filter((x) => within(x, area.x0, area.x1));
   const ys = [here.y, area.y0, area.y1, ...others.flatMap((q) => [q.y - h, q.y + h])].filter((y) => within(y, area.y0, area.y1));
   let best: Vec2 | null = null;
-  let bestD = Infinity;
+  let bestD = maxNudge + EPS;
   for (const x of xs) {
     for (const y of ys) {
-      const d = Math.hypot(x - want.x, y - want.y);
+      const d = Math.hypot(x - here.x, y - here.y);
       if (d < bestD && free({ x, y })) {
         best = { x, y };
         bestD = d;
@@ -232,6 +256,18 @@ function settleSpot(want: Vec2, others: readonly Vec2[], layout: PuzzleLayout): 
     }
   }
   return best ?? here;
+}
+
+/**
+ * 조각을 그릴 배율. 끼운 조각 1, 느슨한 조각 looseScale, 든 조각 heldScale.
+ * 집은 뒤·놓은 뒤 GRAB_GLIDE_MS 동안은 둘 사이를 잇는다 (중심이 손끝으로 미끄러지는 시간과 같다)
+ */
+export function pieceScale(p: Piece, looseScale: number, heldScale: number, now: number): number {
+  if (p.locked) return 1;
+  const ramp = (since: number) => Math.min(1, Math.max(0, (now - since) / GRAB_GLIDE_MS));
+  if (p.heldBy !== null) return looseScale + (heldScale - looseScale) * ramp(p.heldAt ?? -Infinity);
+  if (p.droppedAt === null) return looseScale;
+  return heldScale + (looseScale - heldScale) * ramp(p.droppedAt);
 }
 
 function clampTo(p: Vec2, r: Rect): Vec2 {

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { frame } from "@/lib/frame";
 import { HANDS } from "@/lib/gesture/two-hand";
-import type { Piece, PuzzleGame } from "./game";
+import { type Piece, pieceScale, type PuzzleGame } from "./game";
 import type { PuzzleLayout } from "./layout";
 import type { PuzzleLoopState } from "./loop";
 import { type PathCmd, piecePath } from "./pieces";
@@ -172,11 +172,13 @@ function drawPiece(ctx: CanvasRenderingContext2D, game: PuzzleGame, baked: Baked
   const bw = cell.w + 2 * m;
   const bh = cell.h + 2 * m;
   const held = p.heldBy !== null;
+  // 끼운 조각 1, 느슨한 조각 looseScale, 든 조각 HELD_SCALE — 집고 놓을 때 GRAB_GLIDE_MS 동안 이어진다
+  const s = pieceScale(p, game.layout.looseScale, HELD_SCALE, now);
 
   ctx.save();
   ctx.translate(p.x, p.y);
+  if (s !== 1) ctx.scale(s, s);
   if (held) {
-    ctx.scale(HELD_SCALE, HELD_SCALE);
     ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetX = 6;

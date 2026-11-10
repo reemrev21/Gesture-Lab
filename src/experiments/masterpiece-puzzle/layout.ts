@@ -8,27 +8,38 @@ import { tabDepth } from "./pieces";
  * 미술관 큰 화면에 맞출 때는 여기 상수만 바꾼다.
  */
 export const PUZZLE_STAGE = {
-  /** 판 폭 = 놀이 영역 폭 × 이 값. 높이가 넘치면 높이에 맞춘다 */
-  boardWidth: 0.5,
+  /**
+   * 판 폭 = 놀이 영역 폭 × 이 값. 높이가 넘치면 높이에 맞춘다.
+   * 느슨한 조각을 looseScale 배로 작게 두니 트레이가 좁아도 들어가, 16:9 창에서 모든 조각 수가 0.5 이상으로 남는다
+   */
+  boardWidth: 0.6,
   /**
    * 흩은 조각이 홈까지 서로 겹치지 않게 다 들어가지 않으면 판을 0.01 씩 줄여 본다. 이보다 작게는 안 줄인다
    * (그때는 남는 조각만 트레이에 겹쳐 놓는다)
    */
   minBoardWidth: 0.3,
   /**
-   * 화면 위에서 타이머 알약(.hud padding-top 76px + 알약 높이 약 90px)이 끝나는 곳(CSS px).
+   * 화면 위에서 타이머 알약(.hud padding-top 76px + 알약 높이 약 48px)이 끝나는 곳(CSS px).
    * 판 위쪽 빈 곳에는 이 아래에만 조각을 놓아 알약에 가리지 않게 한다
    */
-  hudBottom: 172,
+  hudBottom: 128,
   /** 판과 트레이 사이 간격 = 놀이 영역 폭 × 이 값 */
   trayGap: 0.03,
-  /** 끼우기 허용 거리 = 칸 짧은 변 × 이 값 */
-  snap: 0.3,
+  /**
+   * 끼우기 허용 반폭 = 칸 가로·세로 × 이 값. 0.5 면 조각 중심이 제 칸 안 어디에 있어도 끼워진다
+   * (손끝을 둔 곳이 곧 조각 중심이라, "제 칸 위에 놓았다"가 곧 끼우기 조건)
+   */
+  snap: 0.5,
   /**
    * 너그러운 집기 반경 = 칸 짧은 변 × 이 값 (조각 중심에서 잼).
    * 홈 여유로 넓힌 몸통의 짧은 쪽 반폭(0.5 + 0.22)보다 커야 몸통 위아래 빈 곳에서도 집힌다
    */
   grab: 0.9,
+  /**
+   * 끼우지 않은 조각(트레이·판 위의 느슨한 조각)을 그리고 집고 놓는 배율. 집으면 제 크기로 커진다.
+   * 작게 두는 만큼 트레이에 더 들어가 판을 키울 수 있다
+   */
+  looseScale: 0.6,
 };
 
 export interface Rect {
@@ -46,9 +57,12 @@ export interface PuzzleLayout {
   /** 놀이 영역 px (화면 밖으로 나가는 부분은 잘라 냄) */
   bounds: Rect;
   grabR: number;
-  snapR: number;
-  /** 조각 몸통 밖 홈까지 집히게 더하는 여유 */
+  /** 끼우기 허용: 제자리에서 가로·세로로 이만큼 안이면 끼워진다 */
+  snapHalf: { w: number; h: number };
+  /** 조각 몸통 밖 홈까지 집히게 더하는 여유 (제 크기 기준) */
   grabMargin: number;
+  /** 느슨한 조각의 배율 (= PUZZLE_STAGE.looseScale) */
+  looseScale: number;
 }
 
 export function gridOf(mode: PuzzleMode): { cols: number; rows: number } {
@@ -108,8 +122,9 @@ function layoutWith(mode: PuzzleMode, boardWidth: number, zone: NormRect, video:
     trays,
     bounds,
     grabR: PUZZLE_STAGE.grab * short,
-    snapR: PUZZLE_STAGE.snap * short,
+    snapHalf: { w: PUZZLE_STAGE.snap * cell.w, h: PUZZLE_STAGE.snap * cell.h },
     grabMargin: tabDepth(cell.w, cell.h),
+    looseScale: PUZZLE_STAGE.looseScale,
   };
 }
 
@@ -134,16 +149,16 @@ interface Slot {
 }
 
 /**
- * 조각 하나가 볼록한 홈까지(몸통 + 사방 grabMargin) 들어가는 자리들. 서로 겹치지 않는다.
+ * 조각 하나가 볼록한 홈까지(몸통 + 사방 grabMargin, looseScale 배) 들어가는 자리들. 서로 겹치지 않는다.
  * 판 둘레의 빈 곳을 왼쪽·오른쪽 트레이, 판 위·아래 띠(가운데에서 반으로 나눔)로 나눠 칸을 친다.
  * 판과의 간격은 트레이와 같다. 왼쪽 자리는 모두 놀이 영역 가운데보다 왼쪽에 있다.
  */
 function pieceSlots(layout: PuzzleLayout): { left: Slot[]; right: Slot[] } {
-  const { board, bounds, trays, cell, grabMargin: m } = layout;
+  const { board, bounds, trays, cell, grabMargin: m, looseScale: s } = layout;
   const gap = board.x0 - trays[0].x1;
   const mid = (bounds.x0 + bounds.x1) / 2;
-  const w = cell.w + 2 * m;
-  const h = cell.h + 2 * m;
+  const w = (cell.w + 2 * m) * s;
+  const h = (cell.h + 2 * m) * s;
   // 판 위쪽 띠는 타이머 알약 아래부터
   const top = { y0: Math.max(bounds.y0, PUZZLE_STAGE.hudBottom), y1: board.y0 - gap };
   const bottom = { y0: board.y1 + gap, y1: bounds.y1 };
@@ -182,8 +197,8 @@ function shuffled<T>(items: T[], rng: () => number): T[] {
 export function scatterPieces(count: number, layout: PuzzleLayout, rng: () => number = Math.random): Vec2[] {
   const { left, right } = pieceSlots(layout);
   const sides = [shuffled(left, rng), shuffled(right, rng)];
-  const hw = layout.cell.w / 2;
-  const hh = layout.cell.h / 2;
+  const hw = (layout.cell.w / 2) * layout.looseScale;
+  const hh = (layout.cell.h / 2) * layout.looseScale;
   return Array.from({ length: count }, (_, i) => {
     const s = sides[i % 2].pop();
     if (s) return { x: s.x + (rng() * 2 - 1) * s.sx, y: s.y + (rng() * 2 - 1) * s.sy };

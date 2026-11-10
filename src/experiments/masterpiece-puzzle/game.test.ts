@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vec2 } from "@/lib/gesture/types";
-import { PuzzleGame, type Piece } from "./game";
+import { GRAB_GLIDE_MS, type Piece, pieceScale, PuzzleGame } from "./game";
 import { targetCenter, type PuzzleLayout } from "./layout";
 
 /** 판 (400,200)-(800,500), 3×3 → 칸 133.3×100, 짧은 변 100 */
@@ -13,8 +13,9 @@ const LAYOUT: PuzzleLayout = {
   ],
   bounds: { x0: 100, y0: 100, x1: 1100, y1: 600 },
   grabR: 90,
-  snapR: 30,
+  snapHalf: { w: 400 / 6, h: 50 },
   grabMargin: 22,
+  looseScale: 0.6,
 };
 
 /** 모든 조각을 겹치지 않게 오른쪽 아래 구석 근처로 치운다 (판·서로에서 멀리) */
@@ -41,7 +42,7 @@ function solve(game: PuzzleGame, p: Piece, now: number): "snap" | "drop" | null 
   const start = { x: 250, y: 350 };
   put(p, start);
   expect(game.grab("Right", start, now)).toBe(p);
-  game.move("Right", targetCenter(game.layout, p.col, p.row));
+  game.move("Right", targetCenter(game.layout, p.col, p.row), now);
   return game.release("Right", now, "released");
 }
 
@@ -79,26 +80,27 @@ describe("PuzzleGame", () => {
     expect(game.grab("Left", { x: 205, y: 300 }, 0)).toBe(upper);
   });
 
-  it("몸통 바깥이어도 홈 여유(grabMargin) 안이면 집히고, 그것도 아니면 grabR 안의 가장 가까운 조각을 집는다", () => {
+  it("느슨한 조각은 트레이 배율(looseScale)로 그린 홈까지 몸통 안이면 집히고, 아니면 grabR 안의 가장 가까운 조각을 집는다", () => {
     const game = makeGame();
     const p = game.pieces[0];
     put(p, { x: 200, y: 300 });
-    // 몸통 오른쪽 끝은 266.7, 여유 22 → 285 는 집힌다
+    // 홈까지 반폭 (66.7 + 22) × 0.6 = 53.2, 반높이 (50 + 22) × 0.6 = 43.2
+    expect(game.pieceAt({ x: 250, y: 340 })).toBe(p);
+    // 몸통 밖이지만 중심에서 85 → grabR(90) 안
     expect(game.pieceAt({ x: 285, y: 300 })).toBe(p);
-    // 몸통 위 끝 250, 여유 22 → 228 이 경계. 215 는 그 밖이지만 중심에서 85 라 grabR(90) 안
-    expect(game.pieceAt({ x: 200, y: 215 })).toBe(p);
-    // 중심에서 95 → 못 집는다
-    expect(game.pieceAt({ x: 200, y: 205 })).toBeNull();
+    // 제 크기 몸통(홈까지 88.7×72) 안이라도 트레이 배율 몸통 밖이고 중심에서 92 → 못 집는다
+    expect(game.pieceAt({ x: 270, y: 360 })).toBeNull();
     expect(game.pieceAt({ x: 295, y: 300 })).toBeNull();
   });
 
-  it("제자리에서 snapR 안에서 놓으면 끼워지고 다시 집히지 않는다", () => {
+  it("제 칸 안에서 놓으면 (가운데에서 멀어도) 끼워지고 다시 집히지 않는다", () => {
     const game = makeGame();
     const p = game.pieces[4];
     const t = targetCenter(LAYOUT, p.col, p.row);
     put(p, { x: 250, y: 350 });
     game.grab("Right", { x: 250, y: 350 }, 0);
-    game.move("Right", { x: t.x + 29, y: t.y });
+    // 칸 133.3×100 의 구석 가까이 (가운데에서 75px)
+    game.move("Right", { x: t.x + 60, y: t.y + 45 }, 100);
     expect(game.release("Right", 100, "released")).toBe("snap");
     expect(p.locked).toBe(true);
     expect(p.lockedAt).toBe(100);
@@ -110,16 +112,18 @@ describe("PuzzleGame", () => {
     expect(game.grab("Right", t, 200)).toBeNull();
   });
 
-  it("snapR 바로 바깥에서 놓으면 그 자리에 남는다", () => {
+  it("제 칸 바로 바깥(옆 칸)에서 놓으면 그 자리에 남는다", () => {
     const game = makeGame();
     const p = game.pieces[4];
     const t = targetCenter(LAYOUT, p.col, p.row);
     put(p, { x: 250, y: 350 });
     game.grab("Right", { x: 250, y: 350 }, 0);
-    game.move("Right", { x: t.x + 31, y: t.y });
+    const x = t.x + LAYOUT.cell.w / 2 + 1;
+    game.move("Right", { x, y: t.y }, 100);
     expect(game.release("Right", 100, "released")).toBe("drop");
     expect(p.locked).toBe(false);
-    expect({ x: p.x, y: p.y }).toEqual({ x: t.x + 31, y: t.y });
+    expect(p.x).toBeCloseTo(x);
+    expect(p.y).toBeCloseTo(t.y);
     expect(game.placed).toBe(0);
   });
 
@@ -129,7 +133,7 @@ describe("PuzzleGame", () => {
     const t = targetCenter(LAYOUT, p.col, p.row);
     put(p, { x: 250, y: 350 });
     game.grab("Right", { x: 250, y: 350 }, 0);
-    game.move("Right", t);
+    game.move("Right", t, 100);
     expect(game.release("Right", 100, "lost")).toBe("drop");
     expect(p.locked).toBe(false);
     expect(game.placed).toBe(0);
@@ -155,9 +159,9 @@ describe("PuzzleGame", () => {
     put(b, { x: 950, y: 400 });
     expect(game.grab("Left", { x: 200, y: 200 }, 0)).toBe(a);
     expect(game.grab("Right", { x: 950, y: 400 }, 10)).toBe(b);
-    game.move("Right", { x: 250, y: 450 });
+    game.move("Right", { x: 250, y: 450 }, 20);
     expect(game.release("Right", 20, "released")).toBe("drop");
-    game.move("Left", { x: 250, y: 450 });
+    game.move("Left", { x: 250, y: 450 }, 30);
     expect(game.release("Left", 30, "released")).toBe("drop");
     expect(game.order[game.order.length - 1]).toBe(a.id);
     expect(game.pieceAt({ x: a.x, y: a.y })).toBe(a);
@@ -170,8 +174,8 @@ describe("PuzzleGame", () => {
     put(b, { x: 950, y: 400 });
     expect(game.grab("Left", { x: 200, y: 200 }, 0)).toBe(a);
     expect(game.grab("Right", { x: 950, y: 400 }, 10)).toBe(b);
-    game.move("Left", { x: 250, y: 450 });
-    game.move("Right", { x: 250, y: 450 });
+    game.move("Left", { x: 250, y: 450 }, 20);
+    game.move("Right", { x: 250, y: 450 }, 20);
     expect(game.release("Right", 20, "released")).toBe("drop");
     expect(game.grab("Right", { x: 250, y: 450 }, 30)).toBeNull();
     expect(b.heldBy).toBeNull();
@@ -185,8 +189,8 @@ describe("PuzzleGame", () => {
     put(b, { x: 950, y: 400 });
     expect(game.grab("Left", { x: 200, y: 200 }, 0)).toBe(a);
     expect(game.grab("Right", { x: 950, y: 400 }, 0)).toBe(b);
-    game.move("Left", { x: 220, y: 210 });
-    game.move("Right", { x: 900, y: 380 });
+    game.move("Left", { x: 220, y: 210 }, 5);
+    game.move("Right", { x: 900, y: 380 }, 5);
     expect({ x: a.x, y: a.y }).toEqual({ x: 220, y: 210 });
     expect({ x: b.x, y: b.y }).toEqual({ x: 900, y: 380 });
     // 이미 든 손은 또 집지 않는다
@@ -198,18 +202,18 @@ describe("PuzzleGame", () => {
     const p = game.pieces[0];
     put(p, { x: 200, y: 200 });
     game.grab("Right", { x: 200, y: 200 }, 0);
-    game.move("Right", { x: 5000, y: -300 });
+    game.move("Right", { x: 5000, y: -300 }, 10);
     expect(p.x).toBe(LAYOUT.bounds.x1);
     expect(p.y).toBe(LAYOUT.bounds.y0);
     expect(game.release("Right", 10, "released")).toBe("drop");
-    // 놓으면 몸통까지 영역 안으로 들어온다
-    expect(p.x).toBeCloseTo(LAYOUT.bounds.x1 - LAYOUT.cell.w / 2);
-    expect(p.y).toBeCloseTo(LAYOUT.bounds.y0 + LAYOUT.cell.h / 2);
+    // 놓으면 (트레이 배율) 몸통까지 영역 안으로 들어온다
+    expect(p.x).toBeCloseTo(LAYOUT.bounds.x1 - (LAYOUT.cell.w / 2) * LAYOUT.looseScale);
+    expect(p.y).toBeCloseTo(LAYOUT.bounds.y0 + (LAYOUT.cell.h / 2) * LAYOUT.looseScale);
   });
 
-  /** 홈까지 넣은 바깥 상자 크기 (중심 사이가 이만큼 떨어지면 안 겹친다) */
-  const OUT_W = LAYOUT.cell.w + 2 * LAYOUT.grabMargin;
-  const OUT_H = LAYOUT.cell.h + 2 * LAYOUT.grabMargin;
+  /** 느슨한 조각의 홈까지 넣은 바깥 상자 크기 (중심 사이가 이만큼 떨어지면 안 겹친다): 106.4 × 86.4 */
+  const OUT_W = (LAYOUT.cell.w + 2 * LAYOUT.grabMargin) * LAYOUT.looseScale;
+  const OUT_H = (LAYOUT.cell.h + 2 * LAYOUT.grabMargin) * LAYOUT.looseScale;
   const apart = (a: Vec2, b: Vec2) => Math.abs(a.x - b.x) >= OUT_W - 1e-6 || Math.abs(a.y - b.y) >= OUT_H - 1e-6;
 
   it("다른 조각 위에 놓으면 홈까지 겹치지 않는 가장 가까운 자리로 비켜 놓인다", () => {
@@ -218,7 +222,7 @@ describe("PuzzleGame", () => {
     put(q, { x: 250, y: 350 });
     put(p, { x: 950, y: 300 });
     game.grab("Right", { x: 950, y: 300 }, 0);
-    game.move("Right", { x: 250, y: 300 });
+    game.move("Right", { x: 250, y: 300 }, 10);
     expect(game.release("Right", 10, "released")).toBe("drop");
     expect(apart(p, q)).toBe(true);
     // 위로 비키는 게 가장 가깝다 (아래·옆은 더 멀다)
@@ -232,7 +236,7 @@ describe("PuzzleGame", () => {
     put(q, { x: 600, y: 350 });
     put(p, { x: 950, y: 300 });
     game.grab("Right", { x: 950, y: 300 }, 0);
-    game.move("Right", { x: 630, y: 360 });
+    game.move("Right", { x: 630, y: 360 }, 10);
     expect(game.release("Right", 10, "lost")).toBe("drop");
     expect(apart(p, q)).toBe(true);
     for (const r of game.pieces) if (r !== p && r.y > 0) expect(apart(p, r)).toBe(true);
@@ -245,33 +249,56 @@ describe("PuzzleGame", () => {
     put(p, { x: 950, y: 300 });
     game.grab("Left", { x: 250, y: 350 }, 0);
     game.grab("Right", { x: 950, y: 300 }, 0);
-    game.move("Right", { x: 260, y: 340 });
+    game.move("Right", { x: 260, y: 340 }, 10);
     game.release("Right", 10, "released");
     expect({ x: p.x, y: p.y }).toEqual({ x: 260, y: 340 });
   });
 
-  it("빈 곳이 전혀 없으면 몸통만 영역 안에 맞춰 놓은 자리에 둔다", () => {
+  it("다른 조각 위에 정확히 겹쳐 놓으면 한 조각(홈까지) 높이만큼 비킨다", () => {
     const game = makeGame();
-    const p = game.pieces[8];
-    // 남은 8조각으로 영역을 빈틈없이 덮는다
-    const fill = [250, 600, 950].flatMap((x) => [200, 480].map((y) => ({ x, y })));
-    game.pieces.slice(0, 6).forEach((r, i) => put(r, fill[i]));
-    put(p, { x: 600, y: 340 });
-    game.grab("Right", { x: 600, y: 340 }, 0);
-    game.move("Right", { x: 600, y: 590 });
-    game.release("Right", 10, "released");
+    const [p, q] = [game.pieces[0], game.pieces[1]];
+    put(q, { x: 600, y: 350 });
+    put(p, { x: 950, y: 150 });
+    game.grab("Right", { x: 950, y: 150 }, 0);
+    game.move("Right", { x: 600, y: 350 }, 10);
+    expect(game.release("Right", 10, "released")).toBe("drop");
     expect(p.x).toBeCloseTo(600);
-    expect(p.y).toBeCloseTo(LAYOUT.bounds.y1 - LAYOUT.cell.h / 2);
+    expect(Math.abs(p.y - 350)).toBeCloseTo(OUT_H);
   });
 
-  it("손과 조각 중심 사이 오프셋을 유지한 채 따라온다", () => {
+  it("비킬 빈자리가 한 조각(홈까지) 크기보다 멀면 겹치더라도 놓은 자리에 둔다", () => {
+    const game = makeGame();
+    const p = game.pieces[8];
+    // 놓을 곳 (600, 350) 둘레를 3×3 로 빈틈없이 채운다. 오른쪽 아래 구석만 비는데 거기까지 137px > 106.4
+    const ring = [-1, 0, 1]
+      .flatMap((i) => [-1, 0, 1].map((j) => ({ x: 600 + i * OUT_W, y: 350 + j * OUT_H })))
+      .filter((c) => !(c.x > 600 && c.y > 350));
+    game.pieces.slice(0, 8).forEach((r, i) => put(r, ring[i]));
+    put(p, { x: 950, y: 150 });
+    game.grab("Right", { x: 950, y: 150 }, 0);
+    game.move("Right", { x: 600, y: 350 }, 10);
+    expect(game.release("Right", 10, "released")).toBe("drop");
+    expect({ x: p.x, y: p.y }).toEqual({ x: 600, y: 350 });
+  });
+
+  it("집으면 GRAB_GLIDE_MS 동안 조각 중심이 손끝으로 미끄러져 오고, 그 뒤로는 손끝이 곧 중심이다", () => {
     const game = makeGame();
     const p = game.pieces[0];
     put(p, { x: 200, y: 300 });
-    game.grab("Right", { x: 210, y: 305 }, 0);
+    game.grab("Right", { x: 210, y: 305 }, 1000);
+    expect(p.heldAt).toBe(1000);
+    // 집은 순간에는 잡힌 지점이 그대로다 (순간 이동 없음)
+    game.move("Right", { x: 210, y: 305 }, 1000);
     expect({ x: p.x, y: p.y }).toEqual({ x: 200, y: 300 });
-    game.move("Right", { x: 600, y: 350 });
-    expect({ x: p.x, y: p.y }).toEqual({ x: 590, y: 345 });
+    // 절반 지나면 오프셋 (-10, -5) 도 절반
+    game.move("Right", { x: 600, y: 350 }, 1000 + GRAB_GLIDE_MS / 2);
+    expect(p.x).toBeCloseTo(595);
+    expect(p.y).toBeCloseTo(347.5);
+    // 다 지나면 손끝이 중심
+    game.move("Right", { x: 600, y: 350 }, 1000 + GRAB_GLIDE_MS);
+    expect({ x: p.x, y: p.y }).toEqual({ x: 600, y: 350 });
+    game.move("Right", { x: 700, y: 450 }, 5000);
+    expect({ x: p.x, y: p.y }).toEqual({ x: 700, y: 450 });
   });
 
   it("마지막 조각을 끼우면 done 이고 result.ms 가 경과 시간이다", () => {
@@ -314,8 +341,9 @@ describe("PuzzleGame", () => {
       ],
       bounds: { x0: 200, y0: 200, x1: 2200, y1: 1200 },
       grabR: 180,
-      snapR: 60,
+      snapHalf: { w: 400 / 3, h: 100 },
       grabMargin: 44,
+      looseScale: 0.6,
     };
     game.relayout(next);
     expect(game.layout).toBe(next);
@@ -323,7 +351,41 @@ describe("PuzzleGame", () => {
     expect({ x: free.x, y: free.y }).toEqual({ x: 2200, y: 1200 });
     expect({ x: held.x, y: held.y }).toEqual({ x: 400, y: 600 });
     // 든 조각의 오프셋도 두 배: 손 (420, 620) → 중심 (400, 600)
-    game.move("Left", { x: 420, y: 620 });
+    game.move("Left", { x: 420, y: 620 }, 10);
     expect({ x: held.x, y: held.y }).toEqual({ x: 400, y: 600 });
+  });
+});
+
+describe("pieceScale", () => {
+  const HELD = 1.06;
+  function piece(): Piece {
+    return new PuzzleGame("puzzle9", LAYOUT, () => 0.42).pieces[0];
+  }
+
+  it("끼운 조각은 제 크기(1)다", () => {
+    const p = piece();
+    p.locked = true;
+    p.lockedAt = 500;
+    expect(pieceScale(p, 0.6, HELD, 510)).toBe(1);
+  });
+
+  it("든 조각은 집은 뒤 GRAB_GLIDE_MS 에 걸쳐 looseScale 에서 heldScale 로 커진다", () => {
+    const p = piece();
+    p.heldBy = "Right";
+    p.heldAt = 1000;
+    expect(pieceScale(p, 0.6, HELD, 1000)).toBeCloseTo(0.6);
+    expect(pieceScale(p, 0.6, HELD, 1000 + GRAB_GLIDE_MS / 2)).toBeCloseTo(0.83);
+    expect(pieceScale(p, 0.6, HELD, 1000 + GRAB_GLIDE_MS)).toBeCloseTo(HELD);
+    expect(pieceScale(p, 0.6, HELD, 9000)).toBeCloseTo(HELD);
+  });
+
+  it("느슨한 조각은 looseScale 이고, 놓은 직후 GRAB_GLIDE_MS 동안 heldScale 에서 줄어든다", () => {
+    const p = piece();
+    expect(pieceScale(p, 0.6, HELD, 0)).toBeCloseTo(0.6);
+    p.droppedAt = 2000;
+    expect(pieceScale(p, 0.6, HELD, 2000)).toBeCloseTo(HELD);
+    expect(pieceScale(p, 0.6, HELD, 2000 + GRAB_GLIDE_MS / 2)).toBeCloseTo(0.83);
+    expect(pieceScale(p, 0.6, HELD, 2000 + GRAB_GLIDE_MS)).toBeCloseTo(0.6);
+    expect(pieceScale(p, 0.6, HELD, 9000)).toBeCloseTo(0.6);
   });
 });
