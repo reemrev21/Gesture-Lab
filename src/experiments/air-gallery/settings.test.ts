@@ -17,6 +17,14 @@ describe("gallery settings", () => {
     expect(loadSettings(store(JSON.stringify({ panelDwellMs: 400 }))).panelDwellMs).toBe(400);
   });
 
+  it("pull-to-close thresholds default from config and load saved values", () => {
+    expect(DEFAULT_SETTINGS.pullCloseDistance).toBe(config.gallery.pullCloseDistance);
+    expect(DEFAULT_SETTINGS.pullCloseSpeed).toBe(config.gallery.pullCloseSpeed);
+    const s = loadSettings(store(JSON.stringify({ pullCloseDistance: 0.3, pullCloseSpeed: 800 })));
+    expect(s.pullCloseDistance).toBe(0.3);
+    expect(s.pullCloseSpeed).toBe(800);
+  });
+
   it("defaults when storage empty or missing", () => {
     expect(loadSettings(store(null))).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);

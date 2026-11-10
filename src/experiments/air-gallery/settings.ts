@@ -1,9 +1,10 @@
 import { config } from "@/lib/config";
 import type { OneEuroParams } from "@/lib/gesture/one-euro";
 import type { GestureSettings } from "./gestures";
+import type { PullCloseSettings } from "./pull-close";
 
 /** 조절판(T)에서 바꾸는 값 전부 */
-export interface GallerySettings extends GestureSettings {
+export interface GallerySettings extends GestureSettings, PullCloseSettings {
   frictionMs: number;
   filter: OneEuroParams;
   /** 정보 패널이 밝아지기까지 편 손 커서가 머무는 시간(ms) */
@@ -24,6 +25,8 @@ export const DEFAULT_SETTINGS: GallerySettings = {
   frictionMs: g.frictionMs,
   filter: { ...g.filter },
   panelDwellMs: g.panelDwellMs,
+  pullCloseDistance: g.pullCloseDistance,
+  pullCloseSpeed: g.pullCloseSpeed,
 };
 
 export const SETTINGS_KEY = "gesture-lab:air-gallery:settings";

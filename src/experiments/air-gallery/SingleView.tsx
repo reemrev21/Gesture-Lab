@@ -2,7 +2,7 @@ import styles from "./air-gallery.module.css";
 import type { Artwork } from "./artworks";
 
 /** 맨 아래 제스처 힌트 (설계 6.3) */
-const GESTURE_HINT = "한 손으로 끌기 · 두 손으로 벌려 확대 · 작게 오므리면 돌아가기";
+const GESTURE_HINT = "한 손으로 끌기 · 두 손으로 벌려 확대 · 아래로 끌어 내리거나 작게 오므리면 돌아가기";
 
 /**
  * 단독 보기 층. 그림은 화면 전체 캔버스에 rAF 루프가 그리고, 오른쪽 36% 에 정보 패널을 둔다.

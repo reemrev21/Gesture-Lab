@@ -13,6 +13,7 @@ import { GalleryGestures, formatJudgment, type GestureOutput } from "./gestures"
 import { GalleryHands } from "./hands";
 import { itemAt, layoutMasonry } from "./masonry";
 import { PanelFocus, openCursorOver } from "./panel-focus";
+import { PullToClose } from "./pull-close";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type GallerySettings } from "./settings";
 import { SingleView } from "./SingleView";
 import { RATIO_MAX, TuningPanel } from "./TuningPanel";
@@ -34,6 +35,8 @@ const PANEL_WAKE_MS = 1000;
 const PANEL_LEFT = 0.64;
 /** V 로 영상을 켰을 때 바탕 불투명도 */
 const VIDEO_BACKDROP = 0.75;
+/** 아래로 끌어 닫기 진행도 1 일 때 바탕이 이만큼 투명해진다 */
+const PULL_FADE = 0.6;
 /** 최근 탭 판정 줄 수 */
 const JUDGMENT_LINES = 3;
 
@@ -171,6 +174,7 @@ export default function AirGallery() {
     const s0 = settingsRef.current;
     const hands = new GalleryHands(s0.filter);
     const gestures = new GalleryGestures(s0);
+    const pull = new PullToClose(s0);
     let frictionMs = s0.frictionMs;
     const focus = new PanelFocus({ enterMs: s0.panelDwellMs, leaveMs: G.panelLeaveMs });
 
@@ -276,13 +280,14 @@ export default function AirGallery() {
       setOpenIndex(index);
     };
 
-    const close = (now: number) => {
+    /** alpha0: 닫기 전환이 시작하는 바탕 불투명도. 끌어 닫기는 놓기 직전 값을 넘겨 바탕이 도로 짙어지며 시작하지 않게 */
+    const close = (now: number, alpha0?: number) => {
       if (!single || transition) return;
       transition = {
         kind: "close",
         t0: now,
         from: imageOnScreen(single),
-        alpha0: backdropAlpha(single),
+        alpha0: alpha0 ?? backdropAlpha(single),
       };
     };
 
@@ -302,9 +307,11 @@ export default function AirGallery() {
     };
 
     /** 맞춤보다 작게 오므릴수록 바탕이 투명해져 격자가 비친다 */
+    /** 오므리면 배율을 따라, 아래로 끌어 내리면 끈 만큼 바탕이 투명해져 "놓으면 닫힌다"가 보이게 */
     const backdropAlpha = (sv: Single): number => {
       const r = sv.view.scale / sv.fit;
-      return backdropRef.current * (r >= 1 ? 1 : clamp01((r - 0.3) / 0.7));
+      const squeeze = r >= 1 ? 1 : clamp01((r - 0.3) / 0.7);
+      return backdropRef.current * squeeze * (1 - PULL_FADE * pull.progress(vp.height));
     };
 
     /** 보이는 부분만 원본(또는 작은 이미지)에서 잘라 그린다 */
@@ -331,6 +338,7 @@ export default function AirGallery() {
 
     const applySettings = (s: GallerySettings) => {
       gestures.setSettings(s);
+      pull.setSettings(s);
       hands.setFilter(s.filter);
       frictionMs = s.frictionMs;
       grid.setFrictionMs(s.frictionMs);
@@ -441,7 +449,17 @@ export default function AirGallery() {
           continue;
         }
         active.apply(op);
-        if (op.kind === "release" && single && single.view.scale / single.fit < G.closeBelow) close(now);
+        if (!single) continue;
+        // 한 손으로 아래로 끌어 닫기 (6.3): 접촉 시작·끌기를 모아 두고 놓을 때 판단. 두 손 줌이 끼면 그 접촉으로는 닫지 않는다
+        const ratio = single.view.scale / single.fit;
+        if (op.kind === "stop") pull.start(ratio);
+        else if (op.kind === "pan") pull.pan(op.dx, op.dy);
+        else if (op.kind === "zoomStart") pull.cancel();
+        else if (op.kind === "release") {
+          const alpha0 = backdropAlpha(single);
+          const pulled = pull.release(op.velocity, vp.height, ratio);
+          if (pulled || ratio < G.closeBelow) close(now, alpha0);
+        }
       }
       if (single && (out.mode !== "idle" || single.view.moving)) lastBusyAt = now;
       handBusy = out.mode !== "idle";
@@ -486,6 +504,7 @@ export default function AirGallery() {
           const wasClose = !isOpen;
           transition = null;
           gestures.reset();
+          pull.cancel();
           if (wasClose) finishClose();
         }
         return;

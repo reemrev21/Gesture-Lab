@@ -164,6 +164,10 @@ export const config = {
     /** 두 손 줌 기준 거리 최소값(px) */
     minZoomDistPx: 80,
     closeBelow: 0.85,
+    /** 단독 보기에서 한 손 집게로 아래로 끌어 닫기: 화면 높이의 이 비율만큼 끌어 내리고 놓으면 닫힌다 */
+    pullCloseDistance: 0.22,
+    /** px/s. 거리에 못 미쳐도 아래로 이보다 빠르게 던지며 놓으면 닫힌다 */
+    pullCloseSpeed: 500,
     gridMaxZoom: 3,
     /** 단독 보기 최대 배율: 원본 1px 이 화면 CSS px 몇 개를 덮을 때까지 */
     maxCssPerImagePx: 2,

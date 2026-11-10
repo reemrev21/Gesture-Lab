@@ -24,7 +24,9 @@ const filter = (k: keyof GallerySettings["filter"]) => ({
   get: (s: GallerySettings) => s.filter[k],
   set: (s: GallerySettings, v: number) => ({ ...s, filter: { ...s.filter, [k]: v } }),
 });
-const top = (k: "tapMaxMs" | "tapSlop" | "panGain" | "frictionMs" | "zoomGain" | "panelDwellMs") => ({
+const top = (
+  k: "tapMaxMs" | "tapSlop" | "panGain" | "frictionMs" | "zoomGain" | "panelDwellMs" | "pullCloseDistance" | "pullCloseSpeed",
+) => ({
   get: (s: GallerySettings) => s[k],
   set: (s: GallerySettings, v: number) => ({ ...s, [k]: v }),
 });
@@ -44,6 +46,8 @@ const ROWS: Row[] = [
   { label: "필터 minCutoff", min: 0.1, max: 5, step: 0.1, ...filter("minCutoff") },
   { label: "필터 beta", min: 0, max: 0.05, step: 0.001, ...filter("beta") },
   { label: "패널 밝아짐 대기", min: 0, max: 1000, step: 50, unit: "ms", ...top("panelDwellMs") },
+  { label: "끌어 닫기 거리 (화면 높이 비율)", min: 0.1, max: 0.6, step: 0.01, ...top("pullCloseDistance") },
+  { label: "던져 닫기 속도", min: 200, max: 2000, step: 50, unit: "px/s", ...top("pullCloseSpeed") },
 ];
 
 const HANDS_SHOWN: { hand: Hand; label: string }[] = [
