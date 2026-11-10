@@ -86,4 +86,78 @@ describe("ShapeTracker", () => {
     expect(analyzeFist(pointHand("wrapped")).thumbOut).toBeLessThan(0.35);
     expect(analyzeFist(pointHand("open")).thumbOut).toBeGreaterThan(0.6);
   });
+
+  describe("sticky modes: sweeping and zooming do not bleed into each other", () => {
+    const openF: ShapeFeatures = { curls: { index: 0, middle: 0, ring: 0, pinky: 0 }, thumbOut: 0.7, pinchRatio: 1.2 };
+    const blur: ShapeFeatures = { curls: { index: 0.8, middle: 0.8, ring: 0.8, pinky: 0.8 }, thumbOut: 0.7, pinchRatio: 1.2 };
+    const fist: ShapeFeatures = { curls: { index: 0.9, middle: 0.9, ring: 0.9, pinky: 0.9 }, thumbOut: 0.1, pinchRatio: 0.2 };
+
+    it("open survives a curl blur shorter than openLeaveHoldS and keeps open afterwards", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      let r = run(tr, openF, 15, 0);
+      r = run(tr, blur, 4, r.t); // 0.13 s: 편 손 판정기의 exit(0.08 s)은 지났지만 openLeaveHoldS 는 안 됐다
+      expect(r.last.shape).toBe("open");
+      r = run(tr, openF, 6, r.t);
+      expect(r.last.shape).toBe("open");
+    });
+
+    it("open -> pinch only after the pinch shape is held openLeaveHoldS", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      let r = run(tr, openF, 15, 0);
+      r = run(tr, feat(0.8, 1.0), 4, r.t); // 0.13 s
+      expect(r.last.shape).toBe("open");
+      r = run(tr, feat(0.8, 1.0), 5, r.t); // 0.3 s
+      expect(r.last.shape).toBe("pinch");
+    });
+
+    it("open -> rest once a fist is held past openLeaveHoldS", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      let r = run(tr, openF, 15, 0);
+      r = run(tr, fist, 12, r.t); // 0.4 s
+      expect(r.last.shape).toBe("rest");
+    });
+
+    it("pinch holds while the middle and ring fingers half-extend during a wide spread", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      let r = run(tr, feat(0.8, 1.0), 10, 0);
+      const spread: ShapeFeatures = {
+        curls: { index: 0, middle: 0.35, ring: 0.45, pinky: 0.5 },
+        thumbOut: 0.8,
+        pinchRatio: 1.6,
+      };
+      r = run(tr, spread, 30, r.t); // 1 s: 가리키기 판정은 깨졌지만(중지 0.35) 편 손도 아니다
+      expect(r.last.shape).toBe("pinch");
+    });
+
+    it("pinch -> open only when all four fingers are straight for pinchToOpenHoldS", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      let r = run(tr, feat(0.8, 1.0), 10, 0);
+      // 편 손 판정기 기준(≥ 0.6)으로는 편 손이지만 pinchToOpenScore(0.75) 에는 못 미친다
+      const half: ShapeFeatures = {
+        curls: { index: 0.1, middle: 0.35, ring: 0.35, pinky: 0.35 },
+        thumbOut: 0.8,
+        pinchRatio: 1.6,
+      };
+      r = run(tr, half, 30, r.t);
+      expect(r.last.shape).toBe("pinch");
+      const straight: ShapeFeatures = {
+        curls: { index: 0, middle: 0.1, ring: 0.1, pinky: 0.1 },
+        thumbOut: 0.8,
+        pinchRatio: 1.6,
+      };
+      r = run(tr, straight, 3, r.t); // 0.1 s
+      expect(r.last.shape).toBe("pinch");
+      r = run(tr, straight, 6, r.t); // 0.3 s
+      expect(r.last.shape).toBe("open");
+    });
+
+    it("pinch -> rest after pinchToRestHoldS once the index curls (fist)", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      let r = run(tr, feat(0.8, 1.0), 10, 0);
+      r = run(tr, fist, 2, r.t); // 0.07 s
+      expect(r.last.shape).toBe("pinch");
+      r = run(tr, fist, 3, r.t); // 0.17 s
+      expect(r.last.shape).toBe("rest");
+    });
+  });
 });
