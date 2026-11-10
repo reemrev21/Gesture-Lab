@@ -168,4 +168,47 @@ export const config = {
     /** 패널을 이 시간(ms) 떠나 있으면 다시 흐려진다 */
     panelLeaveMs: 500,
   },
+  /** 손짓 지구본: 손 모양 판정·보기 조작·나라 찍기 수치 */
+  globe: {
+    shape: {
+      open: { enter: 0.6, exit: 0.4, enterHoldS: 0.05, exitHoldS: 0.08, maxGapS: 0.25 },
+      point: { enter: 0.6, exit: 0.4, enterHoldS: 0.05, exitHoldS: 0.08, maxGapS: 0.25 },
+      thumbOutEnter: 0.6,
+      thumbOutExit: 0.35,
+      pinchClosed: 0.3,
+      settleS: 0.1,
+    },
+    filter: {
+      minCutoff: 1.0,
+      beta: 0.007,
+      dCutoff: 1.0,
+      /** log(pinchRatio) 용. 손을 멈추면 비율 잡음(1~3%)을 거르고, 벌리면 빨리 따라간다 */
+      pinch: { minCutoff: 0.5, beta: 3, dCutoff: 1.0 },
+    },
+    orbit: {
+      fovDeg: 45,
+      fill: 0.7,
+      minZoom: 1,
+      maxZoom: 8,
+      rubber: 0.3,
+      dragSlopPx: 6,
+      maxTiltDeg: 70,
+      latCosFloorDeg: 60,
+      velocityWindowS: 0.1,
+      minVelocitySpanS: 0.04,
+      minFlingRadS: 0.15,
+      maxFlingRadS: Math.PI,
+      flingTauS: 0.29,
+      stopRadS: 0.02,
+      releaseUndoS: 0.15,
+      zoomGain: 1,
+      minPinchRatio: 0.15,
+      settleRate: 8,
+      flyS: 0.8,
+      selectOffsetX: -0.1,
+      fitFill: 0.35,
+      initial: { latDeg: 30, lonDeg: 127.5 },
+    },
+    pick: { dwellS: 0.8, minPickPx: 20, smallDeg: 1.5, historyS: 0.5 },
+  },
 };

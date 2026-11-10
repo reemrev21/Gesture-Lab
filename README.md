@@ -62,6 +62,15 @@ camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화
 환경 변수가 없으면 랭킹 API 가 503 을 돌려주고 게임은 그대로 된다. production 은 `bean:rank:*`, preview·로컬은
 `bean:dev:rank:*` 키를 써서 기록이 섞이지 않는다.
 
+## 손짓 지구본 데이터
+
+손짓 지구본(014)은 위성사진 지구본을 편 손으로 돌리고, 엄지·검지로 다가가고, 검지로 나라를 찍어 수도·인구·국교·대표 랜드마크를 본다.
+
+- 국경: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (퍼블릭 도메인) → `public/globe/borders.json`
+- 위성사진: NASA Blue Marble Next Generation (퍼블릭 도메인) → `public/globe/earth-8k.jpg` · `earth-4k.jpg`
+- 다시 받기: `python3 scripts/fetch-globe.py`
+- 나라 정보(수도·인구·국교·랜드마크)는 직접 정리한 데이터라 틀린 내용이 있을 수 있다. `src/experiments/gesture-globe/countries.ts` 한 파일만 고치면 된다.
+
 ## 다음 단계
 
 - [x] 펀치 측정기 (002): 주먹 판정, 손 속도, 타격력·등급

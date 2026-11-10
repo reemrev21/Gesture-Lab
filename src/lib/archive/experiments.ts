@@ -286,6 +286,25 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "gesture-globe",
+    no: "014",
+    title: "손짓 지구본",
+    kind: "research",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "위성사진 지구본을 편 손으로 쓸어 돌리고, 엄지·검지를 벌려 다가가고, 검지로 나라를 찍어 수도·인구·국교·대표 랜드마크를 봅니다.",
+    glyph: { pose: "open" },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 손을 보여 주세요.",
+      "손가락을 모두 펴고 쓸면 지구본이 돌아요. 세게 쓸면 조금 더 돌다가 멈춥니다.",
+      "중지·약지·새끼를 접고 엄지와 검지를 벌리면 다가가고, 오므리면 멀어져요.",
+      "검지만 펴서 나라를 가리킨 채 잠깐 멈추거나 콕 찌르면 그 나라 정보가 떠요. 바다를 콕 찌르면 닫힙니다.",
+      "R 키는 처음 시점, Esc 는 카드 닫기, H 는 왼쪽 사용법 숨기기예요.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {
