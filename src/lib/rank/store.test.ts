@@ -119,3 +119,20 @@ describe("submitScore (핑거 블레이드)", () => {
     expect(res.top.map((e) => e.nick)).toEqual(["철수", "영희"]);
   });
 });
+
+describe("핸드 러너 (runner)", () => {
+  it("키는 runner:rank:<mode> / runner:dev:rank:<mode>", () => {
+    expect(rankKey("runner30", "production")).toBe("runner:rank:runner30");
+    expect(rankKey("runnerEndless", "preview")).toBe("runner:dev:rank:runnerEndless");
+    expect(rankKey("runner30", undefined)).toBe("runner:dev:rank:runner30");
+  });
+
+  it("클수록 좋다: 더 큰 기록이 1등 (zrevrank, 역순 zrange)", async () => {
+    for (const mode of ["runner30", "runnerEndless"] as const) {
+      const res = await submitScore(fakeRedis([["영희", 900], ["철수", 2450]]), mode, "철수", 2450);
+      expect(res.rank).toBe(1);
+      expect(res.updated).toBe(true);
+      expect(res.top.map((e) => e.nick)).toEqual(["철수", "영희"]);
+    }
+  });
+});

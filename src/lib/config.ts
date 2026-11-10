@@ -239,4 +239,23 @@ export const config = {
       coastPx: 20,
     },
   },
+  /** 핸드 러너(022). 손짓 판정은 cards 를 그대로 읽고, 여기는 게임 규칙의 튜닝 시작값만 둔다 */
+  runner: {
+    /** 레인 한 칸을 미끄러지는 시간. 판정용 레인은 쓸기 확정 즉시 바뀐다 */
+    laneSlideS: 0.15,
+    /** 이 거리 안의 줄만 그리고, 여는 뒤집기의 대상이 된다 */
+    viewDistanceM: 60,
+    /** 맨 끝 레인에서 바깥으로 쓸었을 때 튕기는 모션: 레인 폭 대비 크기, 걸리는 시간 */
+    bump: { amount: 0.22, durationS: 0.18 },
+    challenge: { durationS: 30, stageS: 7.5, speed: { from: 9, to: 18 }, gapS: { from: 2.0, to: 1.2 } },
+    endless: { stageS: 15, speed: { from: 8, perS: 0.1, max: 22 }, gapS: { from: 2.0, to: 1.1, floorAtS: 120 } },
+    /** 30초 챌린지의 충돌: 감점, 감속 시간·배율, 무적 시간. 무한 러닝은 충돌 즉시 끝난다 */
+    crash: { penalty: 500, slowS: 0.8, slowFactor: 0.5, invulnS: 1.0 },
+    /** 배율 = 1 + multStep × ⌊콤보 ÷ comboStep⌋, 상한 multMax */
+    score: { perEvade: 200, perMeter: 10, comboStep: 5, multStep: 0.5, multMax: 4 },
+    /** 코스 공정성: 보이는 최소 시간, 방향 전환을 요구할 수 있는 최소 간격, 뒤집기 필수 줄 앞의 최소 간격, 2칸 이동을 허용하는 간격 배수 */
+    fair: { minVisibleS: 1.8, reverseGapS: 1.2, flipGapS: 2.0, doubleMoveGapFactor: 2 },
+    /** 카운트다운, 손이 안 보여 멈추기까지, 다시 보인 뒤 이어 가기까지, 한 프레임에 진행시키는 최대 시간 */
+    clock: { countdownS: 3, lostS: 0.5, resumeS: 1.0, maxDtS: 0.1 },
+  },
 };

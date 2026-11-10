@@ -1,4 +1,4 @@
-import { isPuzzleMode, NICK_MAX, PUZZLE_PIECES, RANK_MODES, type RankMode } from "./types";
+import { isPuzzleMode, isRunnerMode, NICK_MAX, PUZZLE_PIECES, RANK_MODES, type BeanMode, type PuzzleMode, type RankMode } from "./types";
 
 /**
  * 점수 부호화·제출 검증. 서버(Route Handler)와 클라이언트가 같이 쓴다. 순수 함수만.
@@ -11,6 +11,10 @@ export const LIMITS = {
   puzzle: { msPerPiece: 1_000, maxMs: 3_600_000 },
   /** 핑거 블레이드: 점수 정수 */
   blade: { minScore: 1, maxScore: 9_999 },
+  /** 핸드 러너 30초 챌린지: 점수 정수 */
+  runner30: { minScore: 1, maxScore: 40_000 },
+  /** 핸드 러너 무한 러닝: 거리(m) 정수 */
+  runnerEndless: { minScore: 1, maxScore: 100_000 },
 } as const;
 
 const COUNT_UNIT = 1_000_000;
@@ -46,7 +50,7 @@ function isIntegerIn(v: unknown, min: number, max: number): v is number {
   return typeof v === "number" && Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
 }
 
-function timeRange(mode: Exclude<RankMode, "count30">): { minMs: number; maxMs: number } {
+function timeRange(mode: BeanMode | PuzzleMode): { minMs: number; maxMs: number } {
   if (!isPuzzleMode(mode)) return LIMITS.time10;
   return { minMs: PUZZLE_PIECES[mode] * LIMITS.puzzle.msPerPiece, maxMs: LIMITS.puzzle.maxMs };
 }
@@ -58,6 +62,13 @@ export function validateSubmission(mode: RankMode, body: unknown): Validated {
 
   const nick = normalizeNick(b.nick);
   if (nick === null) return { ok: false, error: "invalid-nick" };
+
+  // 핸드 러너: 두 방식 모두 { nick, score }. 아래 시간/개수 분기로 흘러가지 않게 먼저 거른다
+  if (isRunnerMode(mode)) {
+    const { minScore, maxScore } = LIMITS[mode];
+    if (!isIntegerIn(b.score, minScore, maxScore)) return { ok: false, error: "invalid-score" };
+    return { ok: true, nick, score: b.score };
+  }
 
   if (mode === "blade") {
     const { minScore, maxScore } = LIMITS.blade;
@@ -86,8 +97,10 @@ export function formatDuration(ms: number): string {
   return minutes === 0 ? `${seconds}초` : `${minutes}분 ${seconds.padStart(5, "0")}초`;
 }
 
-/** 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초", blade "1,234점" */
+/** 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초", blade "1,234점", runner30 "12,850점", runnerEndless "2,450m" */
 export function describeScore(mode: RankMode, score: number): string {
+  if (mode === "runner30") return `${score.toLocaleString("ko-KR")}점`;
+  if (mode === "runnerEndless") return `${score.toLocaleString("ko-KR")}m`;
   if (mode === "blade") return `${score.toLocaleString("ko-KR")}점`;
   if (mode === "time10") return `${(score / 1000).toFixed(2)}초`;
   if (isPuzzleMode(mode)) return formatDuration(score);

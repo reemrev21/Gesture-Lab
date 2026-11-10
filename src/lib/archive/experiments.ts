@@ -306,6 +306,26 @@ export const experiments: Experiment[] = [
     ],
     defaults: { debug: false },
   },
+  {
+    slug: "hand-runner",
+    no: "022",
+    title: "핸드 러너",
+    kind: "game",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "세 갈래 길을 저절로 달리며 손을 옆으로 쓸어 장애물을 피하고, 손바닥을 뒤집어 장벽을 엽니다. 30초 챌린지와 무한 러닝 두 방식으로 기록에 도전하세요.",
+    glyph: { pose: "open", rotate: 20 },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 편 손바닥을 보여 주세요.",
+      "편 손을 옆으로 빠르게 쓸면 그쪽으로 한 칸 옮겨 갑니다. 천천히 옮기거나 되돌리는 손은 세지 않아요.",
+      "손바닥을 손등으로 뒤집으면 앞의 장벽이 열립니다. 손바닥을 다시 보여 줘야 다음 뒤집기가 됩니다.",
+      "30초 챌린지는 30초 동안 최고 점수, 무한 러닝은 부딪힐 때까지 가장 먼 거리를 겨룹니다.",
+      "연달아 피하면 콤보가 쌓여 점수가 최대 4배까지 붙습니다.",
+      "R 다시, M 소리.",
+    ],
+    defaults: { debug: false },
+  },
 ];
 
 export function getExperiment(slug: string): Experiment | undefined {

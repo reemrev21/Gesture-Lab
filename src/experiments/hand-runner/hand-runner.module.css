@@ -1,0 +1,650 @@
+/* 022 핸드 러너. 기록 줄(남은 시간·거리, 점수, 콤보)은 루프가 textContent 를 직접 고친다. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ---------- 방식 고르기 ---------- */
+
+.select {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 88px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.selectLabel {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 300px));
+  gap: 20px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--line);
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.card kbd {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card strong {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.card span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* 내 최고 기록: 작은 라벨 위, 값 아래 */
+.card .best {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  color: var(--line);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.best em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  letter-spacing: 0.12em;
+}
+
+@media (max-width: 640px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 플레이 HUD ---------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 76px var(--gutter) 28px;
+  pointer-events: none;
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  min-height: 60px;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.clock {
+  font-family: var(--display);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.score {
+  color: var(--level-2);
+  font-size: clamp(16px, 2vw, 22px);
+  font-variant-numeric: tabular-nums;
+}
+
+.combo {
+  color: #ffd166;
+  font-size: clamp(15px, 1.8vw, 20px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo:empty {
+  display: none;
+}
+
+/* 화면 가운데: 카운트다운 숫자와 정지 문구 */
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.count {
+  font-family: var(--display);
+  font-size: clamp(96px, 18vw, 200px);
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.8);
+  animation: countPop 0.9s ease-out both;
+}
+
+@keyframes countPop {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+}
+
+.paused {
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: clamp(18px, 2.4vw, 26px);
+}
+
+/* 손 상태: 색과 글자 둘 다로 구분한다 */
+.hand {
+  position: relative;
+  min-height: 1.6em;
+  padding: 6px 18px 6px 34px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.hand::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--level-0);
+  transform: translateY(-50%);
+}
+
+.hand[data-status="ready"] {
+  color: var(--line);
+}
+
+.hand[data-status="ready"]::before {
+  background: #4fe08f;
+}
+
+.hand[data-status="back"]::before {
+  background: #ffb020;
+}
+
+.hand:empty {
+  visibility: hidden;
+}
+
+/* 충돌 순간 화면 가장자리가 붉게 번쩍인다 */
+.flash {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 120px 30px rgba(255, 60, 60, 0.75);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flash[data-on="1"] {
+  animation: crashFlash 0.45s ease-out;
+}
+
+@keyframes crashFlash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 소리 토글: 오른쪽 아래 */
+.tools {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 28px;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--muted);
+  color: var(--line);
+}
+
+.toggle kbd,
+.primary kbd,
+.secondary kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.primary kbd {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- 결과 ---------- */
+
+.result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 88px var(--gutter) 24px;
+  background: rgba(0, 0, 0, 0.72);
+  overflow-y: auto;
+}
+
+.resultMode {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.resultScore {
+  font-family: var(--display);
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary:has(kbd) {
+  padding-left: 14px;
+}
+
+.primary:hover {
+  background: #d6d6d6;
+}
+
+.primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  border-color: var(--line);
+}
+
+.secondary:has(kbd) {
+  padding-left: 12px;
+}
+
+/* ---------- 결과: 집계 ---------- */
+
+.stats {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stats dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally {
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 결과: 닉네임 입력 ---------- */
+
+.enter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.enter .note {
+  flex-basis: 100%;
+  min-height: 1.5em;
+  text-align: center;
+}
+
+.nickInput {
+  width: 220px;
+  padding: 12px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.nickInput:focus {
+  border-color: var(--line);
+}
+
+.nickInput::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- 결과: 랭킹 ---------- */
+
+.board {
+  width: min(100%, 360px);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  gap: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board li:first-child {
+  border-top: none;
+}
+
+.board .me {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--line);
+}
+
+.nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standing {
+  color: var(--line);
+  font-size: 15px;
+}
+
+.note {
+  min-height: 1.5em;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- NEW RECORD ---------- */
+
+.burst {
+  position: relative;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.burst p {
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffd45a;
+  font-family: var(--display);
+  font-size: clamp(20px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 18px rgba(255, 200, 60, 0.6);
+  animation: burstIn 0.35s ease-out both;
+}
+
+/* 판 도중: 기록 줄 바로 아래(화면 위쪽)에 떴다가 사라진다 */
+.burst[data-at="run"] {
+  position: absolute;
+  top: 136px;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: burstOut 0.3s ease-in 1.3s both;
+}
+
+.spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  background: #ffd45a;
+  box-shadow: 0 0 10px rgba(255, 200, 60, 0.9);
+  opacity: 0;
+  animation: sparkFly 0.9s ease-out var(--delay) both;
+}
+
+@keyframes burstIn {
+  from {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes burstOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes sparkFly {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark {
+    display: none;
+  }
+
+  .burst p {
+    animation: none;
+  }
+}
+
+/* ---------- 연습 ---------- */
+
+.tutorial {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 76px var(--gutter) 28px;
+  pointer-events: none;
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 560px;
+  padding: 14px 26px 10px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.62);
+  text-align: center;
+}
+
+.progress {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.guideText {
+  font-size: clamp(18px, 2.4vw, 26px);
+  line-height: 1.4;
+}
+
+.tutorialFoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.secondary kbd {
+  width: auto;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+}

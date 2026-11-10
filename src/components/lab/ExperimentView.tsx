@@ -22,6 +22,7 @@ const VIEWS: Record<string, ComponentType> = {
   "air-gallery": dynamic(() => import("@/experiments/air-gallery/AirGallery"), { ssr: false }),
   "table-tennis": dynamic(() => import("@/experiments/table-tennis/TableTennis"), { ssr: false }),
   "gesture-globe": dynamic(() => import("@/experiments/gesture-globe/GestureGlobe"), { ssr: false }),
+  "hand-runner": dynamic(() => import("@/experiments/hand-runner/HandRunner"), { ssr: false }),
 };
 
 export function ExperimentView({ slug }: { slug: string }) {

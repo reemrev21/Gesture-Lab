@@ -4,11 +4,15 @@ export type BeanMode = "time10" | "count30";
 export type PuzzleMode = "puzzle9" | "puzzle16" | "puzzle25" | "puzzle36";
 /** 핑거 블레이드: 점수(클수록 좋음). 방식이 하나뿐이다 */
 export type BladeMode = "blade";
-export type RankMode = BeanMode | PuzzleMode | BladeMode;
+/** 핸드 러너: 30초 챌린지는 점수, 무한 러닝은 거리(m). 둘 다 클수록 좋음 */
+export type RunnerMode = "runner30" | "runnerEndless";
+export type RankMode = BeanMode | PuzzleMode | BladeMode | RunnerMode;
 
 export const PUZZLE_MODES: readonly PuzzleMode[] = ["puzzle9", "puzzle16", "puzzle25", "puzzle36"];
 
-export const RANK_MODES: readonly RankMode[] = ["time10", "count30", ...PUZZLE_MODES, "blade"];
+export const RUNNER_MODES: readonly RunnerMode[] = ["runner30", "runnerEndless"];
+
+export const RANK_MODES: readonly RankMode[] = ["time10", "count30", ...PUZZLE_MODES, "blade", ...RUNNER_MODES];
 
 export const PUZZLE_PIECES: Record<PuzzleMode, number> = { puzzle9: 9, puzzle16: 16, puzzle25: 25, puzzle36: 36 };
 
@@ -20,10 +24,16 @@ export const MODE_LABEL: Record<RankMode, string> = {
   puzzle25: "25조각",
   puzzle36: "36조각",
   blade: "핑거 블레이드",
+  runner30: "30초 챌린지",
+  runnerEndless: "무한 러닝",
 };
 
 export function isPuzzleMode(mode: RankMode): mode is PuzzleMode {
   return (PUZZLE_MODES as readonly string[]).includes(mode);
+}
+
+export function isRunnerMode(mode: RankMode): mode is RunnerMode {
+  return (RUNNER_MODES as readonly string[]).includes(mode);
 }
 
 /** 닉네임 최대 길이 (코드 포인트 기준) */

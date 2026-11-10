@@ -149,3 +149,36 @@ describe("핑거 블레이드 (blade)", () => {
     expect(describeScore("blade", 7)).toBe("7점");
   });
 });
+
+describe("핸드 러너 (runner)", () => {
+  it("isRankMode 가 두 방식을 받는다", () => {
+    expect(isRankMode("runner30")).toBe(true);
+    expect(isRankMode("runnerEndless")).toBe(true);
+  });
+
+  it("runner30 은 1~40000 정수 점수만", () => {
+    expect(validateSubmission("runner30", { nick: "a", score: 12850 })).toEqual({ ok: true, nick: "a", score: 12850 });
+    expect(validateSubmission("runner30", { nick: "a", score: 40000 })).toMatchObject({ ok: true });
+    for (const score of [0, 40001, 1.5, "100"]) {
+      expect(validateSubmission("runner30", { nick: "a", score })).toEqual({ ok: false, error: "invalid-score" });
+    }
+  });
+
+  it("runnerEndless 는 1~100000 정수 거리만", () => {
+    expect(validateSubmission("runnerEndless", { nick: "a", score: 2450 })).toEqual({ ok: true, nick: "a", score: 2450 });
+    expect(validateSubmission("runnerEndless", { nick: "a", score: 100000 })).toMatchObject({ ok: true });
+    for (const score of [0, 100001, 2.5]) {
+      expect(validateSubmission("runnerEndless", { nick: "a", score })).toEqual({ ok: false, error: "invalid-score" });
+    }
+  });
+
+  it("콩 옮기기 본문({ms}, {count})은 받지 않는다", () => {
+    expect(validateSubmission("runner30", { nick: "a", ms: 5000 }).ok).toBe(false);
+    expect(validateSubmission("runnerEndless", { nick: "a", count: 3, lastInMs: 10 }).ok).toBe(false);
+  });
+
+  it("describeScore: 챌린지는 점, 무한은 m", () => {
+    expect(describeScore("runner30", 12850)).toBe("12,850점");
+    expect(describeScore("runnerEndless", 2450)).toBe("2,450m");
+  });
+});
