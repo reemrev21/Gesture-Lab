@@ -142,7 +142,11 @@ export const config = {
 
   /** 허공 미술관: 집게 끌기·두 손 줌·탭. 시작값이며 화면의 조절판(T)에서 바꿀 수 있다 */
   gallery: {
-    pinch: { close: 0.35, open: 0.55, frames: 2, releaseFrames: 3, graceMs: 800 } satisfies PinchOptions,
+    /**
+     * 집게는 콩 옮기기 값에서 왔지만 손 놓침 유지만 800 → 300ms. 미술관에서 잡은 손이 사라지는 가장 흔한 경우는
+     * 두 손 줌 뒤 한 손을 내리는 것이라, 길면 내린 손의 점선 커서가 그만큼 남는다. 깜빡임 유예로는 300ms(공용 pinch 와 같음)면 된다
+     */
+    pinch: { close: 0.35, open: 0.55, frames: 2, releaseFrames: 3, graceMs: 300 } satisfies PinchOptions,
     filter: { minCutoff: 1.0, beta: 0.007, dCutoff: 1.0 } satisfies OneEuroParams,
     /** 탭: 이 시간(ms) 안에 놓고, 손바닥 크기 × tapSlop 보다 덜 움직여야 한다 */
     tapMaxMs: 350,

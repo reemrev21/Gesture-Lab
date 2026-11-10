@@ -148,24 +148,57 @@ describe("GalleryGestures", () => {
     expect(z?.factor).toBeCloseTo(1, 6); // 10px → 40px 이지만 둘 다 하한 80px 아래
   });
 
-  it("zoom does not start with a hand in grace", () => {
+  it("a grab while the other hand is in grace drops it and starts a fresh contact", () => {
     const d = new Driver();
     d.grab({ Right: { x: 500, y: 300 } });
-    const ops: GestureOp[] = [];
-    ops.push(...d.frame({ Left: { x: 100, y: 300 } }).ops); // 오른손 사라짐 (유예)
-    ops.push(...d.frame({ Left: { x: 100, y: 300 } }).ops); // 왼손 잡기 확정
-    ops.push(...d.frame({ Left: { x: 150, y: 300 } }).ops);
+    d.frame({ Left: { x: 100, y: 300 } }); // 오른손 사라짐 (유예), 왼손 닫힘 1프레임
+    expect(d.out.cursors.Right.state).toBe("grace");
+    const g = d.frame({ Left: { x: 100, y: 300 } }); // 왼손 잡기 확정: 유예 중인 오른손은 버리고 새 묶음
+    expect(g.ops).toEqual([{ kind: "release", velocity: null }, { kind: "stop" }]);
+    expect(g.judgment).toEqual({ ok: false, reason: "lost" });
+    expect(g.cursors.Right.state).toBe("hidden");
+    expect(g.mode).toBe("press");
+    const ops = d.frame({ Left: { x: 150, y: 300 } }).ops;
     expect(find(ops, "zoomStart")).toBeUndefined();
-    expect(sumDx(ops)).toBeCloseTo(50, 6);
+    expect(sumDx(ops)).toBeCloseTo(25, 6); // 새 접촉이라 탭 여유 25px 를 빼고 따라온다
   });
 
-  it("zoom freezes while a hand is in grace and rebaselines on return", () => {
+  it("the remaining hand drags while the other is in grace, zoom restarts on return", () => {
     const d = new Driver();
     d.grab({ Left: { x: 100, y: 300 }, Right: { x: 300, y: 300 } });
-    const hold = d.frame({ Left: { x: 50, y: 300 } }).ops; // 오른손 유예
-    expect(hold.filter((o) => o.kind === "zoom" || o.kind === "pan")).toEqual([]);
-    const back = d.frame({ Left: { x: 50, y: 300 }, Right: { x: 300, y: 300 } }).ops;
-    expect(find(back, "zoomStart")).toEqual({ kind: "zoomStart", mid: { x: 175, y: 300 } });
+    const hold = d.frame({ Left: { x: 50, y: 300 } }); // 오른손 유예: 배율은 멈추고 왼손 끌기 기준을 새로 잡는다
+    expect(hold.ops).toEqual([]);
+    expect(hold.mode).toBe("drag");
+    expect(hold.cursors.Right.state).toBe("grace");
+    expect(sumDx(d.frame({ Left: { x: 60, y: 300 } }).ops)).toBeCloseTo(10, 6);
+    const back = d.frame({ Left: { x: 60, y: 300 }, Right: { x: 300, y: 300 } }).ops;
+    expect(find(back, "zoomStart")).toEqual({ kind: "zoomStart", mid: { x: 180, y: 300 } });
+  });
+
+  it("a hand lowered during zoom neither lingers nor swallows the next tap", () => {
+    const d = new Driver();
+    d.grab({ Left: { x: 100, y: 300 }, Right: { x: 300, y: 300 } });
+    d.frame({ Left: { x: 100, y: 300 } }); // 오른손을 내림 (유예)
+    expect(d.out.cursors.Right.state).toBe("grace");
+    const ops = d.release("Left", { x: 100, y: 300 }); // 왼손을 폄: 오른손 유예가 끝나기를 기다리지 않고 묶음이 끝난다
+    expect(find(ops, "release")).toEqual({ kind: "release", velocity: null });
+    expect(formatJudgment(d.out.judgment!)).toBe("탭 아님 · 두 손");
+    expect(d.out.mode).toBe("idle");
+    expect(d.out.cursors.Right.state).toBe("hidden");
+    d.grab({ Left: { x: 120, y: 320 } }); // 바로 왼손으로 탭
+    const tap = d.release("Left", { x: 120, y: 320 });
+    expect(find(tap, "tap")).toEqual({ kind: "tap", point: { x: 120, y: 320 } });
+  });
+
+  it("a single hand in grace keeps its contact until it returns", () => {
+    const d = new Driver();
+    d.grab({ Right: { x: 100, y: 100 } });
+    d.frame({ Right: { x: 200, y: 100 } });
+    for (let i = 0; i < 5; i++) expect(d.frame({}).ops).toEqual([]); // 깜빡임: 놓지 않는다
+    expect(d.out.cursors.Right.state).toBe("grace");
+    expect(d.out.mode).toBe("drag");
+    expect(sumDx(d.frame({ Right: { x: 230, y: 100 } }).ops)).toBe(0); // 돌아온 자리에서 기준을 다시 잡는다
+    expect(sumDx(d.frame({ Right: { x: 240, y: 100 } }).ops)).toBeCloseTo(10, 6);
   });
 
   it("two to one rebaselines without jump", () => {

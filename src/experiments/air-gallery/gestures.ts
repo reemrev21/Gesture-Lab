@@ -73,9 +73,6 @@ interface HandState {
   needsOpen: boolean;
 }
 
-/** 내부 모드. zoomHold = 줌 중 한 손이 유예 (배율 멈춤) */
-type Mode = "idle" | "press" | "drag" | "zoom" | "zoomHold";
-
 interface Sample {
   t: number;
   p: Vec2;
@@ -91,7 +88,7 @@ const midOf = (a: Vec2, b: Vec2): Vec2 => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) 
 export class GalleryGestures {
   private settings: GestureSettings;
   private hands!: Record<Hand, HandState>;
-  private mode: Mode = "idle";
+  private mode: GestureMode = "idle";
 
   // 접촉 묶음 (첫 잡기 ~ 모든 접촉 끝)
   private startPoint: Vec2 = { x: 0, y: 0 };
@@ -161,6 +158,7 @@ export class GalleryGestures {
     const ops: GestureOp[] = [];
     let judgment: TapJudgment | null = null;
     let grabbedAny = false;
+    const grabbed = new Set<Hand>();
     let endReason: PinchReleaseReason | null = null;
 
     if (this.pendingRelease) {
@@ -190,6 +188,7 @@ export class GalleryGestures {
       }
       if (u.grabbed) {
         grabbedAny = true;
+        grabbed.add(slot);
         h.offset = { x: 0, y: 0 };
         h.frozen = false;
         h.contact = { ...r.point };
@@ -204,10 +203,36 @@ export class GalleryGestures {
       }
     }
 
-    const held = HANDS.filter((k) => this.hands[k].held);
+    let held = HANDS.filter((k) => this.hands[k].held);
     const live = held.filter((k) => readings[k].visible);
+    /** 이번 프레임 전부터 잡고 있던 보이는 손. 묶음은 이 손들로만 이어진다 */
+    const continuing = live.filter((k) => !grabbed.has(k));
 
-    // 2. 접촉 묶음 시작
+    // 2. 접촉 묶음 끝: 이어지는 보이는 접촉이 없는 채로 잡기·놓기가 일어났다 (모든 접촉을 놓은 보통의 끝도 여기).
+    //    보이지 않는 손(손 놓침 유지 중)은 여기서 유예를 거둔다 — 내린 손이 남은 손의 탭·끌기를 막지 않게.
+    //    유예는 보이는 접촉이 이어지는 동안(깜빡임, 줌 중 한 손 놓침)만 산다.
+    if (continuing.length === 0 && (grabbedAny || endReason !== null)) {
+      for (const k of held) {
+        if (readings[k].visible) continue;
+        const h = this.hands[k];
+        h.held = false;
+        h.frozen = false;
+        h.tracker.reset();
+        endReason ??= "lost";
+      }
+      held = live;
+      if (this.mode !== "idle") {
+        const velocity = endReason === "lost" || this.mode !== "drag" ? null : this.velocity();
+        ops.push({ kind: "release", velocity });
+        judgment = this.judge(endReason, tMs);
+        if (judgment.ok) ops.push({ kind: "tap", point: { ...this.startPoint } });
+        this.lastJudgment = judgment;
+        this.mode = "idle";
+        this.activeHand = null;
+      }
+    }
+
+    // 3. 접촉 묶음 시작
     if (this.mode === "idle" && held.length > 0 && grabbedAny) {
       ops.push({ kind: "stop" });
       const first = held[0];
@@ -224,20 +249,9 @@ export class GalleryGestures {
     }
 
     if (this.mode !== "idle") {
-      if (held.length >= 2) this.twoHands = true;
+      if (live.length >= 2) this.twoHands = true;
 
-      if (held.length === 0) {
-        // 3. 모든 접촉 끝
-        const wasZoom = this.mode === "zoom" || this.mode === "zoomHold";
-        const velocity =
-          endReason === "lost" || wasZoom || this.mode !== "drag" ? null : this.velocity();
-        ops.push({ kind: "release", velocity });
-        judgment = this.judge(endReason, tMs);
-        if (judgment.ok) ops.push({ kind: "tap", point: { ...this.startPoint } });
-        this.lastJudgment = judgment;
-        this.mode = "idle";
-        this.activeHand = null;
-      } else if (live.length === 2) {
+      if (live.length === 2) {
         // 4. 두 손 줌
         const a = this.hands[live[0]].contact;
         const b = this.hands[live[1]].contact;
@@ -251,15 +265,12 @@ export class GalleryGestures {
         } else {
           ops.push({ kind: "zoom", factor: Math.pow(d / this.d0, s.zoomGain), mid0: this.mid0, mid });
         }
-      } else if (held.length === 2 && (this.mode === "zoom" || this.mode === "zoomHold")) {
-        // 줌 중 한 손이 유예: 배율 멈춤
-        this.mode = "zoomHold";
       } else {
-        // 5. 한 손 (또는 한 손만 보임)
+        // 5. 한 손 (또는 한 손만 보임). 다른 손이 유예 중이어도 보이는 손으로 끈다. 줌에서 왔으면 배율은 그 값에 멈춘다
         const hand = live[0] ?? held[0];
         const h = this.hands[hand];
         const visible = readings[hand].visible;
-        if (hand !== this.activeHand || this.mode === "zoom" || this.mode === "zoomHold") {
+        if (hand !== this.activeHand || this.mode === "zoom") {
           // 손이 바뀜 / 줌에서 한 손으로: 끌기 기준을 새로 잡는다 (튀지 않게, 관성 표본도 비움)
           this.activeHand = hand;
           this.lastPoint = { ...h.contact };
@@ -300,8 +311,7 @@ export class GalleryGestures {
       cursors[slot] = { state, point: h.held ? { ...h.contact } : { ...r.point }, ratio: r.ratio };
     }
 
-    const mode: GestureMode = this.mode === "zoomHold" ? "zoom" : this.mode;
-    return { ops, judgment, cursors, mode };
+    return { ops, judgment, cursors, mode: this.mode };
   }
 
   private pushSample(t: number, p: Vec2): void {
