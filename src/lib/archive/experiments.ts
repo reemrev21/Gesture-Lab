@@ -5,7 +5,7 @@ import type { PoseName } from "./poses";
  * 새 실험을 추가하려면 여기에 항목을 넣고, 공개(live)할 때
  * src/components/lab/ExperimentView.tsx 에 화면 컴포넌트를 연결한다.
  */
-export type ExperimentKind = "game" | "research";
+export type ExperimentKind = "game" | "research" | "experience";
 export type ExperimentStatus = "live" | "planned";
 
 export interface ExperimentGlyph {
@@ -23,6 +23,11 @@ export interface Experiment {
   title: string;
   kind: ExperimentKind;
   status: ExperimentStatus;
+  /**
+   * 열려 있지만 아직 다듬는 중인 실험의 상태 문구 (예: "다듬는 중이에요").
+   * 있으면 목록 카드와 시작 화면에 이 문구를 보여 주고, 섹션 맨 뒤로 보낸다.
+   */
+  wip?: string;
   summary: string;
   glyph: ExperimentGlyph;
   /** 기록 시작 연월 (YYYY-MM) */
@@ -33,7 +38,11 @@ export interface Experiment {
   defaults?: { debug?: boolean };
 }
 
-export const KIND_LABEL: Record<ExperimentKind, string> = { game: "게임", research: "연구" };
+export const KIND_LABEL: Record<ExperimentKind, string> = {
+  game: "Game",
+  research: "Research",
+  experience: "Experience",
+};
 
 export const experiments: Experiment[] = [
   {
@@ -154,8 +163,9 @@ export const experiments: Experiment[] = [
     slug: "air-draw",
     no: "008",
     title: "허공 그림판",
-    kind: "research",
+    kind: "experience",
     status: "live",
+    wip: "다듬는 중이에요",
     since: "2026-11",
     summary:
       "검지를 펴고 허공에 선을 긋습니다. 위쪽 팔레트의 칸 위에 손끝을 잠깐 멈추면 색이 골라집니다. 두 손으로 그릴 수 있고, 되돌리기와 PNG 저장이 있습니다.",
@@ -191,7 +201,7 @@ export const experiments: Experiment[] = [
     slug: "air-sculptor",
     no: "011",
     title: "허공 조각실",
-    kind: "research",
+    kind: "experience",
     status: "live",
     since: "2026-11",
     summary:
@@ -231,11 +241,11 @@ export const experiments: Experiment[] = [
     slug: "air-gallery",
     no: "013",
     title: "허공 미술관",
-    kind: "research",
+    kind: "experience",
     status: "live",
     since: "2026-11",
     summary:
-      "손으로 명화 20점이 걸린 벽을 둘러봅니다. 집게로 끌어 넘기고, 두 손으로 벌려 확대하고, 짧게 집었다 놓아 그림을 엽니다. 끌기·탭·줌 판정을 화면에서 맞춥니다.",
+      "손으로 명화 20점이 걸린 벽을 둘러봅니다. 집게로 끌어 넘기고, 두 손으로 벌려 확대하고, 짧게 집었다 놓아 그림을 엽니다.",
     glyph: { pose: "pinch", pair: true },
     howTo: [
       "카메라에서 50cm~1m 떨어져 손을 보여 주세요.",

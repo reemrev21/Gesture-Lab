@@ -6,10 +6,11 @@ import styles from "./archive.module.css";
 /** 섹션 순서와 한 줄 설명. 바로 해 볼 수 있는 게임을 먼저 둔다 */
 const GROUPS: { kind: ExperimentKind; note: string }[] = [
   { kind: "game", note: "바로 해 볼 수 있는 놀이입니다. 기록은 랭킹에 올라갑니다." },
+  { kind: "experience", note: "점수 없이 손으로 그리고, 빚고, 둘러보는 공간입니다." },
   { kind: "research", note: "측정 방법과 판정 기준을 함께 남기는 실험입니다." },
 ];
 
-/** Archive: 게임과 연구를 섹션으로 나눈 실험 목록 */
+/** Archive: 게임·체험·연구를 섹션으로 나눈 실험 목록 */
 export function ArchiveIndex({ experiments }: { experiments: Experiment[] }) {
   return (
     <section className={styles.archive} aria-labelledby="archive-heading">
@@ -18,7 +19,8 @@ export function ArchiveIndex({ experiments }: { experiments: Experiment[] }) {
       </h2>
 
       {GROUPS.map(({ kind, note }) => {
-        const items = experiments.filter((e) => e.kind === kind);
+        // 다듬는 중(wip)인 실험은 섹션 맨 뒤로. 나머지 순서는 목록 그대로
+        const items = experiments.filter((e) => e.kind === kind).sort((a, b) => Number(!!a.wip) - Number(!!b.wip));
         if (items.length === 0) return null;
         const headingId = `archive-${kind}`;
         return (
@@ -65,8 +67,8 @@ function PlateContent({ experiment: e }: { experiment: Experiment }) {
       </div>
       <h3 className={styles.plateTitle}>{e.title}</h3>
       <p className={styles.plateSummary}>{e.summary}</p>
-      <p className={styles.plateState} data-live={live || undefined}>
-        {live ? "지금 해 볼 수 있어요" : "준비 중"}
+      <p className={styles.plateState} data-live={(live && !e.wip) || undefined} data-wip={(live && e.wip) || undefined}>
+        {!live ? "준비 중" : (e.wip ?? "지금 해 볼 수 있어요")}
       </p>
     </>
   );

@@ -18,7 +18,7 @@ const plexKr = IBM_Plex_Sans_KR({
 
 export const metadata: Metadata = {
   title: { default: "Gesture Lab", template: "%s | Gesture Lab" },
-  description: "웹캠 손짓으로 화면을 다루는 게임과 연구를 모아 둔 실험실",
+  description: "웹캠 손짓으로 화면을 다루는 게임·체험·연구를 모아 둔 실험실",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

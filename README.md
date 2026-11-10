@@ -20,7 +20,7 @@ http://localhost:3000 → "카메라 켜기". 카메라는 HTTPS 또는 localhos
 ## 구조
 
 ```
-/                 Archive (게임 섹션과 연구 섹션으로 나눈 실험 목록)
+/                 Archive (Game·Experience·Research 섹션으로 나눈 실험 목록)
 /lab/[slug]       실험 화면 (공개된 실험만 열림, 준비 중이면 404)
 
 camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화면 (R3F useFrame, rAF)

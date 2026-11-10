@@ -87,6 +87,7 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
               <p className={styles.introMeta}>
                 <span className={styles.barNo}>{experiment.no}</span>
                 <span>{KIND_LABEL[experiment.kind]}</span>
+                {experiment.wip && <span>{experiment.wip}</span>}
               </p>
               <h1 className={styles.introTitle}>{experiment.title}</h1>
               <p className={styles.introSummary}>{experiment.summary}</p>

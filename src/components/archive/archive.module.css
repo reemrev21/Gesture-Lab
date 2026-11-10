@@ -261,6 +261,19 @@ a.plate:hover .plateGlyph {
   background: var(--signal);
 }
 
+.plateState[data-wip] {
+  color: var(--muted);
+}
+
+/* 열려는 있지만 다듬는 중: 신호 점 대신 속 빈 고리 */
+.plateState[data-wip]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+
 .footer {
   padding: 24px 0 40px;
   border-top: 1px solid var(--rule);
