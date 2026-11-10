@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { isTypingTarget } from "@/components/lab/keys";
+import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { RunClock, type ClockPhase } from "@/lib/runner/clock";
 import type { RunnerAction, RunnerEvent, RunnerGame, RunnerResult } from "@/lib/runner/game";
 import { createInputState, handStatus, readActions, type HandStatus } from "@/lib/runner/input";
 import { writeBest } from "@/lib/runner/records";
+import { MotionTracker } from "@/lib/runner/shoo";
 
 /** 루프가 매 프레임 textContent 를 고치는 요소들 */
 export interface HudRefs {
@@ -48,7 +50,7 @@ export function hudText(game: RunnerGame): { primary: string; score: string; com
 }
 
 /**
- * rAF 마다 시계를 돌리고, 달리는 동안의 손짓(frame.cards)을 동작으로 바꿔 game 을 진행시키고, HUD 글자를 고친다.
+ * rAF 마다 시계를 돌리고, 달리는 동안의 손짓(쳐내기·내려치기)을 동작으로 바꿔 game 을 진행시키고, HUD 글자를 고친다.
  * 게임이 끝나면 이 브라우저의 최고 기록을 갱신하고 onDone 을 부른 뒤 멈춘다.
  * 개발 빌드에서는 ←/→ 로 옮기고 스페이스로 연다. 키를 쓴 판은 손이 안 보여도 멈추지 않는다.
  */
@@ -62,7 +64,8 @@ export function useRunnerLoop(game: RunnerGame, refs: HudRefs, handlers: RunnerL
   useEffect(() => {
     let raf = 0;
     const clock = new RunClock(performance.now() / 1000);
-    let input = createInputState(frame.cards);
+    const tracker = new MotionTracker(config.runner.shoo);
+    let input = createInputState(tracker.frame);
     let phase: ClockPhase | null = null;
     let count = -1;
     let hand: HandStatus | null = null;
@@ -96,18 +99,18 @@ export function useRunnerLoop(game: RunnerGame, refs: HudRefs, handlers: RunnerL
 
     const tick = () => {
       const h = handlersRef.current;
-      const cards = frame.cards;
-      const visible = keyed || cards.Left.visible || cards.Right.visible;
+      const motion = tracker.update(frame.hands, frame.videoSize, frame.timestampMs);
+      const visible = keyed || motion.visible;
       const out = clock.update(performance.now() / 1000, visible);
 
       let events: RunnerEvent[] = [];
       if (out.phase === "run") {
         // 달리지 않는 동안 들어온 손짓은 버린다
         if (phase !== "run") {
-          input = createInputState(cards);
+          input = createInputState(motion);
           keys = [];
         }
-        const actions = readActions(cards, input);
+        const actions = readActions(motion, input);
         if (keys.length > 0) {
           actions.push(...keys);
           keys = [];
@@ -128,7 +131,7 @@ export function useRunnerLoop(game: RunnerGame, refs: HudRefs, handlers: RunnerL
         count = nextCount;
         h.onPhase(phase, count);
       }
-      const nextHand = keyed ? "busy" : handStatus(cards);
+      const nextHand = keyed ? "busy" : handStatus(motion);
       if (nextHand !== hand) {
         hand = nextHand;
         h.onHand(nextHand);

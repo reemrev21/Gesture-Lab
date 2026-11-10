@@ -648,3 +648,66 @@
   padding: 0 6px;
   border-radius: 999px;
 }
+
+/* ---------- 방식 고르기: 그래픽 단계 ---------- */
+
+.looks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.looksLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.looksLabel kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rule);
+  color: var(--line);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.look {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.look span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.look:hover,
+.look:focus-visible {
+  border-color: var(--line);
+}
+
+.look[data-on="1"] {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.14);
+}

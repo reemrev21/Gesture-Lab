@@ -7,33 +7,31 @@ import { frame } from "@/lib/frame";
 import type { LiveRow, RunnerAction } from "@/lib/runner/game";
 import { createInputState, handStatus, readActions, type HandStatus } from "@/lib/runner/input";
 import { markTutorialDone } from "@/lib/runner/records";
-import { advanceTutorial, type TutorialStep } from "@/lib/runner/tutorial";
-import { recordLine } from "../swipe-flip/labels";
+import { MotionTracker } from "@/lib/runner/shoo";
+import { advanceTutorial, motionNote, type TutorialStep } from "@/lib/runner/tutorial";
+import type { RunnerLook } from "@/lib/runner/look";
 import { Scene, type SceneFx, type SceneSource } from "./Scene";
 import type { RunnerSound } from "./sfx";
 import styles from "./hand-runner.module.css";
 
 const GUIDE: Record<TutorialStep, string> = {
-  left: "편 손을 왼쪽으로 빠르게 쓸어 보세요",
-  right: "이번엔 오른쪽으로 빠르게 쓸어 보세요",
-  flip: "손바닥을 뒤집어 손등을 보여 주세요 — 앞의 장벽이 열려요",
-  return: "손바닥을 다시 카메라 쪽으로 돌려 주세요",
+  left: "손날을 세우고, 손목을 꺾어 왼쪽으로 탁 쳐내 보세요",
+  right: "이번엔 오른쪽으로 탁 쳐내 보세요",
+  chop: "손날을 아래로 내려쳐 보세요 — 앞의 장벽이 열려요",
   done: "좋아요! 이제 달려 봐요",
 };
 
-/** flip 과 return 은 한 묶음 */
-const PROGRESS: Record<TutorialStep, string> = { left: "1/3", right: "2/3", flip: "3/3", return: "3/3", done: "3/3" };
+const PROGRESS: Record<TutorialStep, string> = { left: "1/3", right: "2/3", chop: "3/3", done: "3/3" };
 
 const HAND: Record<HandStatus, string> = {
   none: "손을 보여 주세요",
-  ready: "뒤집기 준비됨",
-  back: "손등이 보여요",
+  ready: "",
   busy: "",
 };
 
 /** 연습용 장벽이 서 있는 거리(m) */
 const BARRIER_Z = 12;
-/** 인정되지 않은 쓸기의 이유를 보여 주는 시간 */
+/** 인정되지 않은 손짓의 이유를 보여 주는 시간 */
 const NOTE_MS = 1500;
 /** 마지막 단계를 마친 뒤 넘어가기까지 */
 const DONE_MS = 800;
@@ -42,11 +40,11 @@ const DEV_KEYS = process.env.NODE_ENV !== "production";
 const barrier = (): LiveRow => ({ id: 0, atS: 0, z: BARRIER_Z, kind: "compound", cells: ["barrier", "barrier", "barrier"], opened: false });
 
 /**
- * 연습: 달리기 장면 위에서 왼쪽 쓸기 → 오른쪽 쓸기 → 여는 뒤집기 → 손바닥 되돌리기.
+ * 연습: 달리기 장면 위에서 왼쪽으로 쳐내기 → 오른쪽으로 쳐내기 → 내려쳐서 장벽 열기.
  * 러너는 서 있고 충돌은 없다. 끝나거나 건너뛰면(Esc) 완료 표시를 남기고 onFinish 를 부른다.
  * 개발 빌드에서는 ←/→·스페이스로도 지나갈 수 있다.
  */
-export function Tutorial({ onFinish, onSound }: { onFinish: () => void; onSound?: (sound: RunnerSound) => void }) {
+export function Tutorial({ onFinish, onSound, look }: { onFinish: () => void; onSound?: (sound: RunnerSound) => void; look?: RunnerLook }) {
   const [source] = useState<{ distanceM: number; laneX: number; invulnerable: boolean; rows: LiveRow[] }>(() => ({
     distanceM: 0,
     laneX: 1,
@@ -74,8 +72,9 @@ export function Tutorial({ onFinish, onSound }: { onFinish: () => void; onSound?
     let shownHand: HandStatus | null = null;
     let lane = 1;
     let last = performance.now();
-    let input = createInputState(frame.cards);
-    let seq = frame.cards.seq;
+    const tracker = new MotionTracker(config.runner.shoo);
+    const input = createInputState(tracker.frame);
+    let seq = tracker.frame.seq;
     let keyed = false;
     let keys: RunnerAction[] = [];
 
@@ -120,23 +119,22 @@ export function Tutorial({ onFinish, onSound }: { onFinish: () => void; onSound?
       const now = performance.now();
       const dtS = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
-      const cards = frame.cards;
+      const motion = tracker.update(frame.hands, frame.videoSize, frame.timestampMs);
 
-      const actions = readActions(cards, input);
+      const actions = readActions(motion, input);
       if (keys.length > 0) {
         actions.push(...keys);
         keys = [];
       }
-      input = createInputState(cards);
 
-      // 쓸기는 어느 단계에서든 실제로 레인을 옮긴다. 여는 뒤집기는 장벽이 서 있을 때만 듣는다
+      // 쳐내기는 어느 단계에서든 실제로 레인을 옮긴다. 내려치기는 장벽이 서 있을 때만 듣는다
       for (const a of actions) {
         if (a.type === "move") {
           const next = Math.min(2, Math.max(0, lane + a.dir));
           soundRef.current?.(next === lane ? "bumped" : "moved");
           if (next === lane) fx.current.bump = { dir: a.dir, atMs: performance.now() };
           lane = next;
-        } else if (current === "flip" && source.rows[0] && !source.rows[0].opened) {
+        } else if (current === "chop" && source.rows[0] && !source.rows[0].opened) {
           source.rows[0].opened = true;
           soundRef.current?.("opened");
         }
@@ -144,27 +142,23 @@ export function Tutorial({ onFinish, onSound }: { onFinish: () => void; onSound?
       const slide = dtS / config.runner.laneSlideS;
       source.laneX += Math.max(-slide, Math.min(slide, lane - source.laneX));
 
-      // 쓸기 단계에서 인정되지 않은 쓸기는 006 과 같은 이유 문구로 알려 준다
-      const added = Math.min(cards.seq - seq, cards.records.length);
-      seq = cards.seq;
-      if (added > 0 && (current === "left" || current === "right")) {
-        for (const r of cards.records.slice(-added).reverse()) {
-          if (r.kind !== "stroke") continue;
-          if (r.verdict !== "swipe") showNote(recordLine(r).text);
-          break;
-        }
+      // 지금 단계의 손짓이 인정되지 않았으면 이유를 알려 준다
+      if (motion.seq !== seq && motion.last) {
+        const text = motionNote(current, motion.last);
+        if (text) showNote(text);
       }
+      seq = motion.seq;
 
-      const nextHand: HandStatus = keyed ? "ready" : handStatus(cards);
+      const nextHand: HandStatus = keyed ? "ready" : handStatus(motion);
       if (nextHand !== shownHand) {
         shownHand = nextHand;
         setHand(nextHand);
       }
 
-      const next = advanceTutorial(current, current === "flip" ? actions : actions.filter((a) => a.type === "move"), nextHand);
+      const next = advanceTutorial(current, actions);
       if (next !== current) {
         current = next;
-        if (next === "flip") source.rows = [barrier()];
+        if (next === "chop") source.rows = [barrier()];
         setStep(next);
         setNote("");
         if (next === "done") {
@@ -188,7 +182,7 @@ export function Tutorial({ onFinish, onSound }: { onFinish: () => void; onSound?
   const view: SceneSource = source;
   return (
     <>
-      <Scene source={view} fx={fx} />
+      <Scene source={view} fx={fx} look={look} />
       <div className={styles.tutorial}>
         <div className={styles.guide} aria-live="polite">
           <p className={styles.progress}>연습 {PROGRESS[step]}</p>

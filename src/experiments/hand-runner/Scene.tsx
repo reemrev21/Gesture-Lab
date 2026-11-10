@@ -1,16 +1,36 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef, type RefObject } from "react";
-import type { Group, Mesh } from "three";
-import { config } from "@/lib/config";
+import { Component, Suspense, useRef, type ReactNode, type RefObject } from "react";
+import type { Group, Object3D } from "three";
 import { bumpOffset } from "@/lib/runner/fx";
 import type { LiveRow } from "@/lib/runner/game";
+import type { RunnerLook } from "@/lib/runner/look";
 import { LANES } from "@/lib/runner/types";
+import { AsphaltRoad, BarrierModel, Bloom, LampModel, NightSky, RobotRunner } from "./SceneModels";
+import {
+  City,
+  ClosedGate,
+  LANE_W,
+  LampRow,
+  LaneMarks,
+  OpenGate,
+  PlainBlock,
+  PlainLamp,
+  PlainRoad,
+  PlainRunner,
+  SKY,
+  Sidewalks,
+  VIEW,
+} from "./SceneParts";
 
 /**
- * 러너 뒤 위쪽에서 내려다보는 3레인 트랙. 매 프레임 source(뮤터블)를 읽어 메시에 직접 쓴다 (React 리렌더 0회).
+ * 러너 뒤 위쪽에서 내려다보는 3레인 밤 도로. 매 프레임 source(뮤터블)를 읽어 메시에 직접 쓴다 (React 리렌더 0회).
  * 러너는 z = 0 에 서 있고 줄이 −z 쪽에서 다가온다.
+ *
+ * 그래픽 단계(look): basic 은 코드로만, model 은 러너·방호벽을 3D 모델로, real 은 거기에 실사 도로·야경 조명·빛 번짐.
+ * 어느 단계든 신호는 같다: 밝은 방호벽은 피하고, 노란 차단판은 내려쳐 열면 초록 문틀이 된다.
+ * 모델을 불러오는 동안과 불러오지 못했을 때는 basic 으로 보여 준다.
  */
 
 /** 장면이 읽는 값. RunnerGame 이 그대로 맞고, 튜토리얼은 같은 모양의 객체를 넘긴다 */
@@ -26,83 +46,106 @@ export interface SceneFx {
   bump: { dir: -1 | 1; atMs: number } | null;
 }
 
-const LANE_W = 1.7;
-const TRACK_W = LANE_W * 3;
-const VIEW = config.runner.viewDistanceM;
-const TRACK_LEN = VIEW + 12;
-const STRIPE_GAP = 4;
-const STRIPE_N = Math.ceil(TRACK_LEN / STRIPE_GAP) + 1;
+interface SceneProps {
+  source: SceneSource;
+  hidden?: RefObject<boolean>;
+  fx?: RefObject<SceneFx>;
+  look?: RunnerLook;
+}
+
 /** 한 화면에 그릴 수 있는 줄 수 (가장 촘촘할 때도 60m 안에 8줄을 넘지 않는다) */
 const POOL = 12;
 
-const BG = "#07080b";
-const TRACK = "#14161c";
-const RULE = "#3a3e49";
-const STRIPE = "#1d2029";
-const BLOCK = "#e8e8e8";
-const BARRIER = "#ffb020";
-const OPENED = "#4fe08f";
-const RUNNER = "#ffffff";
-
 const laneToX = (lane: number) => (lane - 1) * LANE_W;
 
-export function Scene({ source, hidden, fx }: { source: SceneSource; hidden?: RefObject<boolean>; fx?: RefObject<SceneFx> }) {
+export function Scene({ source, hidden, fx, look = "basic" }: SceneProps) {
+  const basic = <Stage look="basic" source={source} hidden={hidden} fx={fx} />;
   return (
     <Canvas
-      dpr={[1, 2]}
-      camera={{ position: [0, 4.6, 6.2], fov: 52, near: 0.1, far: VIEW + 30 }}
+      shadows
+      dpr={look === "real" ? [1, 1.5] : [1, 2]}
+      camera={{ position: [0, 4.6, 6.2], fov: 52, near: 0.1, far: VIEW + 60 }}
       gl={{ antialias: true }}
       onCreated={({ camera }) => camera.lookAt(0, 0.4, -9)}
       style={{ position: "absolute", inset: 0 }}
     >
-      <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, VIEW * 0.45, VIEW]} />
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 8, 5]} intensity={1.6} />
-      <Track />
-      <Rig source={source} hidden={hidden} fx={fx} />
+      {look === "basic" ? (
+        basic
+      ) : (
+        <LoadGuard key={look} fallback={basic}>
+          <Suspense fallback={basic}>
+            <Stage look={look} source={source} hidden={hidden} fx={fx} />
+          </Suspense>
+        </LoadGuard>
+      )}
     </Canvas>
   );
 }
 
-function Track() {
-  const z = 6 - TRACK_LEN / 2;
+/** 에셋을 불러오지 못하면 코드로 그린 장면으로 계속 간다 */
+class LoadGuard extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+function Stage({ look, source, hidden, fx }: Required<Pick<SceneProps, "look" | "source">> & Pick<SceneProps, "hidden" | "fx">) {
+  const real = look === "real";
+  const model = look !== "basic";
   return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, z]}>
-        <planeGeometry args={[TRACK_W, TRACK_LEN]} />
-        <meshStandardMaterial color={TRACK} roughness={0.9} />
-      </mesh>
-      {/* 레인 경계선과 바깥 테두리 */}
-      {[-1.5, -0.5, 0.5, 1.5].map((k) => (
-        <mesh key={k} rotation={[-Math.PI / 2, 0, 0]} position={[k * LANE_W, 0.01, z]}>
-          <planeGeometry args={[Math.abs(k) > 1 ? 0.1 : 0.05, TRACK_LEN]} />
-          <meshBasicMaterial color={RULE} />
-        </mesh>
-      ))}
-    </group>
+    <>
+      <color attach="background" args={[SKY]} />
+      <fog attach="fog" args={[SKY, VIEW * 0.5, VIEW + 10]} />
+      {real && <NightSky />}
+      <hemisphereLight args={["#8fa6d8", "#141821", real ? 0.35 : 0.9]} />
+      <directionalLight
+        position={[7, 14, 5]}
+        intensity={real ? 1.5 : 1.9}
+        color="#cfdcff"
+        castShadow
+        shadow-mapSize={real ? [2048, 2048] : [1024, 1024]}
+        shadow-camera-left={-10}
+        shadow-camera-right={10}
+        shadow-camera-top={34}
+        shadow-camera-bottom={-12}
+        shadow-camera-far={70}
+        shadow-bias={-0.0004}
+      />
+
+      {real ? <AsphaltRoad source={source} /> : <PlainRoad />}
+      <LaneMarks source={source} />
+      <Sidewalks />
+      <City source={source} />
+      <LampRow source={source}>{(side) => (real ? <LampModel /> : <PlainLamp side={side} />)}</LampRow>
+
+      <Rig source={source} hidden={hidden} fx={fx} block={model ? <BarrierModel /> : <PlainBlock />}>
+        {model ? <RobotRunner source={source} /> : <PlainRunner source={source} />}
+      </Rig>
+      {real && <Bloom />}
+    </>
   );
 }
 
-function Rig({ source, hidden, fx }: { source: SceneSource; hidden?: RefObject<boolean>; fx?: RefObject<SceneFx> }) {
+/** 러너와 장애물 줄을 source 에 맞춰 움직인다. 생김새(block, children = 러너 몸)는 단계가 정한다 */
+function Rig({ source, hidden, fx, block, children }: Pick<SceneProps, "source" | "hidden" | "fx"> & { block: ReactNode; children: ReactNode }) {
   const runner = useRef<Group>(null);
-  const stripes = useRef<Group>(null);
   const rowRefs = useRef<(Group | null)[]>([]);
   // [줄][레인] → 블록, 닫힌 장벽, 열린 장벽
-  const cellRefs = useRef<({ block: Mesh | null; closed: Mesh | null; opened: Group | null } | undefined)[][]>([]);
+  const cellRefs = useRef<(Record<Part, Object3D | null> | undefined)[][]>([]);
 
   useFrame(({ clock }) => {
     const distance = source.distanceM;
-
-    // 바닥 무늬가 달린 거리만큼 다가온다
-    if (stripes.current) stripes.current.position.z = distance % STRIPE_GAP;
 
     if (runner.current) {
       const x = source.laneX;
       const bump = fx?.current.bump;
       const nudge = bump ? bumpOffset((performance.now() - bump.atMs) / 1000, bump.dir) : 0;
       runner.current.position.x = laneToX(x + nudge);
-      runner.current.position.y = Math.abs(Math.sin(distance * 1.3)) * 0.14;
+      runner.current.position.y = Math.abs(Math.sin(distance * 1.2)) * 0.06;
       // 옮겨 가는 쪽으로 살짝 기운다
       runner.current.rotation.z = (x - Math.round(x)) * 0.5;
       runner.current.visible = !source.invulnerable || Math.floor(clock.elapsedTime * 12) % 2 === 0;
@@ -127,24 +170,13 @@ function Rig({ source, hidden, fx }: { source: SceneSource; hidden?: RefObject<b
     }
   });
 
-  const setCell = (i: number, lane: number, part: "block" | "closed" | "opened", value: Mesh | Group | null) => {
+  const cell = (i: number, lane: number, part: Part) => (value: Object3D | null) => {
     const row = (cellRefs.current[i] ??= []);
-    const cell = (row[lane] ??= { block: null, closed: null, opened: null });
-    if (part === "opened") cell.opened = value as Group | null;
-    else cell[part] = value as Mesh | null;
+    (row[lane] ??= { block: null, closed: null, opened: null })[part] = value;
   };
 
   return (
     <>
-      <group ref={stripes}>
-        {Array.from({ length: STRIPE_N }, (_, k) => (
-          <mesh key={k} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 6 - k * STRIPE_GAP]}>
-            <planeGeometry args={[TRACK_W, 0.5]} />
-            <meshBasicMaterial color={STRIPE} />
-          </mesh>
-        ))}
-      </group>
-
       {Array.from({ length: POOL }, (_, i) => (
         <group
           key={i}
@@ -155,28 +187,12 @@ function Rig({ source, hidden, fx }: { source: SceneSource; hidden?: RefObject<b
         >
           {LANES.map((lane) => (
             <group key={lane} position={[laneToX(lane), 0, 0]}>
-              {/* 블록: 밝은 상자. 뒤집어도 열리지 않는다 */}
-              <mesh ref={(el) => setCell(i, lane, "block", el)} position={[0, 0.6, 0]}>
-                <boxGeometry args={[LANE_W * 0.82, 1.2, 0.9]} />
-                <meshStandardMaterial color={BLOCK} roughness={0.6} />
-              </mesh>
-              {/* 닫힌 장벽: 레인을 막는 높고 얇은 주황 판 */}
-              <mesh ref={(el) => setCell(i, lane, "closed", el)} position={[0, 1.05, 0]}>
-                <boxGeometry args={[LANE_W * 0.94, 2.1, 0.14]} />
-                <meshStandardMaterial color={BARRIER} emissive={BARRIER} emissiveIntensity={0.35} roughness={0.4} />
-              </mesh>
-              {/* 열린 장벽: 판이 사라지고 양옆 기둥과 위 가로대만 남은 초록 문틀 */}
-              <group ref={(el) => setCell(i, lane, "opened", el)}>
-                {[-1, 1].map((side) => (
-                  <mesh key={side} position={[side * LANE_W * 0.45, 1.05, 0]}>
-                    <boxGeometry args={[0.1, 2.1, 0.1]} />
-                    <meshStandardMaterial color={OPENED} emissive={OPENED} emissiveIntensity={0.5} />
-                  </mesh>
-                ))}
-                <mesh position={[0, 2.1, 0]}>
-                  <boxGeometry args={[LANE_W * 0.94, 0.1, 0.1]} />
-                  <meshStandardMaterial color={OPENED} emissive={OPENED} emissiveIntensity={0.5} />
-                </mesh>
+              <group ref={cell(i, lane, "block")}>{block}</group>
+              <group ref={cell(i, lane, "closed")}>
+                <ClosedGate />
+              </group>
+              <group ref={cell(i, lane, "opened")}>
+                <OpenGate />
               </group>
             </group>
           ))}
@@ -184,20 +200,15 @@ function Rig({ source, hidden, fx }: { source: SceneSource; hidden?: RefObject<b
       ))}
 
       <group ref={runner}>
-        <mesh position={[0, 0.55, 0]}>
-          <capsuleGeometry args={[0.28, 0.5, 6, 14]} />
-          <meshStandardMaterial color={RUNNER} roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 1.28, 0]}>
-          <sphereGeometry args={[0.22, 18, 14]} />
-          <meshStandardMaterial color={RUNNER} roughness={0.5} />
-        </mesh>
+        {children}
         {/* 발밑 표시: 판정 레인이 어디인지 */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
           <ringGeometry args={[0.42, 0.5, 28]} />
-          <meshBasicMaterial color={RUNNER} transparent opacity={0.5} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.5} />
         </mesh>
       </group>
     </>
   );
 }
+
+type Part = "block" | "closed" | "opened";

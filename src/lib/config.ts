@@ -252,9 +252,9 @@ export const config = {
       coastPx: 20,
     },
   },
-  /** 핸드 러너(022). 손짓 판정은 cards 를 그대로 읽고, 여기는 게임 규칙의 튜닝 시작값만 둔다 */
+  /** 핸드 러너(022). 게임 규칙과 러너 전용 손짓(shoo)의 튜닝 시작값 */
   runner: {
-    /** 레인 한 칸을 미끄러지는 시간. 판정용 레인은 쓸기 확정 즉시 바뀐다 */
+    /** 레인 한 칸을 미끄러지는 시간. 판정용 레인은 쳐내기 확정 즉시 바뀐다 */
     laneSlideS: 0.15,
     /** 이 거리 안의 줄만 그리고, 여는 뒤집기의 대상이 된다 */
     viewDistanceM: 60,
@@ -270,5 +270,19 @@ export const config = {
     fair: { minVisibleS: 1.8, reverseGapS: 1.2, flipGapS: 2.0, doubleMoveGapFactor: 2 },
     /** 카운트다운, 손이 안 보여 멈추기까지, 다시 보인 뒤 이어 가기까지, 한 프레임에 진행시키는 최대 시간 */
     clock: { countdownS: 3, lostS: 0.5, resumeS: 1.0, maxDtS: 0.1 },
+    /**
+     * 손짓(shoo.ts): 손날을 세워 옆으로 쳐내면 한 칸, 아래로 내려치면 장벽이 열린다. 웹캠으로 맞춰 가는 시작값.
+     * 쳐내기는 손끝 방향이 기우는 각도(rad)·속도(rad/s), 내려치기는 손 길이(손목~가운데 손가락 뿌리) 단위의 거리·속도.
+     * 가벼운 손짓(손목만 15° 남짓 까딱, 손 길이 절반쯤 툭 내려치기)도 잡히도록 낮게 둔 값이다.
+     * 잘 안 잡히면 minPeakSpeed·minAngle·minTravel 을 내리고, 헛잡히면 올린다
+     */
+    shoo: {
+      flick: { startSpeed: 1.2, minPeakSpeed: 2, minAngle: 0.22, endRatio: 0.4, maxDurationS: 0.5, homeTolerance: 0.1 },
+      chop: { startSpeed: 1.5, minPeakSpeed: 2.5, minTravel: 0.45, verticalRatio: 1.5, endRatio: 0.4, maxDurationS: 0.5 },
+      chopGuardS: 0.15,
+      smoothing: 0.6,
+      maxGapS: 0.15,
+      minLengthRatio: 0.6,
+    },
   },
 };

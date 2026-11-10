@@ -10,8 +10,7 @@ export type { HudRefs } from "./useRunnerLoop";
 
 const HAND: Record<HandStatus, string> = {
   none: "손을 보여 주세요",
-  ready: "뒤집기 준비됨",
-  back: "손바닥을 다시 보여 주세요",
+  ready: "",
   busy: "",
 };
 

@@ -4,7 +4,7 @@ import { createCourse, distanceAt, speedAt } from "./course";
 import type { Lane, Row } from "./types";
 
 /**
- * 한 판의 상태 진행: 레인 이동, 여는 뒤집기, 줄 도착 판정, 점수·콤보, 방식별 충돌 규칙.
+ * 한 판의 상태 진행: 레인 이동, 장벽 열기(내려치기), 줄 도착 판정, 점수·콤보, 방식별 충돌 규칙.
  * React·시계·손짓과 무관하다. 바깥(루프)이 흐른 시간과 그 프레임의 동작을 넣어 준다.
  */
 
@@ -21,7 +21,7 @@ export type RunnerEvent =
   | { type: "finished" };
 
 export interface LiveRow extends Row {
-  /** 여는 뒤집기로 이 줄의 장벽이 열렸는가 */
+  /** 내려치기로 이 줄의 장벽이 열렸는가 */
   opened: boolean;
 }
 
@@ -85,7 +85,7 @@ export class RunnerGame {
   get speed(): number {
     return speedAt(this.mode, this._timeS) * (this.slowLeftS > 0 ? config.runner.crash.slowFactor : 1);
   }
-  /** 판정용 레인. 쓸기 확정 즉시 목적지 */
+  /** 판정용 레인. 쳐내기 확정 즉시 목적지 */
   get lane(): Lane {
     return this._lane;
   }

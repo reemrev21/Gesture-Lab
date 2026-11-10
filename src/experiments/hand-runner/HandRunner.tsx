@@ -6,12 +6,13 @@ import type { RunnerMode } from "@/lib/rank/types";
 import type { ClockPhase } from "@/lib/runner/clock";
 import { RunnerGame, type RunnerEvent, type RunnerResult } from "@/lib/runner/game";
 import type { HandStatus } from "@/lib/runner/input";
+import { readLook, writeLook, type RunnerLook } from "@/lib/runner/look";
 import { readBest, tutorialDone } from "@/lib/runner/records";
 import { ModeSelect } from "./ModeSelect";
 import { PlayHud } from "./PlayHud";
 import { RecordBurst } from "./RecordBurst";
 import { Result } from "./Result";
-import { Scene, type SceneFx } from "./Scene";
+import { Scene, type SceneFx, type SceneSource } from "./Scene";
 import { createRunnerSfx, type RunnerSfx } from "./sfx";
 import { Tutorial } from "./Tutorial";
 import { useRunnerLoop } from "./useRunnerLoop";
@@ -27,11 +28,27 @@ type Stage =
 /** 판마다 다른 코스. 사용자 동작(클릭·키) 안에서만 부른다 */
 const newSeed = () => (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
 
+/** 방식 고르기 뒤로 보이는 장면: 장애물 없이 달리기만 한다 (그래픽 단계를 바꾸면 바로 보인다) */
+const PREVIEW: SceneSource = {
+  get distanceM() {
+    return (performance.now() / 1000) * 8;
+  },
+  laneX: 1,
+  invulnerable: false,
+  rows: [],
+};
+
 /** 022 핸드 러너: 방식 고르기 → (연습) → 달리기 → 결과·랭킹 */
 export default function HandRunner() {
   const [stage, setStage] = useState<Stage>({ kind: "select" });
   const [sfx] = useState(createRunnerSfx);
   const [muted, setMuted] = useState(() => sfx.muted);
+  const [look, setLook] = useState<RunnerLook>(readLook);
+
+  const chooseLook = useCallback((next: RunnerLook) => {
+    writeLook(next);
+    setLook(next);
+  }, []);
 
   const start = useCallback((mode: RunnerMode, round: number) => {
     setStage({ kind: "play", mode, round, seed: newSeed() });
@@ -74,15 +91,21 @@ export default function HandRunner() {
   return (
     <div className={styles.root}>
       {stage.kind === "select" ? (
-        <ModeSelect
+        <>
+          <Scene source={PREVIEW} look={look} />
+          <ModeSelect
+          look={look}
+          onLook={chooseLook}
           onSelect={select}
           onPractice={() => {
             sfx.unlock();
             setStage({ kind: "tutorial", mode: null });
           }}
         />
+        </>
       ) : stage.kind === "tutorial" ? (
         <Tutorial
+          look={look}
           onSound={(s) => sfx.play(s)}
           onFinish={() => (stage.mode ? start(stage.mode, 1) : setStage({ kind: "select" }))}
         />
@@ -91,6 +114,7 @@ export default function HandRunner() {
           key={`${stage.mode}-${stage.round}`}
           mode={stage.mode}
           seed={stage.seed}
+          look={look}
           sfx={sfx}
           muted={muted}
           onToggleMuted={toggleMuted}
@@ -108,6 +132,7 @@ export default function HandRunner() {
 function Round({
   mode,
   seed,
+  look,
   sfx,
   muted,
   onToggleMuted,
@@ -118,6 +143,7 @@ function Round({
 }: {
   mode: RunnerMode;
   seed: number;
+  look: RunnerLook;
   sfx: RunnerSfx;
   muted: boolean;
   onToggleMuted: () => void;
@@ -177,7 +203,7 @@ function Round({
 
   return (
     <>
-      <Scene source={game} hidden={hidden} fx={fx} />
+      <Scene source={game} hidden={hidden} fx={fx} look={look} />
       <div key={crashes} className={styles.flash} data-on={crashes > 0 ? "1" : "0"} />
       <PlayHud
         mode={mode}

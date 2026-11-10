@@ -5,10 +5,10 @@ export type Lane = 0 | 1 | 2;
 
 export const LANES: readonly Lane[] = [0, 1, 2];
 
-/** 한 줄의 레인 하나: 빈 칸 / 블록(피해야 함) / 장벽(뒤집어 열거나 피함) */
+/** 한 줄의 레인 하나: 빈 칸 / 블록(피해야 함) / 장벽(내려쳐 열거나 피함) */
 export type Cell = "empty" | "block" | "barrier";
 
-/** block = 블록 줄, barrier = 장벽 줄(빈 레인 있음), compound = 빈 레인 없는 줄(뒤집기 필수) */
+/** block = 블록 줄, barrier = 장벽 줄(빈 레인 있음), compound = 빈 레인 없는 줄(열기 필수) */
 export type RowKind = "block" | "barrier" | "compound";
 
 export interface Row {
