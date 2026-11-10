@@ -15,6 +15,8 @@ import { frame, type HandSample } from "./frame";
 import { emitHandPunch, emitPunch } from "./punch-events";
 import type { DetectionInfo } from "./vision/hand-tracker";
 import { takeZoomReset } from "./zoom-reset";
+import { CardsTracker, type CardHandInput } from "./gesture/cards";
+import { takeCardReset } from "./card-reset";
 
 /**
  * 인식 결과 → frame 갱신.
@@ -28,6 +30,7 @@ export class HandPipeline {
   private twoHand = new TwoHandPunchTracker();
   private zoom = new ZoomTracker({ ...config.zoom, pinch: config.pinch });
   private pens = new TwoPenTracker({ filter: config.penFilter, point: config.point, poke: config.poke });
+  private cards = new CardsTracker({ ...config.cards, pinch: config.pinch });
   private pinches = new TwoPinchPoints(config.pinchFilter);
 
   update(result: HandLandmarkerResult, info: DetectionInfo, video: Size, viewport: Size): void {
@@ -157,6 +160,22 @@ export class HandPipeline {
     frame.zoom = this.zoom.update(
       { Left: zoomHand(both.Left), Right: zoomHand(both.Right), duplicate: both.duplicate },
       video,
+      info.timestampMs,
+    );
+
+    // 쓸기와 뒤집기(006): 손마다 편 손·손바닥 방향·속도·집게로 쓸기와 뒤집기를 판정한다. 초기화 요청은 여기서 꺼내 간다.
+    if (takeCardReset()) this.cards.reset();
+    frame.cards = this.cards.update(
+      hands.filter((h) => h.world).map((h): CardHandInput => ({
+        handedness: h.handedness,
+        score: h.score,
+        landmarks: h.landmarks,
+        world: h.world,
+        screen: videoToScreen(cursorAnchor(h.landmarks, "palmCenter"), video, viewport),
+        pinchRatio: pinchRatio2D(h.landmarks, video),
+      })),
+      video,
+      info.frameTimeS,
       info.timestampMs,
     );
   }

@@ -1,0 +1,676 @@
+.root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 영상 위에서도 좌우 숫자가 읽히도록 양쪽 가장자리를 어둡게 (007 과 같다) */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.78),
+    rgba(0, 0, 0, 0) 32%,
+    rgba(0, 0, 0, 0) 68%,
+    rgba(0, 0, 0, 0.78)
+  );
+}
+
+/* ---------- 가운데 무대: 판정 표시줄 · 카드 · 번호 ---------- */
+
+.stage {
+  position: absolute;
+  top: 72px;
+  right: 0;
+  bottom: 200px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* 가장 최근 판정 한 줄. 1.5초 뒤 스크립트가 data-visible 을 뗀다 */
+.line {
+  min-height: 1.3em;
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.line[data-visible] {
+  opacity: 1;
+}
+
+.line[data-accepted] {
+  color: var(--signal);
+}
+
+/* 카드 크기의 상자. 원근은 여기 두고 카드가 그 안에서 rotateY 로 돈다 */
+.deck {
+  position: relative;
+  width: min(30vw, 36vh);
+  aspect-ratio: 5 / 7;
+  perspective: 1200px;
+}
+
+/* 뒤에 겹친 두 장: 조금 작게, 아래로 밀고, 어둡게 */
+.under {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--level-1);
+  border-radius: 18px;
+  background: var(--panel);
+  transform: translateY(4%) scale(0.96);
+  opacity: 0.7;
+}
+
+.under[data-depth="2"] {
+  border-color: var(--level-0);
+  transform: translateY(8%) scale(0.92);
+  opacity: 0.45;
+}
+
+/* 회전(rotateY)은 매 프레임 스크립트가 쓴다 */
+.card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  backface-visibility: hidden;
+}
+
+.front {
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  padding: 10%;
+}
+
+.glyph {
+  width: 62%;
+  height: auto;
+  max-height: 60%;
+  color: var(--line);
+}
+
+.title {
+  font-family: var(--display);
+  font-size: clamp(22px, 3vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* 뒷면은 미리 돌려 두어 카드가 180° 돌면 보인다 */
+.back {
+  justify-content: space-between;
+  padding: 12%;
+  transform: rotateY(180deg);
+}
+
+.backText {
+  font-family: var(--body);
+  font-size: clamp(15px, 1.6vw, 20px);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.refs {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 넘긴 카드: 쓴 방향으로 날아가며 사라진다. 끝나면 React 가 지운다 */
+.flyer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: fly-left 0.4s ease-in forwards;
+}
+
+.flyer[data-dir="right"] {
+  animation-name: fly-right;
+}
+
+@keyframes fly-left {
+  to {
+    opacity: 0;
+    transform: translateX(-120vw) rotateZ(-12deg);
+  }
+}
+
+@keyframes fly-right {
+  to {
+    opacity: 0;
+    transform: translateX(120vw) rotateZ(12deg);
+  }
+}
+
+.face {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- 좌우 기둥: 손별 측정기 ---------- */
+
+.side {
+  position: absolute;
+  top: 160px;
+  bottom: 220px;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 40px);
+  max-width: calc(50% - var(--gutter) - min(15vw, 18vh));
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  transition: border-color 0.15s;
+}
+
+.side[data-hand="Left"] {
+  left: var(--gutter);
+}
+
+/* 오른손은 좌우를 뒤집어 화면 바깥쪽에 게이지가 오도록 */
+.side[data-hand="Right"] {
+  right: var(--gutter);
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+/* 카드를 돌리고 있는 손 */
+.side[data-turning] {
+  border-color: var(--signal);
+}
+
+.gauges {
+  display: flex;
+  gap: 84px;
+  height: min(36vh, 300px);
+}
+
+.side[data-hand="Right"] .gauges {
+  flex-direction: row-reverse;
+}
+
+.track {
+  position: relative;
+  width: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* 게이지 이름: 트랙 바로 아래 */
+.trackName {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--level-ramp);
+  clip-path: inset(100% 0 0 0);
+  opacity: 0.85;
+}
+
+.gaugeTick {
+  position: absolute;
+  left: 100%;
+  width: 8px;
+  border-top: 1px solid var(--muted);
+}
+
+.gaugeTick[data-strong] {
+  width: 12px;
+  border-top: 2px solid var(--line);
+}
+
+.tickLabel {
+  position: absolute;
+  top: -0.8em;
+  left: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.side[data-hand="Right"] .gaugeTick {
+  right: 100%;
+  left: auto;
+}
+
+.side[data-hand="Right"] .tickLabel {
+  right: 16px;
+  left: auto;
+}
+
+.readout {
+  min-width: 0;
+  padding-left: 40px;
+}
+
+.side[data-hand="Right"] .readout {
+  padding-right: 40px;
+  padding-left: 0;
+}
+
+.sideHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.side[data-hand="Right"] .sideHead {
+  justify-content: flex-end;
+}
+
+.sideName {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.sideState {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sideState::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.sideState[data-state="open"],
+.sideState[data-state="swing"],
+.sideState[data-state="turning"],
+.sideState[data-state="pinched"] {
+  color: var(--line);
+}
+
+.sideState[data-state="swing"]::before,
+.sideState[data-state="turning"]::before,
+.sideState[data-state="pinched"]::before {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.sideState[data-state="lost"]::before {
+  border-style: dashed;
+}
+
+.facing {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.values {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.valueLabel {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.number {
+  font-family: var(--display);
+  font-size: clamp(30px, 3.6vw, 52px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 손을 따라다니는 칩과 고리 (007 과 같다) ---------- */
+
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+  will-change: transform;
+}
+
+.anchor[data-visible] {
+  opacity: 1;
+}
+
+.ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.anchor[data-state="swing"] .ring,
+.anchor[data-state="turning"] .ring,
+.anchor[data-state="pinched"] .ring {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.anchor[data-state="other"] .ring {
+  border-color: var(--muted);
+}
+
+.anchor[data-state="lost"] .ring {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+
+.chip {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 12px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.anchor[data-state="lost"] .chip {
+  border-style: dashed;
+}
+
+.chipName {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.chipState {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.anchor[data-state="swing"] .chipState,
+.anchor[data-state="turning"] .chipState,
+.anchor[data-state="pinched"] .chipState {
+  color: var(--line);
+}
+
+/* ---------- 아래 판: 안내 · 속도 자 · 개수 ---------- */
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 14px var(--gutter) 22px;
+  border-top: 1px solid var(--rule);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.6));
+  pointer-events: auto;
+}
+
+.hintRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.hint {
+  color: var(--line);
+  font-size: 15px;
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--line);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reset kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--rule);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panelBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 48px;
+  margin-top: 12px;
+}
+
+.ruler {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.rulerHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rulerTitle {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.rulerNote {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 자: 0 ~ 4 m/s. 가로선 위는 넘김, 아래는 무시 */
+.rulerTrack {
+  position: relative;
+  height: 40px;
+  margin-top: 8px;
+  background: linear-gradient(var(--muted), var(--muted)) 0 50% / 100% 1px no-repeat;
+}
+
+.rulerLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--muted);
+}
+
+.rulerLine[data-strong] {
+  border-left: 2px solid var(--line);
+}
+
+.rulerLineLabel {
+  position: absolute;
+  top: -2px;
+  left: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 눈금 삼각형: 넘김은 선 위에 채움, 무시는 선 아래에 빈 것. 가장 최근 것만 밝게 */
+.tick {
+  position: absolute;
+  top: calc(50% + 3px);
+  width: 10px;
+  height: 9px;
+  overflow: visible;
+  transform: translateX(-50%);
+}
+
+.tick path {
+  fill: none;
+  stroke: var(--level-1);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.tick[data-accepted] {
+  top: calc(50% - 12px);
+}
+
+.tick[data-accepted] path {
+  fill: var(--level-2);
+  stroke: var(--level-2);
+}
+
+.tick[data-latest] path {
+  stroke: var(--signal);
+}
+
+.tick[data-latest][data-accepted] path {
+  fill: var(--signal);
+}
+
+/* 지금 가장 빠른 손의 속도 */
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--signal);
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.rulerEnds {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.counts {
+  display: grid;
+  gap: 6px;
+}
+
+.countRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.countTitle {
+  min-width: 3.5em;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.countItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.countLabel {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.countValue {
+  font-family: var(--display);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.countItem[data-zero] .countValue {
+  color: var(--muted);
+}
+
+/* 좁은 화면: 카드와 겹치는 좌우 기둥은 숨기고 칩·자만 남긴다 */
+@media (max-width: 760px) {
+  .side,
+  .shade {
+    display: none;
+  }
+
+  .stage {
+    top: 96px;
+    bottom: 340px;
+  }
+
+  .deck {
+    width: min(58vw, 28vh);
+  }
+
+  .panelBody {
+    gap: 10px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flyer {
+    animation-duration: 0.01s;
+  }
+}

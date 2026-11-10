@@ -6,6 +6,7 @@ import { emptyHandMeasure, type HandMeasure } from "./gesture/two-hand";
 import { emptyTwoPen, type TwoPenFrame } from "./gesture/two-pen";
 import { emptyTwoPinch, type TwoPinchFrame } from "./gesture/two-pinch";
 import { emptyZoomFrame, type ZoomFrame } from "./gesture/zoom";
+import { emptyCardsFrame, type CardsFrame } from "./gesture/cards";
 
 /**
  * 매 프레임 바뀌는 손 추적 데이터 (transient state).
@@ -69,6 +70,8 @@ export interface FrameState {
   zoom: ZoomFrame;
   /** 허공 그림판 펜 (008). 왼손·오른손을 따로 잰다 */
   pens: TwoPenFrame;
+  /** 쓸기와 뒤집기 (006). 왼손·오른손을 따로 잰 쓸기·뒤집기와 판정 기록 */
+  cards: CardsFrame;
   /** 왼손·오른손 집기 지점과 집게 비율 (명화 퍼즐) */
   pinches: TwoPinchFrame;
   videoSize: Size;
@@ -106,6 +109,7 @@ function createInitialFrame(): FrameState {
     byHand: { Left: emptyHandMeasure(), Right: emptyHandMeasure(), duplicate: false },
     zoom: emptyZoomFrame(),
     pens: emptyTwoPen(),
+    cards: emptyCardsFrame(),
     pinches: emptyTwoPinch(),
     videoSize: { width: 0, height: 0 },
     timestampMs: 0,

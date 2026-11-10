@@ -6,6 +6,7 @@ import type { PokeOptions } from "./gesture/poke";
 import type { ElevationOptions, TouchOptions } from "./sculpt/hands";
 import type { NormRect } from "./gesture/types";
 import type { ZoomOptions } from "./gesture/zoom";
+import type { CardsOptions } from "./gesture/cards";
 
 export const config = {
   camera: { width: 1280, height: 720, frameRate: 30 },
@@ -100,6 +101,44 @@ export const config = {
     /** 손을 뗐을 때 카메라가 점토 키에 맞춰 물러나는 속도(1/s) */
     reframeRate: 1.5,
   },
+
+  /** 쓸기와 뒤집기(006). 값의 근거는 docs/superpowers/specs/2026-11-09-swipe-flip-design.md 5절 */
+  cards: {
+    /** 편 손: 점수(1 − 가장 접힌 손가락) 히스테리시스와 유지 시간. enter 를 올리면 손가락을 더 곧게 펴야 한다 */
+    open: { enter: 0.6, exit: 0.4, enterHoldS: 0.05, exitHoldS: 0.08, maxGapS: 0.25 },
+    /**
+     * 쓸기: startSpeed 를 넘으면 스트로크 시작, minPeakSpeed·minAccel 을 못 넘으면 느림·완만으로 무시.
+     * horizontalRatio 를 올리면 비스듬한 쓸기를 더 많이 버리고, returnWindowS 를 늘리면 되돌림으로 보는 시간이 길어진다
+     */
+    swipe: {
+      minFacing: 0.7,
+      startSpeed: 0.8,
+      endRatio: 0.4,
+      minPeakSpeed: 1.2,
+      minAccel: 8,
+      horizontalRatio: 1.5,
+      minDistance: 0.12,
+      maxDurationS: 0.7,
+      returnWindowS: 0.8,
+      cooldownS: 0.3,
+      maxSpeed: 8,
+      smoothing: 0.6,
+      maxGapS: 0.15,
+    },
+    /** 손바닥 돌리기: armFacing ≈ 32° 안에서 장전, startFacing ≈ 45° 에서 시작, −commitFacing ≈ 100° 에서 뒤집기 확정 */
+    turn: {
+      armFacing: 0.85,
+      armHoldS: 0.1,
+      startFacing: 0.7,
+      commitFacing: 0.17,
+      timeoutS: 2.0,
+      facingSmoothing: 0.5,
+      lostGraceS: 0.2,
+    },
+    /** 집게 뒤집기: 손바닥이 이보다 기울면(≈ 60°) 엄지·검지가 겹쳐 보인 것으로 보고 무시 */
+    pinchFlip: { minFacing: 0.5 },
+    maxRecords: 200,
+  } satisfies Omit<CardsOptions, "pinch">,
 
   /** 허공 미술관: 집게 끌기·두 손 줌·탭. 시작값이며 화면의 조절판(T)에서 바꿀 수 있다 */
   gallery: {

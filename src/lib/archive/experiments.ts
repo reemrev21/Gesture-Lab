@@ -133,13 +133,23 @@ export const experiments: Experiment[] = [
     defaults: { debug: false },
   },
   {
-    slug: "card-swipe",
+    slug: "swipe-flip",
     no: "006",
-    title: "카드 넘기기",
+    title: "쓸기와 뒤집기",
     kind: "research",
-    status: "planned",
-    summary: "편 손을 옆으로 쓸어 카드를 넘깁니다. 넘기려는 동작과 그냥 손을 옮긴 것을 구분합니다.",
+    status: "live",
+    since: "2026-11",
+    summary:
+      "편 손을 옆으로 쓸어 카드를 넘기고, 손바닥을 뒤집거나 집게를 놓아 카드를 뒤집습니다. 넘기려는 동작과 손을 옮긴 것, 돌린 것을 구분합니다.",
     glyph: { pose: "open", rotate: -32 },
+    howTo: [
+      "카메라에서 50cm~1m 떨어져 편 손을 보여 주세요.",
+      "편 손을 옆으로 빠르게 쓸면 카드가 넘어갑니다. 왼쪽은 다음 카드, 오른쪽은 이전 카드입니다.",
+      "손바닥을 보이다가 손등이 보이게 돌리면 카드가 따라 돌다가 뒤집힙니다.",
+      "엄지와 검지를 모았다 놓아도 카드가 뒤집힙니다.",
+      "넘기지 못한 움직임은 이유가 카드 위와 아래 자에 기록됩니다. R 키로 기록과 카드를 처음으로 돌립니다.",
+    ],
+    defaults: { debug: false },
   },
   {
     slug: "two-hand-zoom",
