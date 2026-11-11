@@ -351,6 +351,7 @@ export const experiments: Experiment[] = [
     title: "허공 박물관",
     kind: "experience",
     status: "live",
+    wip: "다듬는 중이에요",
     since: "2026-11",
     summary:
       "어두운 박물관에서 세계의 유물을 손으로 돌려 봅니다. 허공 미술관처럼 엄지·검지로 진열대를 짧게 집으면 날아가고, 집어서 끌면 어느 방향으로든 돌고, 두 손으로 집어 벌리면 코앞까지 다가옵니다.",
