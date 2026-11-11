@@ -291,7 +291,7 @@ export const experiments: Experiment[] = [
     slug: "gesture-globe",
     no: "014",
     title: "손짓 지구본",
-    kind: "research",
+    kind: "experience",
     status: "live",
     since: "2026-11",
     summary:
