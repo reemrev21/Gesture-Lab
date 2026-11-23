@@ -224,7 +224,7 @@
 .bottom {
   position: absolute;
   right: var(--gutter);
-  bottom: 22px;
+  bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
   left: var(--gutter);
   z-index: 3;
   display: flex;
@@ -353,9 +353,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* 낮은 화면(가로 폰·키보드)에서 넘치면 위가 잘리지 않고 스크롤된다 */
+  justify-content: safe center;
   gap: 12px;
-  padding: 88px var(--gutter) 24px;
+  padding: 88px var(--gutter) max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(0, 0, 0, 0.66);
   pointer-events: auto;
   user-select: text;
@@ -544,6 +547,41 @@
   font-size: 14px;
 }
 
+/* ---------- 좁은 화면(세로 폰) ---------- */
+
+/* 점수 · X 와 FEVER 가 한 줄에 들어가지 않으므로 FEVER 는 그 아래 가운데로 내린다 */
+@media (max-width: 760px) {
+  .lives {
+    gap: 4px;
+  }
+
+  .life {
+    font-size: 22px;
+  }
+
+  .right {
+    gap: 8px;
+  }
+
+  .mute {
+    padding: 4px 12px 4px 6px;
+    font-size: 12px;
+  }
+
+  .fever {
+    top: 136px;
+    gap: 6px;
+  }
+
+  .feverText {
+    font-size: 30px;
+  }
+
+  .feverTrack {
+    width: min(200px, 56vw);
+  }
+}
+
 @media (max-width: 640px) {
   .stats {
     gap: 18px;
@@ -551,5 +589,76 @@
 
   .debug {
     font-size: 10px;
+  }
+}
+
+/* 상단 막대가 두 줄로 접히는 폭(lab.module.css 와 같다): 그만큼 위 HUD·FEVER·디버그·결과를 내린다 */
+@media (max-width: 480px) {
+  .hud {
+    top: 112px;
+  }
+
+  .fever {
+    top: 182px;
+  }
+
+  .debug {
+    top: 230px;
+    max-height: calc(100% - 320px);
+  }
+
+  .result {
+    padding-top: 124px;
+  }
+
+  .resultActions {
+    margin-top: 12px;
+  }
+
+  .nickInput {
+    width: 100%;
+  }
+
+  .enter {
+    width: 100%;
+    max-width: 360px;
+  }
+}
+
+/* 낮은 화면(가로 폰): 결과를 촘촘하게 */
+@media (max-height: 500px) {
+  .result {
+    gap: 8px;
+    padding-top: 72px;
+  }
+
+  .resultScore {
+    font-size: 48px;
+  }
+
+  .resultActions {
+    margin-top: 8px;
+  }
+}
+
+/* 터치 기기: 키보드 단축키 표시는 빼고 누르기 좋은 크기로 */
+@media (pointer: coarse) {
+  .mute kbd,
+  .primary kbd {
+    display: none;
+  }
+
+  .mute {
+    min-height: 32px;
+    padding-left: 12px;
+  }
+
+  .primary:has(kbd) {
+    padding-left: 28px;
+  }
+
+  .secondary,
+  .primary {
+    min-height: 44px;
   }
 }

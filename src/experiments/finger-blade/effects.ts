@@ -42,8 +42,11 @@ export interface Popup {
 }
 
 const SPLAT_LIFE = 4;
-const SPLAT_MAX = 40;
-const PARTICLE_MAX = 900;
+/** 얼룩·알갱이 상한. lite(터치 기기)는 모바일 GPU 에 맞춰 줄인다 */
+const LIMITS = {
+  full: { splats: 40, particles: 900 },
+  lite: { splats: 16, particles: 360 },
+} as const;
 const POPUP_LIFE = 0.9;
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
@@ -60,12 +63,15 @@ export class Effects {
   private shakeAmp = 0;
   /** 화면 아래로 떨어지는 가속 (px/s²) */
   private gravity: number;
+  private readonly limits: (typeof LIMITS)[keyof typeof LIMITS];
 
   constructor(
     private short: number,
     height: number,
+    lite = false,
   ) {
     this.gravity = height * 1.4;
+    this.limits = lite ? LIMITS.lite : LIMITS.full;
   }
 
   resize(short: number, height: number): void {
@@ -109,7 +115,7 @@ export class Effects {
       blobs.push([Math.cos(a) * d, Math.sin(a) * d, size * rand(0.05, 0.2)]);
     }
     this.splats.push({ x, y, color, age: 0, blobs });
-    while (this.splats.length > SPLAT_MAX) this.splats.shift();
+    while (this.splats.length > this.limits.splats) this.splats.shift();
   }
 
   /** 폭탄 폭발: 불티와 검은 연기 */
@@ -230,7 +236,7 @@ export class Effects {
   }
 
   private push(p: Particle): void {
-    if (this.particles.length >= PARTICLE_MAX) this.particles.shift();
+    if (this.particles.length >= this.limits.particles) this.particles.shift();
     this.particles.push(p);
   }
 }

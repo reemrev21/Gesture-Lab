@@ -5,6 +5,7 @@ import type { GameResult } from "@/lib/blade/game";
 import { readNick, submitResult, writeNick, type FailReason } from "@/lib/rank/client";
 import { describeScore, normalizeNick } from "@/lib/rank/score";
 import { NICK_MAX, type SubmitResponse } from "@/lib/rank/types";
+import { isTouchFirst } from "./device";
 import { describeFailure, isRankable, toSubmitBody } from "./rank";
 import styles from "./finger-blade.module.css";
 
@@ -20,6 +21,8 @@ export function Result({ result, onRetry }: { result: GameResult; onRetry: () =>
   // 0점은 서버가 받지 않으므로 닉네임을 묻지 않고 바로 안내한다
   const [step, setStep] = useState<Step>(() => (isRankable(result.score) ? { kind: "enter" } : { kind: "failed", reason: "invalid" }));
   const [nick, setNick] = useState(readNick);
+  // 폰에서 바로 포커스하면 키보드가 올라와 점수를 가린다. 입력칸을 눌렀을 때만 띄운다
+  const [autoFocus] = useState(() => !isTouchFirst());
   const normalized = normalizeNick(nick);
   const failure = step.kind === "failed" ? describeFailure(step.reason) : null;
 
@@ -58,7 +61,7 @@ export function Result({ result, onRetry }: { result: GameResult; onRetry: () =>
             onChange={(e) => setNick(e.target.value)}
             maxLength={NICK_MAX * 2}
             placeholder="닉네임"
-            autoFocus
+            autoFocus={autoFocus}
             autoComplete="nickname"
             enterKeyHint="send"
             disabled={step.kind === "submitting"}

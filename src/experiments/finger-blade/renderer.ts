@@ -9,6 +9,13 @@ import { Effects } from "./effects";
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
+/** 비트맵 배율 상한. DPR 3 폰에서 화면 전체를 3배로 그리면 GPU 가 버거워 2 로 자른다 (monitor-smash 와 같다) */
+const MAX_DPR = 2;
+
+function canvasDpr(): number {
+  const raw = window.devicePixelRatio;
+  return Number.isFinite(raw) && raw > 0 ? Math.min(MAX_DPR, raw) : 1;
+}
 
 export interface DrawInput {
   game: BladeGame;
@@ -21,9 +28,9 @@ export interface DrawInput {
   nowMs: number;
 }
 
-/** DPR 에 맞춰 비트맵 크기를 맞추고 CSS px 변환을 건다. 크기가 바뀌었으면 true (air-draw 의 것과 같다) */
+/** DPR(상한 MAX_DPR)에 맞춰 비트맵 크기를 맞추고 CSS px 변환을 건다. 크기가 바뀌었으면 true (air-draw 의 것과 같다) */
 function fitCanvas(canvas: HTMLCanvasElement, viewport: Size): boolean {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = canvasDpr();
   const w = Math.round(viewport.width * dpr);
   const h = Math.round(viewport.height * dpr);
   let changed = false;
@@ -143,7 +150,7 @@ export class BladeRenderer {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("2d context 없음");
     this.ctx = ctx;
-    this.dpr = window.devicePixelRatio || 1;
+    this.dpr = canvasDpr();
     this.sprites = new SpriteCache(this.dpr);
   }
 
@@ -153,7 +160,7 @@ export class BladeRenderer {
 
   resize(viewport: Size): void {
     const changed = fitCanvas(this.canvas, viewport);
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = canvasDpr();
     if (dpr !== this.dpr) {
       this.dpr = dpr;
       this.sprites = new SpriteCache(dpr);

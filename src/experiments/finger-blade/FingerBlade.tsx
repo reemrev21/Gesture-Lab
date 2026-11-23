@@ -13,6 +13,7 @@ import { BladeTracker, easePoint, predictHand, type HandBlade } from "@/lib/blad
 import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import { useStatus } from "@/lib/status-store";
+import { isTouchFirst } from "./device";
 import { BladeAudio, safePan, type BladeSfx, type BladeSfxParams } from "./audio";
 import { Effects } from "./effects";
 import { BladeRenderer, fuseTip } from "./renderer";
@@ -117,7 +118,8 @@ function Round({
     const game = new BladeGame(viewport());
     const tracker = new BladeTracker();
     const short0 = Math.min(game.view.width, game.view.height);
-    const fx = new Effects(short0, game.view.height);
+    const lite = isTouchFirst();
+    const fx = new Effects(short0, game.view.height, lite);
     renderer.warm(game);
 
     let audio: BladeAudio | null = null;
@@ -169,7 +171,8 @@ function Round({
           break;
         case "slice": {
           const spec = KINDS[e.kind];
-          const n = game.fever ? 26 : 14;
+          // 폰은 알갱이를 줄여 피버 중 여러 개를 한꺼번에 베도 프레임이 버티게
+          const n = Math.round((game.fever ? 26 : 14) * (lite ? 0.55 : 1));
           fx.juice(e.x, e.y, spec.juice, e.angle, n, spec.size * short);
           fx.splat(e.x, e.y, spec.juice, spec.size * short * 0.9);
           if (e.points > 0) fx.popup(e.x, e.y - spec.size * short, `+${e.points}`, game.fever ? "#ffd34d" : "#ffffff");
