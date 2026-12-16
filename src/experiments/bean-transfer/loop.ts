@@ -1,6 +1,7 @@
 import { type PinchOptions, type PinchReleaseReason, PinchTracker } from "@/lib/gesture/pinch";
 import type { Vec2 } from "@/lib/gesture/types";
 import { type BeanGame, formatMs } from "./game";
+import type { Layout } from "./layout";
 
 /**
  * 플레이 루프의 한 프레임. rAF/React 와 무관한 순수 함수라 테스트할 수 있다.
@@ -138,4 +139,30 @@ export function debugText(
   const bean = d === null ? "—" : `${Math.round(d)}/${Math.round(game.layout.grabR)}px`;
   const release = state.lastRelease ? ` · 놓기 ${state.lastRelease}` : "";
   return `집게 ${ratio} ${held} · 콩 ${bean}${release}`;
+}
+
+export type EdgeSide = "left" | "right" | "top" | "bottom";
+
+export interface EdgeContact {
+  /** 집기 링이 걸친 변. 어느 변에도 닿지 않았으면 null */
+  side: EdgeSide | null;
+  /** 0(링 가장자리가 변에 닿음) ~ 1(집기 지점이 변 위거나 바깥) */
+  strength: number;
+}
+
+/**
+ * 집기 지점이 놀이 영역 경계(bounds)에 닿았는지. 집기 링(반지름 grabR)이 변에 걸치기 시작하면
+ * 그 변과 세기를 돌려준다. 모서리에서는 더 가까운 변. 경계 표시가 이 값으로 밝아진다
+ */
+export function edgeContact(bounds: Layout["bounds"], point: Vec2, grabR: number): EdgeContact {
+  const sides: [EdgeSide, number][] = [
+    ["left", point.x - bounds.x0],
+    ["right", bounds.x1 - point.x],
+    ["top", point.y - bounds.y0],
+    ["bottom", bounds.y1 - point.y],
+  ];
+  let [side, d] = sides[0];
+  for (const [s, v] of sides) if (v < d) [side, d] = [s, v];
+  if (d >= grabR) return { side: null, strength: 0 };
+  return { side, strength: Math.min(1, 1 - d / grabR) };
 }

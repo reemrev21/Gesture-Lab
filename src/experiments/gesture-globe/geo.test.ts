@@ -9,6 +9,7 @@ import {
   radPerPx,
   rad,
   screenToLatLon,
+  screenXToYaw,
   unitToLatLon,
   type GlobeView,
 } from "./geo";
@@ -105,5 +106,58 @@ describe("geo", () => {
 
   it("deg/rad", () => {
     expect(deg(rad(33))).toBeCloseTo(33, 12);
+  });
+});
+
+describe("screenXToYaw: perspective trackball with a gain clamp", () => {
+  const g = { ...lens, yawGainMax: o.yawGainMax };
+  const view: GlobeView = { lat: 0, lon: 0, zoom: 1, offsetX: 0 };
+  const cx = vp.width / 2;
+  const rpp = radPerPx(1, vp.height, lens);
+
+  it("is 0 at the globe centre and odd-symmetric", () => {
+    expect(screenXToYaw(cx, view, vp, g)).toBe(0);
+    expect(screenXToYaw(cx + 100, view, vp, g)).toBeCloseTo(-screenXToYaw(cx - 100, view, vp, g), 12);
+  });
+
+  it("matches radPerPx near the centre", () => {
+    const d = screenXToYaw(cx + 1, view, vp, g) - screenXToYaw(cx, view, vp, g);
+    expect(d / rpp).toBeCloseTo(1, 3);
+  });
+
+  it("centre → limb (0.35·H) is about 56°, where the linear mapping gives 43°", () => {
+    const psi = screenXToYaw(cx + 0.35 * vp.height, view, vp, g);
+    expect(deg(psi)).toBeGreaterThan(54);
+    expect(deg(psi)).toBeLessThan(58);
+    expect(deg(0.35 * vp.height * rpp)).toBeCloseTo(43, 0);
+  });
+
+  it("beyond the clamp it is linear at yawGainMax·radPerPx", () => {
+    const slope = (screenXToYaw(cx + 270, view, vp, g) - screenXToYaw(cx + 250, view, vp, g)) / 20;
+    expect(slope).toBeCloseTo(o.yawGainMax * rpp, 9);
+  });
+
+  it("is continuous and monotonic across the clamp, never steeper than the clamp", () => {
+    let prev = 0;
+    for (let x = 1; x <= 500; x++) {
+      const v = screenXToYaw(cx + x, view, vp, g);
+      expect(v).toBeGreaterThan(prev);
+      expect(v - prev).toBeLessThanOrEqual(o.yawGainMax * rpp * 1.001);
+      prev = v;
+    }
+  });
+
+  it("follows the globe centre when offsetX shifts it", () => {
+    const shifted = { ...view, offsetX: -0.1 };
+    expect(screenXToYaw(vp.width * 0.4, shifted, vp, g)).toBeCloseTo(0, 12);
+    expect(screenXToYaw(vp.width * 0.4 + 50, shifted, vp, g)).toBeCloseTo(screenXToYaw(cx + 50, view, vp, g), 12);
+  });
+
+  it("at zoom 8 the whole screen stays inside the clamp: the edge gain is above 1 but below yawGainMax", () => {
+    const v8 = { ...view, zoom: 8 };
+    const linear = 500 * radPerPx(8, vp.height, lens);
+    const edge = screenXToYaw(vp.width, v8, vp, g);
+    expect(edge).toBeGreaterThan(linear * 1.03);
+    expect(edge).toBeLessThan(linear * o.yawGainMax);
   });
 });

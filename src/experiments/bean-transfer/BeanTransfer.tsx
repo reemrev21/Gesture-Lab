@@ -109,6 +109,7 @@ function Round({
   const timerRef = useRef<HTMLParagraphElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
   const debugRef = useRef<HTMLParagraphElement>(null);
+  const zoneRef = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState<HandHint>("none");
 
   // score 는 release 가 이미 inBowl 을 올린 뒤에 오므로 inBowl 이 곧 "몇 번째 콩"
@@ -120,7 +121,12 @@ function Round({
     else if (e === "tick") sfx.tick();
   };
 
-  useGameLoop(game, loop, { timer: timerRef, count: countRef, debug: debugRef }, { onHint: setHint, onEvent, onDone });
+  useGameLoop(
+    game,
+    loop,
+    { timer: timerRef, count: countRef, debug: debugRef, zone: zoneRef },
+    { onHint: setHint, onEvent, onDone },
+  );
 
   return (
     <>
@@ -128,6 +134,8 @@ function Round({
       <PlayHud
         mode={mode}
         hint={result ? "playing" : hint}
+        bounds={game.layout.bounds}
+        zoneRef={zoneRef}
         timerRef={timerRef}
         countRef={countRef}
         debugRef={debugRef}

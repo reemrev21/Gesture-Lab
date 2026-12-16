@@ -13,6 +13,8 @@ export interface GlobeHand {
   shape: HandShape;
   settling: boolean;
   changed: boolean;
+  /** changed 인 프레임에서, 새 모양이 읽히기 시작했다고 보는 시각(초) — ShapeUpdate.sinceS */
+  sinceS?: number;
   /** 손바닥 중심, 뷰포트 px, 필터 후 */
   palm: Vec2;
   /** 검지 끝, 뷰포트 px, 필터 후 */
@@ -89,6 +91,7 @@ export class HandReader {
       shape: s.shape,
       settling: s.settling,
       changed: s.changed,
+      sinceS: s.sinceS,
       palm,
       tip,
       pinchRatio: pinchOut,

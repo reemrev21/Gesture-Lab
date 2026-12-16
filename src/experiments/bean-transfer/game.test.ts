@@ -102,6 +102,15 @@ describe("BeanGame 놓기", () => {
     expect(g.beans[0]).toMatchObject({ state: "bowl", scoredAt: 3500 });
   });
 
+  it("그릇에 들어간 콩은 테두리 안쪽 무작위 자리에 놓인다 (그릇 안에 보이게)", () => {
+    // 각도 = 2π·0.25 = 90°, 거리 = √0.5 · (r 50 − beanR 10) ≈ 28.28 → (600, 328.28)
+    const g = new BeanGame("time10", smallLayout(), stub([0.25, 0.5]));
+    g.grab({ x: 100, y: 100 }, 0);
+    expect(g.release({ x: 640, y: 300 }, 100, "released")).toBe("bowl");
+    expect(g.beans[0].x).toBeCloseTo(600);
+    expect(g.beans[0].y).toBeCloseTo(328.28, 1);
+  });
+
   it("그릇 가장자리 정확히 위(dist == r)는 들어간다", () => {
     const g = new BeanGame("time10", smallLayout());
     g.grab({ x: 100, y: 100 }, 0);

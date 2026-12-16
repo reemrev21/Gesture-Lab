@@ -39,6 +39,36 @@ export function radPerPx(zoom: number, viewportH: number, o: LensOptions): numbe
 }
 
 /**
+ * 원근 트랙볼: 화면 x 에 보이는 적도 위 지표면 점의 경도각 ψ (지구 중심 x 기준, 오른쪽 양수).
+ * 끌기에서 ψ(끝) − ψ(시작) 만큼 돌리면 손바닥 아래 있던 땅이 손을 따라온다 — 가장자리에서 같은 px 에 더 많이 돈다.
+ * 배율(dψ/dx ÷ 중심의 radPerPx)이 yawGainMax 에 닿는 각 φ_max 부터는 그 기울기로 직선 연장해,
+ * 가장자리 바로 안쪽·지구 밖에서 폭주하지 않고 이어진다.
+ */
+export function screenXToYaw(x: number, view: GlobeView, viewport: Size, o: LensOptions & { yawGainMax: number }): number {
+  const t = tanHalf(o);
+  const d = cameraDistance(view.zoom, o);
+  const cx = viewport.width * (0.5 + view.offsetX);
+  // 시선 기울기 u = tan(화면 x 의 시야각)
+  const u = (Math.abs(x - cx) * 2 * t) / viewport.height;
+  // 배율 g(φ) = (d − cos φ)² / ((d·cos φ − 1)(d − 1)) 이 G 가 되는 cos φ_max (이차식의 작은 근)
+  const G = o.yawGainMax;
+  const B = 2 * d + G * d * (d - 1);
+  const C = d * d + G * (d - 1);
+  const cosMax = (B - Math.sqrt(B * B - 4 * C)) / 2;
+  const phiMax = Math.acos(cosMax);
+  const uMax = Math.sin(phiMax) / (d - cosMax);
+  let psi: number;
+  if (u <= uMax) {
+    // 시선과 구의 교점: ψ = asin(d·sin θ) − θ, θ = atan(u)
+    const h = (d * u) / Math.sqrt(1 + u * u);
+    psi = Math.asin(Math.min(1, h)) - Math.atan(u);
+  } else {
+    psi = phiMax + G * (d - 1) * (u - uMax);
+  }
+  return x >= cx ? psi : -psi;
+}
+
+/**
  * 지구 중심의 월드 x. 정면 점은 깊이 d − 1 에 있으므로 그 깊이의 뷰포트 폭 × offsetX 만큼 옮긴다.
  * 그러면 정면 점(=선택한 나라의 대표점)이 모든 배율에서 화면 x = W·(0.5 + offsetX) 에 온다.
  * (중심 깊이 d 로 재면 원근 때문에 배율 8 에서 약 4배 더 옮겨져 왼쪽 카드 밑으로 들어간다.)

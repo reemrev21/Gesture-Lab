@@ -1,7 +1,7 @@
 import { solveLaunch, solveServe, solveServeDeep } from "./aim";
 import { INPUT, SHOT, TT } from "./constants";
 import type { SwingSample } from "./paddle";
-import type { Ball } from "./physics";
+import { simulate, type Ball, type PhysEvent } from "./physics";
 import { gauss } from "./rng";
 import { len, v3, type Vec3 } from "./vec";
 
@@ -106,19 +106,19 @@ export function playerShot(input: ShotInput, rng: () => number): Shot {
   // 너무 세게 치면 길어지기 쉽다
   if (sn > 0.85) target.z -= 0.3 * (sn - 0.85) + 0.5 * sigma * Math.abs(gauss(rng));
 
-  const center = { x: 0, z: -TT.table.halfL / 2 };
-  let v: Vec3 | null = null;
-  // 낮은 공은 이 속력으로 네트를 넘겨 대에 떨굴 수 없을 때가 있다: 목표를 가운데로 당기고, 그래도 안 되면 속력을 줄인다
-  const first = target;
-  for (const k of SPEED_BACKOFF) {
-    target = first;
-    v = solveLaunch(at, target, speed * k, w);
-    for (let i = 0; i < 3 && !v; i++) {
-      target = { x: target.x + 0.2 * (center.x - target.x), z: target.z + 0.2 * (center.z - target.z) };
-      v = solveLaunch(at, target, speed * k, w);
+  if (kind === "block") {
+    // 블록은 받아 넘기는 공이다: 되돌린 회전 때문에 못 넘기면 회전을 덜 되돌리고,
+    // 끝선 너머에서 늦게 대면 조금 세게 밀어 다시 겨눈다
+    for (const k of BLOCK_SPIN_BACKOFF) {
+      const wk = v3(w.x * k, w.y * k, w.z * k);
+      for (const boost of BLOCK_SPEED_BOOST) {
+        const vb = aimRally(at, target, speed * boost, wk);
+        if (vb && landsOnOpp(at, vb, wk)) return { v: vb, w: wk, kind, speed: speed * boost };
+      }
     }
-    if (v) break;
   }
+
+  let v = aimRally(at, target, speed, w);
   if (!v) {
     v = flatToward(at, target, speed);
   } else if (kind === "backspin" && sn < 0.25) {
@@ -126,6 +126,36 @@ export function playerShot(input: ShotInput, rng: () => number): Shot {
     v = lowerBy(v, 4 * DEG);
   }
   return { v, w, kind, speed };
+}
+
+/** 블록이 못 넘길 때 되돌리는 회전을 이 비율로 줄여 다시 겨눈다 */
+const BLOCK_SPIN_BACKOFF = [1, 0.5, 0] as const;
+/** 블록이 못 넘길 때 속력을 이 배율로 올려 다시 겨눈다 (aimRally 는 줄이기만 한다) */
+const BLOCK_SPEED_BOOST = [1, 1.2, 1.4] as const;
+
+/**
+ * 목표에 첫 바운드가 오게 역산한다. 낮은 공은 이 속력으로 네트를 넘겨 대에 떨굴 수 없을 때가 있다:
+ * 목표를 가운데로 당기고, 그래도 안 되면 속력을 줄인다. 끝내 안 되면 null
+ */
+function aimRally(at: Vec3, first: { x: number; z: number }, speed: number, w: Vec3): Vec3 | null {
+  const center = { x: 0, z: -TT.table.halfL / 2 };
+  for (const k of SPEED_BACKOFF) {
+    let target = first;
+    let v = solveLaunch(at, target, speed * k, w);
+    for (let i = 0; i < 3 && !v; i++) {
+      target = { x: target.x + 0.2 * (center.x - target.x), z: target.z + 0.2 * (center.z - target.z) };
+      v = solveLaunch(at, target, speed * k, w);
+    }
+    if (v) return v;
+  }
+  return null;
+}
+
+/** 네트(줄에 스치는 것은 통과)를 넘어 상대 쪽 대에 먼저 떨어지는가 */
+function landsOnOpp(at: Vec3, v: Vec3, w: Vec3): boolean {
+  const stop = (e: PhysEvent) => e.type !== "net" || !e.cord;
+  const e = simulate({ p: at, v, w }, 3, stop).events.find(stop);
+  return e?.type === "table" && e.side === "opp";
 }
 
 /** 역산 실패: 그 방향 그대로 낮게(5°) 친다 — 실패 공이 된다 */

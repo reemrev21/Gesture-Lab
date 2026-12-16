@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { HIT } from "./constants";
-import { simulate, type Ball, type PhysEvent } from "./physics";
+import { Opponent } from "./ai";
+import { HIT, TT, type Difficulty } from "./constants";
+import { simulate, stepBall, type Ball, type PhysEvent } from "./physics";
 import { mulberry32 } from "./rng";
 import { classify, playerShot, SPIN_LABEL, type ShotKind } from "./shot";
 import type { SwingSample } from "./paddle";
@@ -78,6 +79,31 @@ describe("playerShot (시드 1000회)", () => {
   it("블록은 대부분 상대 쪽에", () => {
     expect(rates("block", null).in).toBeGreaterThan(0.8);
   });
+  for (const d of ["easy", "normal", "hard"] as Difficulty[]) {
+    it(`${d}: 상대의 실제 공(센 회전 포함)을 블록해도 97% 이상 상대 쪽에`, { timeout: 60_000 }, () => {
+      const ai = new Opponent(d, mulberry32(7));
+      const rng = mulberry32(3);
+      let n = 0;
+      let inCount = 0;
+      for (let i = 0; i < 1000; i++) {
+        const opp: Ball = { p: v3(((i % 7) - 3) * 0.2, 1.0, -1.37), v: v3(0, 0.5, -(5 + (i % 5))), w: v3(((i % 3) - 1) * 80, (i % 2 ? 1 : -1) * 30, 0) };
+        ai.pos = { x: opp.p.x, y: opp.p.y };
+        const r = ai.tryHit(opp);
+        if (!r || r.error) continue;
+        // 게임의 블록 시점: 공이 끝선 HIT.approach 앞에 오면 창이 열리고, 유예(graceS) 동안 늦춘 시간(slow)만큼 더 간다
+        const b: Ball = { p: { ...opp.p }, v: r.v, w: r.w };
+        let k = 0;
+        while (k++ < 720 && !(b.v.z > 0 && b.p.z >= TT.table.halfL - HIT.approach)) stepBall(b, TT.dt);
+        if (k >= 720) continue;
+        for (let j = Math.round((HIT.graceS * HIT.slow) / TT.dt); j > 0; j--) stepBall(b, TT.dt);
+        const s = playerShot({ kind: "block", swing: null, at: { ...b.p }, incoming: b, serve: false }, rng);
+        n++;
+        if (rallyOutcome({ p: { ...b.p }, v: s.v, w: s.w }) === "in") inCount++;
+      }
+      expect(n).toBeGreaterThan(800);
+      expect(inCount / n).toBeGreaterThanOrEqual(0.97);
+    });
+  }
   it("오른쪽으로 휘두르면 오른쪽(+x)으로 간다", () => {
     const rng = mulberry32(3);
     const at = v3(0, 1.0, 1.37);

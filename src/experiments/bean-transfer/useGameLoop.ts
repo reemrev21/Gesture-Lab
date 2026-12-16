@@ -4,12 +4,25 @@ import { useEffect, useRef, type RefObject } from "react";
 import { frame } from "@/lib/frame";
 import { useStatus } from "@/lib/status-store";
 import type { BeanGame, GameResult } from "./game";
-import { debugText, type GameInput, type HandHint, hintFor, hudText, type LoopEvent, type LoopState, stepGame } from "./loop";
+import {
+  debugText,
+  type EdgeContact,
+  edgeContact,
+  type GameInput,
+  type HandHint,
+  hintFor,
+  hudText,
+  type LoopEvent,
+  type LoopState,
+  stepGame,
+} from "./loop";
 
 export type { HandHint, LoopEvent } from "./loop";
 
 export interface LoopRefs {
   timer: RefObject<HTMLElement | null>;
+  /** 놀이 영역 경계 표시. 집기 링이 변에 닿으면 그 변이 밝아진다 */
+  zone?: RefObject<HTMLElement | null>;
   count: RefObject<HTMLElement | null>;
   /** 디버그 줄(집게 비율·상태). 요소가 없거나 디버그가 꺼져 있으면 건너뛴다 */
   debug?: RefObject<HTMLElement | null>;
@@ -34,7 +47,7 @@ export function useGameLoop(game: BeanGame, loop: LoopState, refs: LoopRefs, han
     handlersRef.current = handlers;
   });
 
-  const { timer, count, debug } = refs;
+  const { timer, count, debug, zone } = refs;
   useEffect(() => {
     let raf = 0;
     let hint: HandHint | null = null;
@@ -55,6 +68,10 @@ export function useGameLoop(game: BeanGame, loop: LoopState, refs: LoopRefs, han
       if (timer.current) timer.current.textContent = text.timer;
       if (count.current) count.current.textContent = text.count;
       if (debug?.current && useStatus.getState().showDebug) debug.current.textContent = debugText(game, input, loop);
+      // 경계 표시는 손이 보일 때만 고친다. 손이 가장자리에서 사라지면 마지막 접촉이 남아 어디서 나갔는지 보인다
+      if (zone?.current && input.visible) {
+        applyEdge(zone.current, edgeContact(game.layout.bounds, input.point, game.layout.grabR));
+      }
 
       const next = hintFor(game, input);
       if (next !== hint) {
@@ -70,5 +87,16 @@ export function useGameLoop(game: BeanGame, loop: LoopState, refs: LoopRefs, han
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [game, loop, timer, count, debug]);
+  }, [game, loop, timer, count, debug, zone]);
+}
+
+/** 접촉 상태를 요소의 data-side 와 --edge 에 쓴다. 값이 같으면 건드리지 않는다 */
+function applyEdge(el: HTMLElement, contact: EdgeContact): void {
+  const side = contact.side ?? "";
+  if ((el.dataset.side ?? "") !== side) {
+    if (side) el.dataset.side = side;
+    else delete el.dataset.side;
+  }
+  const strength = contact.strength.toFixed(2);
+  if (el.style.getPropertyValue("--edge") !== strength) el.style.setProperty("--edge", strength);
 }

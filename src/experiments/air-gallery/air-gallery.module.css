@@ -68,7 +68,8 @@
 }
 
 /* 오른쪽 36% 정보 패널 (스크립트의 PANEL_LEFT 와 맞춘다). 손 입력을 받지 않는다.
-   전환 중 불투명도(바깥)와 밝기(안쪽)를 나눠 둔다. 안쪽: 평소 반쯤 흐림, 편 손이 머물면 밝게, 잡거나 움직이는 중엔 더 흐리게 */
+   전환 중 불투명도(바깥)와 밝기(안쪽)를 나눠 둔다. 안쪽: 평소 반쯤 흐림, 편 손이 머물면 밝게, 잡거나 움직이는 중엔 더 흐리게.
+   바탕은 건드리지 않고 글자만 밝기가 바뀐다 */
 .panelWrap {
   position: absolute;
   top: 0;
@@ -85,20 +86,19 @@
   color: var(--level-2);
   font-family: var(--body);
   opacity: 0.45;
-  transition: opacity 0.4s, background-color 0.4s;
+  transition: opacity 0.4s;
 }
 
-/* 편 손 커서가 머묾: 또렷하게, 뒤에 어두운 판 (확대한 그림이 패널 밑까지 와도 읽히게) */
+/* 편 손 커서가 머묾: 글자만 또렷하게 */
 .panel[data-focus] {
-  background-color: rgba(0, 0, 0, 0.7);
   opacity: 1;
-  transition: opacity 0.2s, background-color 0.2s;
+  transition: opacity 0.2s;
 }
 
 /* 잡거나 그림이 움직이는 중. data-focus 보다 뒤에 두어 이긴다 */
 .panel[data-dim] {
   opacity: 0.2;
-  transition: opacity 0.15s, background-color 0.15s;
+  transition: opacity 0.15s;
 }
 
 .title {

@@ -1,0 +1,29 @@
+/* 상단 막대 바로 아래 오른쪽: 왼쪽 수치판과 마주 보고, 막대의 토글과 같은 모양 */
+.picker {
+  position: fixed;
+  top: 72px;
+  right: var(--gutter);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 좁은 화면: 왼쪽 수치판과 겹치므로(상단 막대도 접힌다) 아래쪽 가운데로 옮긴다 */
+@media (max-width: 640px) {
+  .picker {
+    top: auto;
+    right: 0;
+    bottom: 16px;
+    left: 0;
+    justify-content: center;
+  }
+}

@@ -1,3 +1,4 @@
+import type { CursorAnchor } from "../gesture/features";
 import type { PoseName } from "./poses";
 
 /**
@@ -34,8 +35,8 @@ export interface Experiment {
   since?: string;
   /** 실험 시작 화면에 보여 줄 순서 */
   howTo?: string[];
-  /** 실험 화면 기본값 */
-  defaults?: { debug?: boolean };
+  /** 실험 화면 기본값. cursorAnchor 가 없으면 config.cursorAnchor */
+  defaults?: { debug?: boolean; cursorAnchor?: CursorAnchor };
 }
 
 export const KIND_LABEL: Record<ExperimentKind, string> = {
@@ -59,8 +60,9 @@ export const experiments: Experiment[] = [
       "카메라에서 50cm~1m 떨어져 손바닥을 보여 주세요.",
       "엄지와 검지를 모으면 커서가 작아집니다.",
       "커서를 카드 위에 올리면 카드가 떠오릅니다.",
+      "1·2·3 키로 커서 기준점(손바닥·집게·검지 끝)을 바꿔 가며 비교해 보세요.",
     ],
-    defaults: { debug: true },
+    defaults: { debug: true, cursorAnchor: "pinchMid" },
   },
   {
     slug: "two-hand-punch",

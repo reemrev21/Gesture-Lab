@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { HandGlyph } from "@/components/archive/HandGlyph";
 import { isTypingTarget, shortcutKey } from "@/components/lab/keys";
 import type { PoseName } from "@/lib/archive/poses";
 import { useStatus } from "@/lib/status-store";
 import { parseBorders } from "./borders";
 import { countryByCode, POPULATION_YEAR } from "./countries";
+import { flagEmoji, supportsFlagEmoji } from "./flag";
 import { formatPopulation, religionLabel } from "./format";
 import {
   closeCard,
@@ -35,9 +36,13 @@ const STATUS_TEXT: Record<Exclude<TextureState, "ready">, string> = {
   error: "지구본 데이터를 불러오지 못했어요",
 };
 
+const noSubscribe = () => () => {};
+
 /** 손짓 지구본: 편 손으로 돌리고, 엄지·검지로 확대하고, 검지로 나라를 찍어 정보 카드를 본다 */
 export default function GestureGlobe() {
   const showDebug = useStatus((s) => s.showDebug);
+  // 국기 이모지를 글자("KR")로 그리는 브라우저에서는 국기를 빼고 이름만 보인다. 서버 렌더에서는 빼 둔다
+  const showFlag = useSyncExternalStore(noSubscribe, supportsFlagEmoji, () => false);
   const [selected, setSelected] = useState<string | null>(null);
   const [guideHidden, setGuideHidden] = useState(false);
   const [textureState, setTextureState] = useState<TextureState>("loading");
@@ -178,7 +183,14 @@ export default function GestureGlobe() {
 
       {country && (
         <section className={styles.card} aria-label="나라 정보" aria-live="polite">
-          <h2 className={styles.cardTitle}>{country.name}</h2>
+          <h2 className={styles.cardTitle}>
+            {showFlag && flagEmoji(country.code) && (
+              <span className={styles.flag} aria-hidden="true">
+                {flagEmoji(country.code)}
+              </span>
+            )}
+            {country.name}
+          </h2>
           <dl className={styles.facts}>
             <dt>수도</dt>
             <dd>{country.capital}</dd>

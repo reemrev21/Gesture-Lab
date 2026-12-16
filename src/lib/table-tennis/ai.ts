@@ -1,5 +1,5 @@
 import { landsDeep, solveLaunch, solveServeDeep } from "./aim";
-import { DIFF, HIT, TT, type Difficulty, type DiffSpec } from "./constants";
+import { DIFF, HIT, OPP_MAX_CROSS_X, TT, type Difficulty, type DiffSpec } from "./constants";
 import { simulate, type Ball, type PhysEvent } from "./physics";
 import type { ShotKind } from "./shot";
 import { len, v3, type Vec3 } from "./vec";
@@ -130,7 +130,7 @@ export class Opponent {
 
   private pickTarget(): { x: number; z: number } {
     const x =
-      this.rng() < this.spec.cornerBias ? (this.rng() < 0.5 ? -0.6 : 0.6) : (this.rng() * 2 - 1) * 0.3;
+      this.rng() < this.spec.cornerBias ? (this.rng() < 0.5 ? -0.2 : 0.2) : (this.rng() * 2 - 1) * 0.1;
     // 거울 세계: 플레이어 쪽 z∈[0.5,1.2] → −z
     return { x, z: -(0.5 + 0.7 * this.rng()) };
   }
@@ -143,7 +143,8 @@ export class Opponent {
       const v = solveLaunch(at, this.pickTarget(), speed, w);
       if (!v) continue;
       const shot = { v: mz(v), w: mw(w), kind, error: false };
-      if (landsDeep({ p: ball.p, v: shot.v, w: shot.w }, "player")) return shot;
+      const out = { p: ball.p, v: shot.v, w: shot.w };
+      if (landsDeep(out, "player") && inLane(out)) return shot;
     }
     return centerDrive(ball.p, this.spec);
   }
@@ -184,12 +185,12 @@ export class Opponent {
         else if (r < 2 / 3) [w, kind] = [v3(mag, 0, 0), "backspin"];
         else [w, kind] = [v3(-mag, 0, 0), "topspin"];
       }
-      const first = { x: clamp(0.3 * x + (this.rng() * 2 - 1) * 0.15, -0.5, 0.5), z: 1.05 };
+      const first = { x: clamp(0.2 * x + (this.rng() * 2 - 1) * 0.07, -0.2, 0.2), z: 1.05 };
       const depth = easy ? 0.5 : 0.3 + 0.6 * this.rng();
       const r = solveServeDeep(from, first, -(0.4 + 0.8 * depth), w);
       if (!r) continue;
       const ball = { p: mz(from), v: mz(r.v), w: mw(w) };
-      if (serveOk(ball)) {
+      if (serveOk(ball) && inLane(ball)) {
         this.lastKind = kind;
         this.swingT = 1;
         return ball;
@@ -220,6 +221,13 @@ function predictCross(ball: Ball): { x: number; y: number } {
   return { x: clamp(p.x, -0.9, 0.9), y: clamp(p.y, TT.table.top + 0.05, 1.5) };
 }
 
+/** 공이 플레이어 타격면을 가운데 ±OPP_MAX_CROSS_X 안으로 지나는가 (손을 크게 안 움직여도 받게) */
+function inLane(ball: Ball): boolean {
+  const { events } = simulate(ball, 3, (e) => e.type === "cross" && e.plane === "player");
+  const c = events.find((e) => e.type === "cross" && e.plane === "player");
+  return c !== undefined && Math.abs(c.p.x) <= OPP_MAX_CROSS_X;
+}
+
 /** 서브 판정: 상대 쪽 1번 → 플레이어 쪽 1번 → 플레이어 끝선을 대 위 높이로 지남. 네트 스침 없음. */
 function serveOk(ball: Ball): boolean {
   const seq: PhysEvent[] = [];
@@ -242,7 +250,8 @@ function centerDrive(p: Vec3, spec: DiffSpec): OppShot {
   for (const speed of [spec.oppSpeed[0], 6, 8, 5, 10]) {
     for (const z of [-0.9, -0.8, -1.0, -0.7]) {
       const v = solveLaunch(at, { x: 0, z }, speed, w);
-      if (v && landsDeep({ p, v: mz(v), w: mw(w) }, "player")) return { v: mz(v), w: mw(w), kind: "drive", error: false };
+      const b = v && { p, v: mz(v), w: mw(w) };
+      if (b && landsDeep(b, "player") && inLane(b)) return { v: b.v, w: b.w, kind: "drive", error: false };
     }
   }
   // 그래도 안 되면 그냥 가운데로 (실패 공)

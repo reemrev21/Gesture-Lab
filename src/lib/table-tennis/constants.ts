@@ -75,3 +75,6 @@ export const DIFF_LABEL: Record<Difficulty, string> = { easy: "쉬움", normal: 
 
 export const POINT_PAUSE_S = 1.2;
 export const OPP_SERVE_DELAY_S = 1.0;
+
+/** 상대 공(리턴·서브)이 플레이어 타격면을 지나는 가로 한계(미터, 가운데 ±). 손을 덜 크게 움직여도 받게 */
+export const OPP_MAX_CROSS_X = 0.3;

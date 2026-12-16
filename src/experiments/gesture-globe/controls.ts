@@ -74,8 +74,8 @@ export class GlobeControls {
     const target: GlobeAction =
       hand.shape === "open" ? "rotate" : hand.shape === "pinch" ? "zoom" : hand.shape === "point" ? "point" : "none";
 
-    // 모양이 바뀌면 하던 동작은 released 로 끝난다.
-    if (this.active && target !== this.active) this.endActive(tS, "released");
+    // 모양이 바뀌면 하던 동작은 released 로 끝난다 — 손이 바뀌기 시작한 시각(sinceS)부터는 거두는 손짓으로 본다.
+    if (this.active && target !== this.active) this.endActive(tS, "released", hand.sinceS ?? tS);
 
     // 모양이 막 바뀐 settling 프레임에서는 새 동작을 시작하지 않는다.
     if (!this.active && !hand.settling) {
@@ -176,9 +176,9 @@ export class GlobeControls {
     return raw;
   }
 
-  private endActive(tS: number, reason: "released" | "lost"): void {
-    if (this.active === "rotate") this.orbit.endDrag(tS, reason);
-    else if (this.active === "zoom") this.orbit.endPinch(tS);
+  private endActive(tS: number, reason: "released" | "lost", releaseS = tS): void {
+    if (this.active === "rotate") this.orbit.endDrag(tS, reason, releaseS);
+    else if (this.active === "zoom") this.orbit.endPinch(tS, releaseS);
     this.active = null;
   }
 

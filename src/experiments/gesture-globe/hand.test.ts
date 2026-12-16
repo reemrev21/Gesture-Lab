@@ -168,4 +168,18 @@ describe("HandReader", () => {
       expect(g!.pinchRatio).toBeCloseTo(0.8, 9);
     });
   });
+
+  it("passes sinceS through: open -> pinch reports when the pinch began to be read", () => {
+    const DT = 1 / 30;
+    const r = new HandReader(config.globe);
+    for (let i = 0; i < 20; i++) r.update([sample("Right", 0.9, 0.5)], VIDEO, VIEW, i * DT);
+    const tP = 20 * DT;
+    let t = tP;
+    let g = r.update([sample("Right", 0.9, 0.5, 0.1, 0.8)], VIDEO, VIEW, t);
+    while (!g!.changed) g = r.update([sample("Right", 0.9, 0.5, 0.1, 0.8)], VIDEO, VIEW, (t += DT));
+    expect(g!.shape).toBe("pinch");
+    expect(t - tP).toBeGreaterThan(0.15);
+    expect(g!.sinceS).toBeGreaterThan(tP - 1e-9);
+    expect(g!.sinceS).toBeLessThan(tP + 2 * DT);
+  });
 });

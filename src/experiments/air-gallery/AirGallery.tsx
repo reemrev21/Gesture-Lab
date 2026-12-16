@@ -10,7 +10,7 @@ import { useStatus } from "@/lib/status-store";
 import styles from "./air-gallery.module.css";
 import { ARTWORKS, type Artwork } from "./artworks";
 import { GalleryGestures, formatJudgment, type GestureOutput } from "./gestures";
-import { GalleryHands } from "./hands";
+import { GalleryHands, type HandReadings } from "./hands";
 import { itemAt, layoutMasonry } from "./masonry";
 import { PanelFocus, openCursorOver } from "./panel-focus";
 import { PullToClose } from "./pull-close";
@@ -21,6 +21,9 @@ import { PanZoomView, fitScale, type Rect } from "./view";
 import { Wall } from "./Wall";
 
 const G = config.gallery;
+
+/** [임시 계측] 첫 탭 실패 조사. 붙은 뒤 첫 접촉 판정까지의 검출 간격·인식 시간·집게 비율을 콘솔에 찍는다. 원인을 찾으면 지운다 */
+const TRACE_FIRST_TAP = process.env.NODE_ENV !== "production";
 
 /** 벽의 기둥 수. 처음 한 번 정하고 줌·창 크기로 다시 섞지 않는다 */
 const COLUMNS = 6;
@@ -205,6 +208,43 @@ export default function AirGallery() {
     let handBusy = false;
     let overPanel = false;
     const judgments: string[] = [];
+
+    // [임시 계측] 첫 탭 조사용
+    type TraceRow = { t: number; gap: number; det: number; hands: number; R: string; L: string; mode: string; note: string };
+    const trace: TraceRow[] = [];
+    let traceT0 = -1;
+    let tracePrevT = -1;
+    let traceDone = !TRACE_FIRST_TAP;
+    const traceRow = (tMs: number, readings: HandReadings, out: GestureOutput) => {
+      if (traceDone) return;
+      if (traceT0 < 0) traceT0 = tMs;
+      const gap = tracePrevT < 0 ? 0 : tMs - tracePrevT;
+      tracePrevT = tMs;
+      const fmt = (r: number | null) => (r === null ? "-" : r.toFixed(2));
+      const ops = out.ops.filter((o) => o.kind !== "pan").map((o) => o.kind);
+      trace.push({
+        t: Math.round(tMs - traceT0),
+        gap: Math.round(gap),
+        det: Math.round(frame.detectMs * 10) / 10,
+        hands: frame.hands.length,
+        R: fmt(readings.Right.ratio),
+        L: fmt(readings.Left.ratio),
+        mode: out.mode,
+        note: out.judgment ? formatJudgment(out.judgment) : ops.join(","),
+      });
+      if (!out.judgment && tMs - traceT0 <= 15000) return;
+      traceDone = true;
+      const gaps = trace.slice(1).map((r) => r.gap).sort((a, b) => a - b);
+      const firstHand = trace.find((r) => r.hands > 0);
+      console.log(
+        `[허공 미술관 첫 탭 계측] 검출 ${trace.length}회 · 간격 중앙값 ${gaps[gaps.length >> 1] ?? 0}ms · 최대 ${gaps[gaps.length - 1] ?? 0}ms · ` +
+          `첫 손 t=${firstHand?.t ?? "-"}ms (그 프레임 인식 ${firstHand?.det ?? "-"}ms) · 판정: ${out.judgment ? formatJudgment(out.judgment) : "없음 (15초 안에 잡기 확정 없음)"}`,
+      );
+      console.table(trace.filter((r, i) => i === 0 || r.gap > 60 || r.note !== "" || (firstHand !== undefined && Math.abs(r.t - firstHand.t) < 400)));
+      console.groupCollapsed("[허공 미술관 첫 탭 계측] 전체 프레임");
+      console.table(trace);
+      console.groupEnd();
+    };
 
     const sizeCanvas = () => {
       dpr = window.devicePixelRatio || 1;
@@ -438,6 +478,7 @@ export default function AirGallery() {
       const readings = hands.update(frame.hands, frame.videoSize, vp, tMs);
       const active = single ? single.view : grid;
       const out = gestures.update(readings, tMs, active.speed() > G.movingSpeed);
+      traceRow(tMs, readings, out);
       // 전환 중의 조작은 버린다 (끝나면 reset 으로 새로 잡게 한다)
       for (const op of out.ops) {
         if (transition) break;

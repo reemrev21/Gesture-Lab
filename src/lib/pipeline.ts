@@ -1,8 +1,9 @@
 import type { HandLandmarkerResult } from "@mediapipe/tasks-vision";
 import { config } from "./config";
+import { cursorScreenPoint } from "./cursor";
 import { cursorAnchor, pinchRatio2D } from "./gesture/features";
 import { analyzeFist } from "./gesture/fist";
-import { videoToScreen, zoneToViewport } from "./gesture/mapping";
+import { videoToScreen } from "./gesture/mapping";
 import { OneEuroFilter2D } from "./gesture/one-euro";
 import { PinchTracker } from "./gesture/pinch";
 import { PunchTracker, depthFromPalmWidth, focalLengthPx, palmWidthPx } from "./gesture/punch";
@@ -12,6 +13,7 @@ import { TwoPinchPoints } from "./gesture/two-pinch";
 import type { Size } from "./gesture/types";
 import { ZoomTracker, type ZoomHandInput } from "./gesture/zoom";
 import { frame, type HandSample } from "./frame";
+import { useStatus } from "./status-store";
 import { emitHandPunch, emitPunch } from "./punch-events";
 import type { DetectionInfo } from "./vision/hand-tracker";
 import { takeZoomReset } from "./zoom-reset";
@@ -58,11 +60,8 @@ export class HandPipeline {
     const hand = primaryIndex === -1 ? null : hands[primaryIndex];
 
     if (hand) {
-      const anchor = cursorAnchor(hand.landmarks, config.cursorAnchor);
-      const raw =
-        config.cursorMapping === "video"
-          ? videoToScreen(anchor, video, viewport)
-          : zoneToViewport(anchor, config.activeZone, viewport);
+      // 기준점은 실행 중에 바뀔 수 있다(001 의 1·2·3). 바뀌면 필터가 새 위치로 부드럽게 옮겨 준다
+      const raw = cursorScreenPoint(hand.landmarks, useStatus.getState().cursorAnchor, video, viewport);
       frame.cursor.visible = true;
       frame.cursor.raw = raw;
       frame.cursor.filtered = this.cursorFilter.filter(raw, info.timestampMs);

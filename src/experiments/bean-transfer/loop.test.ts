@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Vec2 } from "@/lib/gesture/types";
 import { BeanGame } from "./game";
 import type { Layout } from "./layout";
-import { createLoopState, debugText, type GameInput, hintFor, hudText, type LoopEvent, type LoopState, stepGame } from "./loop";
+import { createLoopState, debugText, edgeContact, type GameInput, hintFor, hudText, type LoopEvent, type LoopState, stepGame } from "./loop";
 
 function layout(beans: { x: number; y: number }[]): Layout {
   return {
@@ -342,5 +342,34 @@ describe("debugText", () => {
     const state = createLoopState();
     state.held = true;
     expect(debugText(game, input({ ratio: 0.2, point: BEAN0 }), state)).toBe("집게 0.20 ● · 콩 —");
+  });
+});
+
+describe("edgeContact", () => {
+  const bounds = { x0: 100, y0: 100, x1: 900, y1: 700 };
+  const grabR = 40;
+
+  it("가장자리에서 집기 반경보다 멀면 닿지 않은 것", () => {
+    expect(edgeContact(bounds, { x: 500, y: 400 }, grabR)).toEqual({ side: null, strength: 0 });
+    // 정확히 반경만큼 떨어진 곳도 아직 닿지 않음
+    expect(edgeContact(bounds, { x: 140, y: 400 }, grabR)).toEqual({ side: null, strength: 0 });
+  });
+
+  it("집기 링이 변에 걸치면 그 변과 세기(0~1). 반경의 절반 안쪽이면 0.5", () => {
+    expect(edgeContact(bounds, { x: 120, y: 400 }, grabR)).toEqual({ side: "left", strength: 0.5 });
+    expect(edgeContact(bounds, { x: 890, y: 400 }, grabR)).toEqual({ side: "right", strength: 0.75 });
+    expect(edgeContact(bounds, { x: 500, y: 110 }, grabR)).toEqual({ side: "top", strength: 0.75 });
+    expect(edgeContact(bounds, { x: 500, y: 680 }, grabR)).toEqual({ side: "bottom", strength: 0.5 });
+  });
+
+  it("변 위나 바깥이면 세기 1", () => {
+    expect(edgeContact(bounds, { x: 100, y: 400 }, grabR)).toEqual({ side: "left", strength: 1 });
+    expect(edgeContact(bounds, { x: 30, y: 400 }, grabR)).toEqual({ side: "left", strength: 1 });
+    expect(edgeContact(bounds, { x: 500, y: 950 }, grabR)).toEqual({ side: "bottom", strength: 1 });
+  });
+
+  it("모서리 근처에서는 더 가까운 변을 고른다", () => {
+    expect(edgeContact(bounds, { x: 130, y: 110 }, grabR).side).toBe("top");
+    expect(edgeContact(bounds, { x: 110, y: 130 }, grabR).side).toBe("left");
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { landsDeep } from "./aim";
 import { Opponent } from "./ai";
-import { DIFF, type Difficulty } from "./constants";
+import { DIFF, OPP_MAX_CROSS_X, type Difficulty } from "./constants";
 import { simulate, type Ball, type PhysEvent } from "./physics";
 import { mulberry32 } from "./rng";
 import { v3 } from "./vec";
@@ -99,6 +99,43 @@ describe("Opponent 서브", () => {
         // 첫 바운드 뒤 상태로 landsDeep: 서브는 두 번째 바운드가 플레이어 쪽이고 끝선까지 닿아야 한다
         expect(seq[1]?.type === "table" && seq[1].side).toBe("player");
         expect(seq.some((e) => e.type === "cross" && e.plane === "player" && e.p.y > 0.78)).toBe(true);
+      }
+    });
+  }
+});
+
+/** 공이 플레이어 타격면(z=+1.37)을 지나는 x. 못 지나면 null */
+function playerCrossX(b: Ball): number | null {
+  const e = simulate(b, 3, (ev) => ev.type === "cross" && ev.plane === "player").events.find(
+    (ev) => ev.type === "cross" && ev.plane === "player",
+  );
+  return e ? e.p.x : null;
+}
+
+describe("Opponent 공은 손이 닿는 가운데로", () => {
+  it("가로 한계는 테이블 반폭보다 확실히 좁다", () => {
+    expect(OPP_MAX_CROSS_X).toBeLessThanOrEqual(0.3);
+  });
+  for (const d of DIFFS) {
+    it(`${d}: 정상 리턴 1000회 모두 타격면을 가운데 ±한계 안으로 지난다`, { timeout: 60_000 }, () => {
+      const ai = new Opponent(d, mulberry32(31));
+      for (let i = 0; i < 1000; i++) {
+        const ball = incoming([(i % 3 - 1) * 80, (i % 2 ? 1 : -1) * 30, 0], 5 + (i % 5));
+        ball.p.x = ((i % 7) - 3) * 0.2;
+        ai.pos = { x: ball.p.x, y: ball.p.y };
+        const r = ai.tryHit(ball);
+        if (!r || r.error) continue;
+        const x = playerCrossX({ p: ball.p, v: r.v, w: r.w });
+        expect(x).not.toBeNull();
+        expect(Math.abs(x!)).toBeLessThanOrEqual(OPP_MAX_CROSS_X + 1e-9);
+      }
+    });
+    it(`${d}: 서브 1000회 모두 타격면을 가운데 ±한계 안으로 지난다`, { timeout: 120_000 }, () => {
+      const ai = new Opponent(d, mulberry32(41));
+      for (let i = 0; i < 1000; i++) {
+        const x = playerCrossX(ai.serve());
+        expect(x).not.toBeNull();
+        expect(Math.abs(x!)).toBeLessThanOrEqual(OPP_MAX_CROSS_X + 1e-9);
       }
     });
   }

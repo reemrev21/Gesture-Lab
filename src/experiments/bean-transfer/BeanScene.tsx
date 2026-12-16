@@ -63,11 +63,6 @@ function BeanMesh({ bean, game }: { bean: Bean; game: BeanGame }) {
     const shadow = shadowRef.current;
     if (!mesh || !shadow) return;
 
-    if (bean.state === "bowl") {
-      mesh.visible = false;
-      shadow.visible = false;
-      return;
-    }
     mesh.visible = true;
 
     const held = bean.state === "held";
@@ -84,10 +79,12 @@ function BeanMesh({ bean, game }: { bean: Bean; game: BeanGame }) {
     const [wx, wy] = toWorld(p.x, p.y, state);
     const r = scaleOf(game.layout.beanR, state);
 
+    // 바닥에 떨어졌거나 그릇에 들어간 직후 잠깐 튄다. 그릇 안 콩은 그 뒤 제자리에 보인 채 남는다
     let z = 0;
+    const landedAt = bean.state === "bowl" ? bean.scoredAt : bean.droppedAt;
     if (held) z = 0.3;
-    else if (bean.droppedAt !== null) {
-      const t = performance.now() - bean.droppedAt;
+    else if (landedAt !== null) {
+      const t = performance.now() - landedAt;
       if (t < BOUNCE_MS) z = 0.25 * Math.abs(Math.sin((Math.PI * t) / BOUNCE_MS)) * (1 - t / BOUNCE_MS);
     }
 

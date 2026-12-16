@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { KIND_LABEL, type Experiment } from "@/lib/archive/experiments";
+import { unlockAudio } from "@/lib/audio/context";
+import { config } from "@/lib/config";
 import { useStatus } from "@/lib/status-store";
 import { useHandTracking } from "@/lib/vision/use-hand-tracking";
 import { HandGlyph } from "../archive/HandGlyph";
@@ -30,6 +32,7 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
 
   useEffect(() => {
     useStatus.getState().setShowDebug(experiment.defaults?.debug ?? false);
+    useStatus.getState().setCursorAnchor(experiment.defaults?.cursorAnchor ?? config.cursorAnchor);
   }, [experiment]);
 
   useEffect(() => {
@@ -104,14 +107,20 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
                 {status === "error" ? (
                   <>
                     <p className={styles.error}>{error}</p>
-                    <button type="button" className={styles.button} onClick={() => setSession((n) => n + 1)}>
+                    <button type="button" className={styles.button} onClick={() => {
+                      unlockAudio();
+                      setSession((n) => n + 1);
+                    }}>
                       다시 시도
                     </button>
                   </>
                 ) : status === "camera" || status === "model" ? (
                   <p className={styles.loading}>{LOADING_LABEL[status]}</p>
                 ) : (
-                  <button type="button" className={styles.button} onClick={() => setSession((n) => n + 1)}>
+                  <button type="button" className={styles.button} onClick={() => {
+                    unlockAudio();
+                    setSession((n) => n + 1);
+                  }}>
                     카메라 켜기
                   </button>
                 )}

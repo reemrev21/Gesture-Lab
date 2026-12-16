@@ -110,8 +110,7 @@ export class BeanGame {
     const { bowl } = this.layout;
     if (reason === "released" && Math.hypot(point.x - bowl.x, point.y - bowl.y) <= bowl.r) {
       bean.state = "bowl";
-      bean.x = point.x;
-      bean.y = point.y;
+      this.settleInBowl(bean);
       bean.scoredAt = now;
       this.inBowl += 1;
       this.lastInMs = this.elapsed(now);
@@ -162,6 +161,15 @@ export class BeanGame {
   private finish(at: number): void {
     this.phase = "done";
     this.endedAt = at;
+  }
+
+  /** 그릇 안 무작위 자리(테두리 안쪽, 콩이 전부 들어가는 범위)에 놓는다. 늘 같은 곳에 놓아도 소복이 쌓여 보이게 */
+  private settleInBowl(bean: Bean): void {
+    const { bowl, beanR } = this.layout;
+    const angle = 2 * Math.PI * this.rng();
+    const dist = Math.sqrt(this.rng()) * Math.max(0, bowl.r - beanR);
+    bean.x = bowl.x + Math.cos(angle) * dist;
+    bean.y = bowl.y + Math.sin(angle) * dist;
   }
 
   /** 놓은 지점에서 무작위 방향으로 굴러가 bounds 안에 멈춘다 */

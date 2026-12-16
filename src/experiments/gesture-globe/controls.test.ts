@@ -294,4 +294,20 @@ describe("GlobeControls", () => {
     const all = [...warm.events, ...push.events, ...back.events];
     expect(all).toEqual([{ type: "select", code: "KOR", via: "poke" }]);
   });
+
+  it("a shape change ends the drag at the moment the hand began changing (sinceS), not when it was confirmed", () => {
+    const { orbit, c } = make();
+    // 30 fps 로 10 프레임, 프레임마다 30 px: 900 px/s 로 오른쪽으로 쓴다
+    const a = feed(c, 0, 10, (i) => hand("open", { palm: { x: 500 + 30 * i, y: 400 } }));
+    const lonTurn = orbit.view.lon;
+    expect(lonTurn).toBeLessThan(0);
+    // a.t 에 주먹을 쥐기 시작하며 손이 되돌아오지만, 끈끈한 open 은 아직 유지된다
+    const b = feed(c, a.t, 6, (i) => hand("open", { palm: { x: 770 - 30 * (i + 1), y: 400 } }));
+    expect(orbit.view.lon).toBeGreaterThan(lonTurn);
+    c.update(hand("rest", { changed: true, settling: true, sinceS: a.t }), pick, vp, b.t);
+    expect(orbit.busy).toBe(true);
+    const lonRel = orbit.view.lon;
+    orbit.step(1 / 60, b.t + 1 / 60);
+    expect(orbit.view.lon).toBeLessThan(lonRel); // 되돌아온 손짓이 아니라 쓸던 방향으로 이어 돈다
+  });
 });

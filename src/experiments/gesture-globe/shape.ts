@@ -55,6 +55,11 @@ export interface ShapeUpdate {
   changed: boolean;
   /** 모양이 바뀐 지 settleS 가 안 지났다 */
   settling: boolean;
+  /**
+   * changed 인 프레임에서, 새 모양이 읽히기 시작했다고 보는 시각(초). 끈끈한 모양(open·pinch)에서 나올 때는
+   * 후보가 처음 선 때에서 판정기의 유지 시간을 뺀 값 — 손이 실제로 바뀌기 시작한 때에 가깝다. 그 밖에는 tS.
+   */
+  sinceS?: number;
 }
 
 const EPS = 1e-9;
@@ -64,8 +69,8 @@ export class ShapeTracker {
   private readonly open: OpenPalmDetector;
   private readonly point: PointDetector;
   private shape: HandShape = "rest";
-  /** 끈끈한 모양(open·pinch)에서 나가려는 후보와 그 후보가 시작된 시각 */
-  private pending: { shape: HandShape; since: number } | null = null;
+  /** 끈끈한 모양(open·pinch)에서 나가려는 후보, 그 후보가 시작된 시각, 그보다 손이 앞서 바뀌기 시작했다고 볼 시간(lead) */
+  private pending: { shape: HandShape; since: number; lead: number } | null = null;
   private changedAt = -Infinity;
 
   constructor(opts: ShapeOptions) {
@@ -86,13 +91,17 @@ export class ShapeTracker {
     } else if (this.shape === "open") {
       // 가리키기 판정은 편 손 판정이 꺼지기 전에 켜질 수 있으므로 isOpen 과 무관하게 후보를 본다.
       const cand = isPoint ? this.pointOrPinch(f) : isOpen ? null : "rest";
-      next = this.held(cand, tS, o.openLeaveHoldS) ?? "open";
+      // 후보는 판정기의 유지 시간만큼 늦게 서므로, 손은 그만큼 앞서 바뀌기 시작했다고 본다.
+      const lead = cand === "rest" ? o.open.exitHoldS : o.point.enterHoldS;
+      next = this.held(cand, tS, o.openLeaveHoldS, lead) ?? "open";
     } else if (this.shape === "pinch") {
       let cand: HandShape | null = null;
       let holdS = 0;
+      let lead = 0;
       if (isOpen && this.open.score >= o.pinchToOpenScore) {
         cand = "open";
         holdS = o.pinchToOpenHoldS;
+        lead = o.open.enterHoldS;
       } else if (f.curls.index >= o.indexCurled) {
         cand = "rest";
         holdS = o.pinchToRestHoldS;
@@ -101,18 +110,20 @@ export class ShapeTracker {
         cand = "point";
         holdS = o.pinchExitHoldS;
       }
-      next = this.held(cand, tS, holdS) ?? "pinch";
+      next = this.held(cand, tS, holdS, lead) ?? "pinch";
     } else {
       next = isOpen ? "open" : isPoint ? this.pointOrPinch(f) : "rest";
     }
 
     const changed = next !== this.shape;
+    let sinceS: number | undefined;
     if (changed) {
+      sinceS = this.pending ? this.pending.since - this.pending.lead : tS;
       this.shape = next;
       this.changedAt = tS;
       this.pending = null;
     }
-    return { shape: next, changed, settling: tS - this.changedAt < o.settleS - EPS };
+    return { shape: next, changed, settling: tS - this.changedAt < o.settleS - EPS, sinceS };
   }
 
   reset(): void {
@@ -130,12 +141,12 @@ export class ShapeTracker {
   }
 
   /** cand 가 holdS 동안 같은 값으로 이어졌으면 그 값, 아니면 null. cand 가 null 이면 세던 것을 버린다 */
-  private held(cand: HandShape | null, tS: number, holdS: number): HandShape | null {
+  private held(cand: HandShape | null, tS: number, holdS: number, lead: number): HandShape | null {
     if (!cand) {
       this.pending = null;
       return null;
     }
-    if (!this.pending || this.pending.shape !== cand) this.pending = { shape: cand, since: tS };
+    if (!this.pending || this.pending.shape !== cand) this.pending = { shape: cand, since: tS, lead };
     return tS - this.pending.since >= holdS - EPS ? cand : null;
   }
 }

@@ -21,7 +21,10 @@ export const config = {
   /** 커서를 움직이는 손. 이 손이 없으면 처음 감지된 손을 쓴다. */
   primaryHand: "Right" as "Left" | "Right",
 
-  /** 손바닥 중심: 주먹·pinch 로 손가락을 움직여도 커서가 튀지 않는다 */
+  /**
+   * 커서 기준점 기본값. 실험이 defaults.cursorAnchor 로 따로 정하지 않으면 이 값을 쓴다.
+   * 손바닥 중심은 주먹·pinch 로 손가락을 움직여도 커서가 튀지 않는다.
+   */
   cursorAnchor: "palmCenter" as CursorAnchor,
 
   /**
@@ -221,18 +224,52 @@ export const config = {
       minZoom: 1,
       maxZoom: 8,
       rubber: 0.3,
-      dragSlopPx: 6,
+      /**
+       * 끌기가 시작되는 반지름(px). 손바닥이 편 손이 된 자리에서 이만큼 벗어나는 순간 그 방향으로 축(돌리기/기울이기)이
+       * 정해지고, 원을 넘은 만큼부터 따라간다. 손 떨림보다 넉넉해야 방향이 제대로 읽힌다.
+       */
+      dragSlopPx: 24,
+      /** 끌기 시작 방향이 세로에서 이 각도 안이면 기울이기, 밖이면 돌리기 — 가로 쓸기가 비스듬히 흘러도 돌리기로 읽히게 */
+      tiltConeDeg: 30,
+      /**
+       * 끌던 손이 이 반지름(px) 안에서 rearmHoldS 동안 멈추면 축을 푼다. 다시 움직이는 방향으로 축을 새로 고르므로
+       * 주먹을 쥐었다 펴지 않고도 돌리다 기울이기로 넘어갈 수 있다. 다시 걸릴 때의 slop 도 이 값이다.
+       */
+      rearmSlopPx: 12,
+      rearmHoldS: 0.25,
       maxTiltDeg: 70,
       latCosFloorDeg: 60,
+      /**
+       * 원근 트랙볼의 배율 상한. 손바닥 아래 지표면이 손을 따라오도록 화면 x 를 회전각으로 바꾸면 가장자리로 갈수록
+       * 같은 px 에 더 많이 도는데, 그 배율이 중심 대비 이 값을 넘지 않게 눌러 가장자리·지구 밖에서 폭주하지 않는다.
+       * 배율 1 에서 중심→가장자리(280 px) 한 번에 약 56° (선형이면 43°)
+       */
+      yawGainMax: 1.75,
       velocityWindowS: 0.1,
       minVelocitySpanS: 0.04,
-      /** 놓는 순간 이보다 느리면 관성 없이 그 자리에 선다 (천천히 맞추다 놓은 손이 흘러가지 않게). 1.2 rad/s ≈ 70°/s */
+      /** 놓는 순간 이보다 느리면 관성 없이 그 자리에 선다 (천천히 맞추다 놓은 손이 흘러가지 않게). 0.6 rad/s ≈ 34°/s */
+      flingDeadRadS: 0.6,
+      /**
+       * 이 속도부터는 잰 속도 그대로 관성이 붙는다. flingDeadRadS 와 사이에서는 속도에 비례해 줄인 관성이 붙어
+       * 조금만 흐른다 — 문턱에서 뚝 서거나 갑자기 날아가지 않게. 1.2 rad/s ≈ 70°/s
+       */
       minFlingRadS: 1.2,
-      maxFlingRadS: Math.PI,
-      /** 관성 감쇠 시간상수. 최대 속도에서도 약 1.1 s 안에 선다 */
+      /** 관성 최대 속도. 1 초에 한 바퀴 */
+      maxFlingRadS: 2 * Math.PI,
+      /**
+       * 관성 감쇠 시간상수. minFlingRadS 이하에서는 flingTauS, maxFlingRadS 에서는 flingTauMaxS, 사이는 비례 —
+       * 살짝 넘기면 금방 서고(약 1 s 안), 세게 쓸수록 오래 흐른다(최대 속도에서 약 190°, 1.75 s)
+       */
       flingTauS: 0.22,
+      flingTauMaxS: 1.0,
       stopRadS: 0.02,
+      /**
+       * 놓기 직전 되돌리는 시간. 손이 모양을 바꾸기 시작한 시각(sinceS)과 tS − releaseUndoS 중 이른 쪽으로
+       * 기울기·배율을 되돌린다 (돌리기는 sinceS 뒤 쓸던 방향과 거꾸로 간 만큼만)
+       */
       releaseUndoS: 0.15,
+      /** 끌기·핀치 기록을 들고 있는 시간. 놓기 시점이 이보다 오래전이면 기록의 처음으로 되돌린다 */
+      histS: 0.5,
       zoomGain: 1,
       minPinchRatio: 0.15,
       settleRate: 8,

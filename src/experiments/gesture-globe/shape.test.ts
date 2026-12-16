@@ -159,5 +159,31 @@ describe("ShapeTracker", () => {
       r = run(tr, fist, 3, r.t); // 0.17 s
       expect(r.last.shape).toBe("rest");
     });
+
+    it("leaving open reports when the fist actually began (sinceS), well before the change is confirmed", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      const r = run(tr, openF, 15, 0);
+      const tF = r.t;
+      let t = tF;
+      let u = tr.update(fist, t);
+      while (!u.changed) u = tr.update(fist, (t += DT));
+      expect(u.shape).toBe("rest");
+      expect(t - tF).toBeGreaterThan(0.2); // 판정기 유지 + openLeaveHoldS 뒤에야 바뀐다
+      expect(u.sinceS).toBeGreaterThan(tF - 1e-9);
+      expect(u.sinceS).toBeLessThan(tF + 2 * DT);
+    });
+
+    it("open -> pinch reports sinceS at the first pinch frame, not at the confirmed change", () => {
+      const tr = new ShapeTracker(config.globe.shape);
+      const r = run(tr, openF, 15, 0);
+      const tP = r.t;
+      let t = tP;
+      let u = tr.update(feat(0.8, 1.0), t);
+      while (!u.changed) u = tr.update(feat(0.8, 1.0), (t += DT));
+      expect(u.shape).toBe("pinch");
+      expect(t - tP).toBeGreaterThan(0.2);
+      expect(u.sinceS).toBeGreaterThan(tP - 1e-9);
+      expect(u.sinceS).toBeLessThan(tP + 2 * DT);
+    });
   });
 });
