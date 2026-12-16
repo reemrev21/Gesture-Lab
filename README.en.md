@@ -18,10 +18,6 @@ There is nothing to install, and no video ever leaves your device.
 
 ### [**▶ Open the live demo**](https://gesture-lab-zeta.vercel.app/)
 
-<!-- TODO: demo GIF/video (e.g. docs/media/hero.gif, 960px wide, ~10 s)
-<img src="docs/media/hero.gif" alt="Slicing fruit, spinning a globe and rotating museum artifacts with hand gestures" width="720">
--->
-
 </div>
 
 > The app UI is in Korean for now. Every experiment shows a short how-to on its start screen, and the gestures are listed in the table below.
