@@ -16,7 +16,7 @@
 
 **한국어** · [English](./README.en.md)
 
-### [**▶ 라이브 데모 열기**](https://gesture-lab-zeta.vercel.app/)
+### [**▶ 라이브 데모 열기**](https://gesture-lab-zeta.vercel.app/ko) · [English](https://gesture-lab-zeta.vercel.app/en)
 
 </div>
 
@@ -26,7 +26,8 @@
 
 - **🎥 영상은 브라우저를 떠나지 않습니다.** 손 인식은 MediaPipe WASM으로 내 기기 안에서 돌아갑니다. 서버로 가는 것은 랭킹에 올릴 닉네임과 점수뿐입니다.
 - **🖐️ 손짓 17가지 실험.** 집게, 주먹, 편 손, 손날, 검지 찌르기, 두 손 벌리기 등을 게임 6개, 체험 6개, 연구 5개에 나눠 썼습니다.
-- **🧪 테스트로 다진 제스처 엔진.** React와 상관없는 순수 TypeScript 판정기(필터, 상태 머신, 특징 추출)를 Vitest 테스트 1,426개로 검증합니다.
+- **🧪 테스트로 다진 제스처 엔진.** React와 상관없는 순수 TypeScript 판정기(필터, 상태 머신, 특징 추출)를 Vitest 테스트 1,500개로 검증합니다.
+- **🌐 한국어·영어.** 화면 문구와 나라·명화·유물 정보까지 두 언어로 옮겼습니다. 영어는 `/en` 아래에 있고, 링크 미리보기도 언어마다 따로 그립니다.
 - **🌏 진짜 데이터.** NASA 위성사진 지구본, 미술관 오픈 액세스 명화, 국가유산청·스미스소니언의 3D 스캔 유물을 손으로 다룹니다.
 - **🏆 온라인 랭킹.** 게임 5개는 Upstash Redis로 공유 랭킹을 겨룹니다. 저장소가 없어도 게임은 그대로 됩니다.
 
@@ -56,7 +57,7 @@
 
 ## 🚀 시작하기
 
-> 설치 없이 해 보려면 [라이브 데모](https://gesture-lab-zeta.vercel.app/)를 여세요.
+> 설치 없이 해 보려면 [라이브 데모](https://gesture-lab-zeta.vercel.app/ko)를 여세요.
 
 ```bash
 git clone https://github.com/reemrev21/Gesture-Lab.git
@@ -114,8 +115,10 @@ flowchart LR
 ## 🗂️ 프로젝트 구조
 
 ```
-/                 Archive: Game·Experience·Research 섹션으로 나눈 실험 목록
-/lab/[slug]       실험 화면 (공개된 실험만 열림, 준비 중이면 404)
+/                    /en 으로 보냄 (예전 /lab/[slug] 주소는 /ko/lab/[slug] 로)
+/ko · /en            Archive: Game·Experience·Research 섹션으로 나눈 실험 목록
+/ko/lab/[slug]       실험 화면 (공개된 실험만 열림, 준비 중이면 404)
+/en/lab/[slug]
 ```
 
 | 경로 | 내용 |
@@ -124,10 +127,13 @@ flowchart LR
 | `src/lib/vision/` | getUserMedia, MediaPipe 래퍼, 비디오 프레임 단위 인식 루프, `useHandTracking` 훅 |
 | `src/lib/pipeline.ts` · `frame.ts` | 인식 결과를 `frame`으로 바꾸는 파이프라인과, 매 프레임 데이터 (**React state에 넣지 않음**) |
 | `src/lib/config.ts` | 활성 영역, 커서 기준점, 필터 값 등 튜닝 값 |
-| `src/lib/archive/` | 실험 목록(`experiments.ts`)과 썸네일 손 포즈(`poses.ts`) |
+| `src/lib/archive/` | 실험 목록(`experiments.ts`, 영어는 `experiments.en.ts`)과 썸네일 손 포즈(`poses.ts`) |
+| `src/lib/i18n/` | 한국어·영어 문구: `defineText({ ko, en })`로 묶고 `useText`로 꺼냅니다. 영어 묶음은 한국어와 모양이 같아야 타입 검사를 통과합니다 |
 | `src/lib/rank/` · `src/lib/smash/` | 랭킹: 점수 부호화·제출 검증, Upstash Redis sorted set 저장소 |
 | `src/lib/audio/` | WebAudio로 합성한 효과음 (녹음 파일 없음) |
 | `src/app/api/` | Route Handler: 닉네임과 점수만 받습니다 |
+| `src/app/ko/` · `src/app/en/` | 언어마다 따로 있는 루트 레이아웃과 페이지 (`/ko`, `/en`) |
+| `src/components/site/` | 두 언어가 함께 쓰는 페이지 조각: 첫 화면, 실험 페이지, OG 이미지, 언어 바꾸기 |
 | `src/components/lab/` | 모든 실험이 함께 쓰는 틀: 시작 화면, 카메라, 상단 막대, 디버그 |
 | `src/experiments/<slug>/` | 실험별 화면과 게임 로직 |
 | `docs/superpowers/` | 실험마다 남긴 설계 문서(`specs/`)와 구현 계획(`plans/`) |
@@ -135,8 +141,8 @@ flowchart LR
 
 ### 실험 추가하기
 
-1. `src/lib/archive/experiments.ts`에 항목을 추가합니다. `status: "planned"`면 목록에만 보입니다.
-2. `src/experiments/<slug>/`에 화면 컴포넌트를 만듭니다. `frame`을 읽거나 `onPunch`를 구독하면 됩니다.
+1. `src/lib/archive/experiments.ts`에 항목을, `experiments.en.ts`에 영어 제목·설명을 추가합니다. `status: "planned"`면 목록에만 보입니다.
+2. `src/experiments/<slug>/`에 화면 컴포넌트를 만듭니다. `frame`을 읽거나 `onPunch`를 구독하면 됩니다. 화면 문구는 `defineText({ ko, en })`로 씁니다.
 3. `src/components/lab/ExperimentView.tsx`에 slug를 연결하고 `status: "live"`로 바꿉니다.
 
 ## 🛠️ 개발
@@ -176,10 +182,10 @@ push·PR마다 GitHub Actions가 이 네 가지를 차례로 돌립니다 ([`.gi
 
 - [ ] 손 랜드마크 녹화·재생 하네스: 임계값 튜닝, 회귀 테스트, 카메라 없이 보는 데모 모드
 - [ ] 허공 그림판(008), 허공 박물관(017) 다듬기
-- [ ] 영어 UI
+- [x] 영어 UI
 
 ## 📜 라이선스와 출처
 
 - 소스 코드: [MIT License](./LICENSE)
 - 명화, 3D 유물, 위성사진, 텍스처 등 `public/` 아래 에셋은 원작자·기관의 라이선스를 따릅니다. 전체 목록은 **[CREDITS.md](./CREDITS.md)**에 있습니다.
-- 손짓 지구본의 나라 정보는 직접 정리한 데이터라 틀린 내용이 있을 수 있습니다. `src/experiments/gesture-globe/countries.ts` 한 파일만 고치면 됩니다.
+- 손짓 지구본의 나라 정보는 직접 정리한 데이터라 틀린 내용이 있을 수 있습니다. `src/experiments/gesture-globe/countries.ts`(영어는 `countries.en.ts`)를 고치면 됩니다.

@@ -28,4 +28,30 @@ describe("format", () => {
     expect(territoryLabel({ code: "ATA", name: "남극", sovereign: null })).toBe("남극");
     expect(territoryLabel({ code: "PYF", name: "프랑스령 폴리네시아", sovereign: "프랑스" })).toBe("프랑스령 폴리네시아");
   });
+
+  it("population in English", () => {
+    expect(formatPopulation(51_700_000, "en")).toBe("about 51.7 million");
+    expect(formatPopulation(68_400_000, "en")).toBe("about 68.4 million");
+    expect(formatPopulation(345_427_000, "en")).toBe("about 345 million");
+    expect(formatPopulation(2_792_000, "en")).toBe("about 2.79 million");
+    expect(formatPopulation(1_000_000, "en")).toBe("about 1 million");
+    expect(formatPopulation(1_450_935_000, "en")).toBe("about 1.45 billion");
+    expect(formatPopulation(1_000_000_000, "en")).toBe("about 1 billion");
+    expect(formatPopulation(999_700_000, "en")).toBe("about 1 billion");
+    expect(formatPopulation(999_960, "en")).toBe("about 1 million");
+  });
+
+  it("small populations in English", () => {
+    expect(formatPopulation(81_900, "en")).toBe("about 81,900");
+    expect(formatPopulation(12_345, "en")).toBe("about 12,300");
+    expect(formatPopulation(496, "en")).toBe("about 500");
+    expect(formatPopulation(40, "en")).toBe("about 40");
+  });
+
+  it("religion and territory labels in English", () => {
+    expect(religionLabel(null, "en")).toBe("None");
+    expect(religionLabel("Islam", "en")).toBe("Islam");
+    expect(territoryLabel({ code: "GRL", name: "Greenland", sovereign: "Denmark" }, "en")).toBe("Greenland (Denmark)");
+    expect(territoryLabel({ code: "ATA", name: "Antarctica", sovereign: null }, "en")).toBe("Antarctica");
+  });
 });

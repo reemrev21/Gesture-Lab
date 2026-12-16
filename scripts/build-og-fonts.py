@@ -43,8 +43,8 @@ SOURCES = {
 # 글자를 모을 파일. OG 이미지에 들어갈 문구는 모두 여기 있다
 TEXT_FILES = [
     "src/lib/archive/experiments.ts",
-    "src/app/opengraph-image.tsx",
-    "src/app/lab/[slug]/opengraph-image.tsx",
+    "src/lib/archive/experiments.en.ts",
+    "src/components/site/og-images.tsx",
     "src/lib/og.tsx",
 ]
 

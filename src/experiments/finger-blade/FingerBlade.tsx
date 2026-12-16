@@ -12,6 +12,8 @@ import type { PoseName } from "@/lib/blade/pose";
 import { BladeTracker, easePoint, predictHand, type HandBlade } from "@/lib/blade/tracker";
 import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
+import { defineText, INTL_LOCALE } from "@/lib/i18n";
+import { useLocale, useText } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import { isTouchFirst } from "./device";
 import { BladeAudio, safePan, type BladeSfx, type BladeSfxParams } from "./audio";
@@ -20,15 +22,71 @@ import { BladeRenderer, fuseTip } from "./renderer";
 import { Result } from "./Result";
 import styles from "./finger-blade.module.css";
 
-const HAND_LABEL: Record<Hand, string> = { Left: "왼손", Right: "오른손" };
-const POSE_LABEL: Record<PoseName, string> = { point: "가리키기", blade: "손날", fist: "주먹", none: "없음" };
-
-const HINT = {
-  start: "검지를 펴고 수박을 빠르게 그어 시작",
-  noHand: "손이 안 보여요. 화면 앞으로 손을 들어 주세요",
-  fist: "주먹은 아무것도 베지 않아요. 폭탄 옆을 지날 때 쓰세요",
-  fever: "피버! 손을 쫙 펴고 휘두르면 넓은 칼날로 베어요",
-} as const;
+const TEXT = defineText({
+  ko: {
+    hint: {
+      start: "검지를 펴고 수박을 빠르게 그어 시작",
+      noHand: "손이 안 보여요. 화면 앞으로 손을 들어 주세요",
+      fist: "주먹은 아무것도 베지 않아요. 폭탄 옆을 지날 때 쓰세요",
+      fever: "피버! 손을 쫙 펴고 휘두르면 넓은 칼날로 베어요",
+    },
+    combo: (count: number, bonus: number) => `${count} 콤보! +${bonus}`,
+    canvas: "과일이 튀어 오르는 도마",
+    score: "점수",
+    lives: "놓친 수",
+    soundOff: "소리 꺼짐",
+    soundOn: "소리 켜짐",
+    debugLabel: "판정 디버그",
+    // 디버그 (D)
+    hand: { Left: "왼손", Right: "오른손" } satisfies Record<Hand, string>,
+    pose: { point: "가리키기", blade: "손날", fist: "주먹", none: "없음" } satisfies Record<PoseName, string>,
+    noHandDebug: "없음",
+    cutting: " · 칼날",
+    curls: "접힘",
+    speed: "속도",
+    swinging: "스윙 중",
+    jumped: " · 점프 무시",
+    fever: (s: string) => `피버 ${s}초  `,
+    streak: "연속",
+    overlap: "  손 겹침",
+    counts: (fruits: number, halves: number, particles: number) => `과일 ${fruits}  반쪽 ${halves}  알갱이 ${particles}`,
+    audio: (state: string, rebuilds: number) => `소리 ${state}·복구 ${rebuilds}`,
+    noAudio: "소리 없음",
+    judgeHead: "─ 판정 ─",
+    noJudge: "판정 기록 없음",
+  },
+  en: {
+    hint: {
+      start: "Point your index finger and swipe the watermelon fast to start",
+      noHand: "Can't see your hand. Raise it in front of the screen",
+      fist: "A fist cuts nothing. Use it to slip past bombs",
+      fever: "Fever! Open your hand and swing for a wide blade",
+    },
+    combo: (count: number, bonus: number) => `${count} combo! +${bonus}`,
+    canvas: "Cutting board with fruit flying up",
+    score: "Score",
+    lives: "Misses",
+    soundOff: "Sound off",
+    soundOn: "Sound on",
+    debugLabel: "Judgment debug",
+    hand: { Left: "Left", Right: "Right" },
+    pose: { point: "point", blade: "flat hand", fist: "fist", none: "none" },
+    noHandDebug: "none",
+    cutting: " · blade",
+    curls: "curl",
+    speed: "speed",
+    swinging: "swinging",
+    jumped: " · jump ignored",
+    fever: (s: string) => `fever ${s}s  `,
+    streak: "streak",
+    overlap: "  hands overlap",
+    counts: (fruits: number, halves: number, particles: number) => `fruit ${fruits}  halves ${halves}  particles ${particles}`,
+    audio: (state: string, rebuilds: number) => `audio ${state}·rebuilt ${rebuilds}`,
+    noAudio: "no audio",
+    judgeHead: "─ judgments ─",
+    noJudge: "No judgments yet",
+  },
+});
 /** 잠깐 띄우는 안내의 시간 */
 const TEMP_HINT_MS = 2500;
 
@@ -98,6 +156,8 @@ function Round({
 }) {
   const [result, setResult] = useState<GameResult | null>(null);
   const showDebug = useStatus((s) => s.showDebug);
+  const locale = useLocale();
+  const t = useText(TEXT);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef<HTMLParagraphElement>(null);
@@ -113,9 +173,12 @@ function Round({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // 언어는 페이지가 살아 있는 동안 바뀌지 않는다 (바꾸면 새로 불러온다)
+    const t = TEXT[locale];
+    const HINT = t.hint;
     const renderer = new BladeRenderer(canvas);
     renderer.resize(viewport());
-    const game = new BladeGame(viewport());
+    const game = new BladeGame(viewport(), undefined, locale);
     const tracker = new BladeTracker();
     const short0 = Math.min(game.view.width, game.view.height);
     const lite = isTouchFirst();
@@ -180,7 +243,7 @@ function Round({
           break;
         }
         case "combo":
-          fx.popup(e.x, e.y - short * 0.1, `${e.count} 콤보! +${e.bonus}`, "#ffe066", 1.3);
+          fx.popup(e.x, e.y - short * 0.1, t.combo(e.count, e.bonus), "#ffe066", 1.3);
           sound("combo", { count: e.count });
           bump(scoreRef.current, styles.bump);
           break;
@@ -274,7 +337,7 @@ function Round({
 
       // HUD
       if (game.score !== shownScore && scoreRef.current) {
-        scoreRef.current.textContent = game.score.toLocaleString("ko-KR");
+        scoreRef.current.textContent = game.score.toLocaleString(INTL_LOCALE[locale]);
         if (game.score > shownScore && shownScore >= 0) bump(scoreRef.current, styles.tick);
         shownScore = game.score;
       }
@@ -333,20 +396,20 @@ function Round({
         for (const hand of HANDS) {
           const h = tracker.hands[hand];
           if (!h.visible) {
-            lines.push(`${HAND_LABEL[hand]}  없음`);
+            lines.push(`${t.hand[hand]}  ${t.noHandDebug}`);
             continue;
           }
           const curls = h.curls ? `${h.curls.index.toFixed(2)} ${h.curls.middle.toFixed(2)} ${h.curls.ring.toFixed(2)} ${h.curls.pinky.toFixed(2)}` : "-";
           lines.push(
-            `${HAND_LABEL[hand]}  ${POSE_LABEL[h.pose]}${h.cutting ? " · 칼날" : ""}  접힘 ${curls}`,
-            `      속도 ${h.speed.toFixed(2)} / ${BLADE.swing.enter.toFixed(2)}  ${h.swinging ? "스윙 중" : "-"}${h.jumped ? " · 점프 무시" : ""}`,
+            `${t.hand[hand]}  ${t.pose[h.pose]}${h.cutting ? t.cutting : ""}  ${t.curls} ${curls}`,
+            `      ${t.speed} ${h.speed.toFixed(2)} / ${BLADE.swing.enter.toFixed(2)}  ${h.swinging ? t.swinging : "-"}${h.jumped ? t.jumped : ""}`,
           );
         }
         lines.push(
-          `${game.fever ? `피버 ${game.feverLeft.toFixed(1)}초  ` : ""}연속 ${game.streak}/${BLADE.fever.streak}  X ${game.strikes}/${BLADE.lives}${tracker.duplicate ? "  손 겹침" : ""}`,
-          `과일 ${game.fruits.length}  반쪽 ${game.halves.length}  알갱이 ${fx.particles.length}  ${audio ? `소리 ${audio.status.state}·복구 ${audio.status.rebuilds}` : "소리 없음"}`,
-          "─ 판정 ─",
-          ...(game.log.length > 0 ? game.log : ["판정 기록 없음"]),
+          `${game.fever ? t.fever(game.feverLeft.toFixed(1)) : ""}${t.streak} ${game.streak}/${BLADE.fever.streak}  X ${game.strikes}/${BLADE.lives}${tracker.duplicate ? t.overlap : ""}`,
+          `${t.counts(game.fruits.length, game.halves.length, fx.particles.length)}  ${audio ? t.audio(audio.status.state, audio.status.rebuilds) : t.noAudio}`,
+          t.judgeHead,
+          ...(game.log.length > 0 ? game.log : [t.noJudge]),
         );
         const text = lines.join("\n");
         if (text !== shownDebug) {
@@ -365,18 +428,18 @@ function Round({
       if (doneTimer !== null) clearTimeout(doneTimer);
       audio?.dispose();
     };
-  }, [mutedRef]);
+  }, [mutedRef, locale]);
 
   return (
     <div className={styles.root}>
-      <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label="과일이 튀어 오르는 도마" />
+      <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={t.canvas} />
 
       <div className={styles.hud}>
-        <p ref={scoreRef} className={styles.score} aria-label="점수">
+        <p ref={scoreRef} className={styles.score} aria-label={t.score}>
           0
         </p>
         <div className={styles.right}>
-          <div ref={livesRef} className={styles.lives} aria-label="놓친 수">
+          <div ref={livesRef} className={styles.lives} aria-label={t.lives}>
             {Array.from({ length: BLADE.lives }, (_, i) => (
               <span key={i} className={styles.life}>
                 ✕
@@ -384,7 +447,7 @@ function Round({
             ))}
           </div>
           <button type="button" className={styles.mute} onClick={onToggleMuted} aria-pressed={muted}>
-            <kbd>M</kbd> {muted ? "소리 꺼짐" : "소리 켜짐"}
+            <kbd>M</kbd> {muted ? t.soundOff : t.soundOn}
           </button>
         </div>
       </div>
@@ -406,7 +469,7 @@ function Round({
         <p ref={hintRef} className={styles.hint} />
       </div>
 
-      {showDebug && <pre ref={debugRef} className={styles.debug} aria-label="판정 디버그" />}
+      {showDebug && <pre ref={debugRef} className={styles.debug} aria-label={t.debugLabel} />}
 
       {result && <Result result={result} onRetry={onRetry} />}
     </div>

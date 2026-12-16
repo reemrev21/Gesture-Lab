@@ -1,17 +1,28 @@
+import { defineText } from "../i18n";
 import type { PhysEvent } from "./physics";
 
 export type Player = "player" | "opp";
 export type PointReason = "net" | "out" | "double" | "missed" | "no-own-bounce" | "volley";
 
 /** 실점한 쪽 기준 문구. 상대가 실점했으면 HUD 가 "상대 " 를 앞에 붙인다. */
-export const REASON_LABEL: Record<PointReason, string> = {
-  net: "네트",
-  out: "아웃",
-  double: "두 번 튐",
-  missed: "못 받음",
-  "no-own-bounce": "내 쪽에 안 튐",
-  volley: "튀기 전에 침",
-};
+export const REASON_LABEL = defineText<Record<PointReason, string>>({
+  ko: {
+    net: "네트",
+    out: "아웃",
+    double: "두 번 튐",
+    missed: "못 받음",
+    "no-own-bounce": "내 쪽에 안 튐",
+    volley: "튀기 전에 침",
+  },
+  en: {
+    net: "Net",
+    out: "Out",
+    double: "Double bounce",
+    missed: "Missed",
+    "no-own-bounce": "Missed own side",
+    volley: "Volley",
+  },
+});
 
 export type Verdict = { kind: "point"; winner: Player; loser: Player; reason: PointReason } | { kind: "let" };
 

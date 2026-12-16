@@ -3,13 +3,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTypingTarget, shortcutKey } from "@/components/lab/keys";
 import { MUTED_STORAGE_KEY } from "@/lib/audio/sfx";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import type { Difficulty } from "@/lib/table-tennis/constants";
 import { Result, type MatchResult } from "./Result";
-import { MatchRunner } from "./runner";
+import { MatchRunner, scoreText } from "./runner";
 import { Scene } from "./Scene";
 import { Setup, type TTSetup } from "./Setup";
 import styles from "./table-tennis.module.css";
+
+const TEXT = defineText({
+  ko: {
+    serveMe: "내 서브",
+    score: "점수",
+    serveOpp: "상대 서브",
+    muted: "소리 꺼짐",
+    unmuted: "소리 켜짐",
+    paused: "일시정지 · P 로 계속",
+    debug: "판정 디버그",
+  },
+  en: {
+    serveMe: "Your serve",
+    score: "Score",
+    serveOpp: "Opponent's serve",
+    muted: "Sound off",
+    unmuted: "Sound on",
+    paused: "Paused · press P to resume",
+    debug: "Hit debug",
+  },
+});
 
 const SETUP_KEY = "gesture-lab:table-tennis:setup";
 const DEFAULT_SETUP: TTSetup = { difficulty: "normal" };
@@ -125,7 +148,9 @@ function Match({
   onRetry: () => void;
   onChange: () => void;
 }) {
-  const [runner] = useState(() => new MatchRunner(setup));
+  const locale = useLocale();
+  const t = TEXT[locale];
+  const [runner] = useState(() => new MatchRunner(setup, undefined, locale));
   const [result, setResult] = useState<MatchResult | null>(null);
   const showDebug = useStatus((s) => s.showDebug);
 
@@ -167,15 +192,15 @@ function Match({
 
       <div className={styles.hud}>
         <div className={styles.board}>
-          <span ref={serveMeRef} className={styles.serve} aria-label="내 서브" />
-          <p ref={scoreRef} className={styles.score} aria-label="점수">
-            나 0 : 0 상대
+          <span ref={serveMeRef} className={styles.serve} aria-label={t.serveMe} />
+          <p ref={scoreRef} className={styles.score} aria-label={t.score}>
+            {scoreText({ player: 0, opp: 0 }, locale)}
           </p>
-          <span ref={serveOppRef} className={styles.serve} aria-label="상대 서브" />
+          <span ref={serveOppRef} className={styles.serve} aria-label={t.serveOpp} />
         </div>
         <div className={styles.right}>
           <button type="button" className={styles.mute} onClick={onToggleMuted} aria-pressed={muted}>
-            <kbd>M</kbd> {muted ? "소리 꺼짐" : "소리 켜짐"}
+            <kbd>M</kbd> {muted ? t.muted : t.unmuted}
           </button>
         </div>
       </div>
@@ -184,8 +209,8 @@ function Match({
       <p ref={reasonRef} className={styles.reason} aria-live="polite" />
       <p ref={hintRef} className={styles.hint} />
 
-      {paused && !result && <p className={styles.paused}>일시정지 · P 로 계속</p>}
-      {showDebug && <pre ref={debugRef} className={styles.debug} aria-label="판정 디버그" />}
+      {paused && !result && <p className={styles.paused}>{t.paused}</p>}
+      {showDebug && <pre ref={debugRef} className={styles.debug} aria-label={t.debug} />}
       {result && <Result result={result} onRetry={onRetry} onChange={onChange} />}
     </div>
   );

@@ -1,6 +1,7 @@
 import { type PinchOptions, PinchTracker } from "@/lib/gesture/pinch";
 import { type Hand, HANDS } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
+import type { Locale, Localized } from "@/lib/i18n";
 import { formatMs } from "../bean-transfer/game";
 import { GAME_PINCH } from "../bean-transfer/loop";
 import type { PuzzleGame } from "./game";
@@ -107,7 +108,7 @@ export function hintFor(game: PuzzleGame, input: PuzzleInput, loaded: boolean): 
   return game.phase === "ready" ? "ready" : "playing";
 }
 
-const HAND_LABEL: Record<Hand, string> = { Left: "왼", Right: "오" };
+const HAND_LABEL: Localized<Record<Hand, string>> = { ko: { Left: "왼", Right: "오" }, en: { Left: "L", Right: "R" } };
 
 /**
  * 디버그 줄. 예: `왼 — ○ · 오 0.18 ● 40,0/67×50px`
@@ -117,6 +118,7 @@ export function debugText(
   game: PuzzleGame,
   input: PuzzleInput,
   state: Pick<PuzzleLoopState, "held">,
+  locale: Locale = "ko",
 ): string {
   return HANDS.map((hand) => {
     const ratio = input[hand].ratio === null ? "—" : input[hand].ratio.toFixed(2);
@@ -128,6 +130,6 @@ export function debugText(
       const { snapHalf } = game.layout;
       snap = ` ${Math.round(Math.abs(p.x - t.x))},${Math.round(Math.abs(p.y - t.y))}/${Math.round(snapHalf.w)}×${Math.round(snapHalf.h)}px`;
     }
-    return `${HAND_LABEL[hand]} ${ratio} ${held}${snap}`;
+    return `${HAND_LABEL[locale][hand]} ${ratio} ${held}${snap}`;
   }).join(" · ");
 }

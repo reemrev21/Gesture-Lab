@@ -60,7 +60,7 @@ describe("submitRecord", () => {
   });
 
   it("다시 받는 GET 이 실패해도 등록은 성공으로 끝난다 (다시 보내지 않게)", async () => {
-    const { f, calls } = fakeFetch([ok({ entry, rank: 7, entries: [] }), fail(503, { error: RANKING_ERROR })]);
+    const { f, calls } = fakeFetch([ok({ entry, rank: 7, entries: [] }), fail(503, { error: RANKING_ERROR.ko })]);
     const r = await submitRecord(input, f);
     expect(r).toEqual({ entry, rank: 7, entries: [] });
     expect(calls).toHaveLength(2);
@@ -73,12 +73,12 @@ describe("submitRecord", () => {
 
   it("네트워크가 끊기면 고정 문구로 throw", async () => {
     const { f } = fakeFetch([offline]);
-    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR);
+    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR.ko);
   });
 
   it("JSON 이 아닌 오류 응답도 고정 문구로 throw", async () => {
     const { f } = fakeFetch([() => new Response("bad gateway", { status: 502 })]);
-    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR);
+    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR.ko);
   });
 });
 
@@ -95,14 +95,14 @@ describe("submitRecord 본문", () => {
 
   it("200 본문이 깨지면 한국어 오류", async () => {
     const { f } = fakeFetch([() => new Response("<html>oops", { status: 200 })]);
-    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR);
+    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR.ko);
   });
 });
 
 describe("fetchTop", () => {
   it("200 본문이 깨지면 한국어 오류", async () => {
     const { f } = fakeFetch([() => new Response("<html>oops", { status: 200 })]);
-    await expect(fetchTop(f)).rejects.toThrow(RANKING_ERROR);
+    await expect(fetchTop(f)).rejects.toThrow(RANKING_ERROR.ko);
   });
 
   it("목록을 돌려준다", async () => {
@@ -112,7 +112,24 @@ describe("fetchTop", () => {
   });
 
   it("실패하면 throw", async () => {
-    const { f } = fakeFetch([fail(503, { error: RANKING_ERROR })]);
-    await expect(fetchTop(f)).rejects.toThrow(RANKING_ERROR);
+    const { f } = fakeFetch([fail(503, { error: RANKING_ERROR.ko })]);
+    await expect(fetchTop(f)).rejects.toThrow(RANKING_ERROR.ko);
+  });
+});
+
+describe("영어", () => {
+  it("en 이면 ?lang=en 을 붙여 서버가 영어 문구를 주게 한다", async () => {
+    const { f, calls } = fakeFetch([ok({ entry, rank: 1, entries: [] }), ok({ entries: [entry] })]);
+    await submitRecord(input, f, undefined, "en");
+    expect(calls).toEqual([
+      { url: `${RECORDS_API}?lang=en`, method: "POST" },
+      { url: `${RECORDS_API}?lang=en`, method: "GET" },
+    ]);
+  });
+
+  it("네트워크가 끊기면 영어 고정 문구로 throw", async () => {
+    const { f } = fakeFetch([offline]);
+    await expect(fetchTop(f, "en")).rejects.toThrow(RANKING_ERROR.en);
+    expect(RANKING_ERROR.en).not.toMatch(/[가-힣]/);
   });
 });

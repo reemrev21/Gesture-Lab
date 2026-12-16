@@ -8,21 +8,42 @@ import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { emptyCardsFrame, type CardsFrame, type CountKey } from "@/lib/gesture/cards";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import styles from "./swipe-flip.module.css";
-import { DECK, SWIPE_STEP, consumeCounter, faceOf, frontAngle, stepIndex, type DeckCard } from "./deck";
-import { COMMIT_DEG, START_DEG, countGroups, handLabel, hintFor, recordLine, type HandLabel } from "./labels";
+import { DECK, SWIPE_STEP, consumeCounter, faceOf, frontAngle, localizeCard, stepIndex, type DeckCard } from "./deck";
+import { COMMIT_DEG, START_DEG, countGroups, handState, hintFor, recordLine, stateLabel, type HandState } from "./labels";
 
-const HAND_LABEL: Record<Hand, string> = { Left: "왼손", Right: "오른손" };
-
-/** 상태 글자 → CSS 에 쓰는 이름 */
-const STATE_KEY: Record<HandLabel, string> = {
-  놓침: "lost",
-  "돌리는 중": "turning",
-  쓸기: "swing",
-  집게: "pinched",
-  "편 손": "open",
-  "주먹 등": "other",
-};
+const TEXT = defineText({
+  ko: {
+    hand: { Left: "왼손", Right: "오른손" } as Record<Hand, string>,
+    gauges: (hand: string) => `${hand} 측정기`,
+    tick: { accept: "인정 경계", flip: "뒤집기" },
+    speed: "속도",
+    tilt: "기울기",
+    speedUnit: "속도 m/s",
+    palm: "손바닥",
+    backOfHand: "손등",
+    reset: "처음으로",
+    ruler: "손 속도 자",
+    rulerTitle: "손 속도",
+    rulerNote: "위 ▼ 넘김 · 아래 △ 무시",
+  },
+  en: {
+    hand: { Left: "Left hand", Right: "Right hand" },
+    gauges: (hand: string) => `${hand} gauges`,
+    tick: { accept: "Threshold", flip: "Flip" },
+    speed: "Speed",
+    tilt: "Tilt",
+    speedUnit: "Speed m/s",
+    palm: "Palm",
+    backOfHand: "Back",
+    reset: "Start over",
+    ruler: "Hand speed ruler",
+    rulerTitle: "Hand speed",
+    rulerNote: "▼ above: swiped · △ below: ignored",
+  },
+});
 
 /** 판정 표시줄을 띄워 두는 시간 */
 const LINE_HOLD_MS = 1500;
@@ -36,12 +57,12 @@ const RULER_MAX = 4;
 
 const SPEED_TICKS = [
   { value: config.cards.swipe.startSpeed, label: null, strong: false },
-  { value: config.cards.swipe.minPeakSpeed, label: "인정 경계", strong: true },
-];
+  { value: config.cards.swipe.minPeakSpeed, label: "accept", strong: true },
+] as const;
 const ANGLE_TICKS = [
   { value: START_DEG, label: null, strong: false },
-  { value: COMMIT_DEG, label: "뒤집기", strong: true },
-];
+  { value: COMMIT_DEG, label: "flip", strong: true },
+] as const;
 
 /** 칩이 화면 밖으로 나가지 않도록 손바닥 위치를 가둔다 (007 과 같은 여백) */
 const CHIP_MARGIN_X = 96;
@@ -82,7 +103,8 @@ interface Flying {
   dir: "left" | "right";
 }
 
-function CardFaces({ card }: { card: DeckCard }) {
+function CardFaces({ card: source }: { card: DeckCard }) {
+  const card = localizeCard(source, useLocale());
   return (
     <>
       <div className={styles.front}>
@@ -102,7 +124,9 @@ export default function SwipeFlip() {
   const [index, setIndex] = useState(0);
   const [flying, setFlying] = useState<Flying[]>([]);
   const [summary, setSummary] = useState<Summary>(emptySummary);
-  const [hint, setHint] = useState("손이 보이지 않아요");
+  const locale = useLocale();
+  const t = TEXT[locale];
+  const [hint, setHint] = useState(() => hintFor(emptyCardsFrame(), locale));
 
   /** 덱 상태는 rAF 가 읽고 쓰므로 ref 에 둔다. index 만 그리기 위해 state 로도 넘긴다 */
   const indexRef = useRef(0);
@@ -136,7 +160,8 @@ export default function SwipeFlip() {
     let shownHint = "";
     let shownTransform = "";
     const everSeen: Record<Hand, boolean> = { Left: false, Right: false };
-    const shownState: Record<Hand, HandLabel | null> = { Left: null, Right: null };
+    const shownState: Record<Hand, HandState | null> = { Left: null, Right: null };
+    const tt = TEXT[locale];
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -178,7 +203,7 @@ export default function SwipeFlip() {
         shownTransform = transform;
         if (cardRef.current) cardRef.current.style.transform = transform;
       }
-      const face = `${indexRef.current + 1} / ${n} · ${faceOf(shown)}`;
+      const face = `${indexRef.current + 1} / ${n} · ${faceOf(shown, locale)}`;
       if (face !== shownFace) {
         shownFace = face;
         if (faceRef.current) faceRef.current.textContent = face;
@@ -188,7 +213,7 @@ export default function SwipeFlip() {
       if (c.seq !== shownSeq) {
         const line = lineRef.current;
         if (shownSeq >= 0 && c.seq > shownSeq && c.records.length > 0) {
-          const { text, accepted } = recordLine(c.records[c.records.length - 1]);
+          const { text, accepted } = recordLine(c.records[c.records.length - 1], locale);
           if (line) {
             line.textContent = text;
             line.toggleAttribute("data-accepted", accepted);
@@ -203,7 +228,7 @@ export default function SwipeFlip() {
       }
       if (now - lineAtRef.current > LINE_HOLD_MS) lineRef.current?.toggleAttribute("data-visible", false);
 
-      const nextHint = hintFor(c);
+      const nextHint = hintFor(c, locale);
       if (nextHint !== shownHint) {
         shownHint = nextHint;
         setHint(nextHint);
@@ -217,7 +242,7 @@ export default function SwipeFlip() {
           everSeen[hand] = true;
           fastest = Math.max(fastest ?? 0, h.speed);
         }
-        const label = handLabel(h);
+        const state = handState(h);
 
         const anchor = anchorRefs.current[hand];
         if (anchor) {
@@ -226,22 +251,22 @@ export default function SwipeFlip() {
           anchor.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
           anchor.toggleAttribute("data-visible", everSeen[hand]);
         }
-        if (label !== shownState[hand]) {
-          shownState[hand] = label;
-          const key = STATE_KEY[label];
-          if (anchor) anchor.dataset.state = key;
+        if (state !== shownState[hand]) {
+          shownState[hand] = state;
+          const label = stateLabel(state, locale);
+          if (anchor) anchor.dataset.state = state;
           const chipState = chipStateRefs.current[hand];
           if (chipState) chipState.textContent = label;
           const sideState = sideStateRefs.current[hand];
           if (sideState) {
             sideState.textContent = label;
-            sideState.dataset.state = key;
+            sideState.dataset.state = state;
           }
         }
 
         sideRefs.current[hand]?.toggleAttribute("data-turning", c.turn.hand === hand);
         const facing = facingRefs.current[hand];
-        if (facing) facing.textContent = h.visible ? (h.facing >= 0 ? "손바닥" : "손등") : "-";
+        if (facing) facing.textContent = h.visible ? (h.facing >= 0 ? tt.palm : tt.backOfHand) : "-";
         const speedFill = speedFillRefs.current[hand];
         if (speedFill) speedFill.style.clipPath = fillClip(h.visible ? h.speed / GAUGE_SPEED_MAX : 0);
         const angleFill = angleFillRefs.current[hand];
@@ -260,7 +285,7 @@ export default function SwipeFlip() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [locale]);
 
   // 추적기 초기화는 파이프라인이 다음 프레임에 처리한다. 덱과 화면의 요약은 기다리지 않고 바로 처음으로 돌린다
   const reset = useCallback(() => {
@@ -285,7 +310,7 @@ export default function SwipeFlip() {
     return () => window.removeEventListener("keydown", onKey);
   }, [reset]);
 
-  const groups = countGroups(summary.counts);
+  const groups = countGroups(summary.counts, locale);
   const lastTick = summary.ticks.length - 1;
 
   return (
@@ -316,7 +341,7 @@ export default function SwipeFlip() {
           ))}
         </div>
         <p ref={faceRef} className={styles.face}>
-          {`1 / ${DECK.length} · 앞면`}
+          {`1 / ${DECK.length} · ${faceOf(0, locale)}`}
         </p>
       </div>
 
@@ -329,13 +354,13 @@ export default function SwipeFlip() {
           }}
           className={styles.side}
           data-hand={hand}
-          aria-label={`${HAND_LABEL[hand]} 측정기`}
+          aria-label={t.gauges(t.hand[hand])}
         >
           <div className={styles.gauges} aria-hidden="true">
             {(
               [
-                { kind: "speed", name: "속도", ticks: SPEED_TICKS, max: GAUGE_SPEED_MAX, fills: speedFillRefs },
-                { kind: "angle", name: "기울기", ticks: ANGLE_TICKS, max: GAUGE_ANGLE_MAX, fills: angleFillRefs },
+                { kind: "speed", name: t.speed, ticks: SPEED_TICKS, max: GAUGE_SPEED_MAX, fills: speedFillRefs },
+                { kind: "angle", name: t.tilt, ticks: ANGLE_TICKS, max: GAUGE_ANGLE_MAX, fills: angleFillRefs },
               ] as const
             ).map((g) => (
               <div key={g.kind} className={styles.track}>
@@ -345,14 +370,14 @@ export default function SwipeFlip() {
                   }}
                   className={styles.fill}
                 />
-                {g.ticks.map((t) => (
+                {g.ticks.map((tk) => (
                   <div
-                    key={t.value}
+                    key={tk.value}
                     className={styles.gaugeTick}
-                    data-strong={t.strong || undefined}
-                    style={{ bottom: `${clamp01(t.value / g.max) * 100}%` }}
+                    data-strong={tk.strong || undefined}
+                    style={{ bottom: `${clamp01(tk.value / g.max) * 100}%` }}
                   >
-                    {t.label && <span className={styles.tickLabel}>{t.label}</span>}
+                    {tk.label && <span className={styles.tickLabel}>{t.tick[tk.label]}</span>}
                   </div>
                 ))}
                 <span className={styles.trackName}>{g.name}</span>
@@ -362,7 +387,7 @@ export default function SwipeFlip() {
 
           <div className={styles.readout}>
             <p className={styles.sideHead}>
-              <span className={styles.sideName}>{HAND_LABEL[hand]}</span>
+              <span className={styles.sideName}>{t.hand[hand]}</span>
               <span
                 ref={(el) => {
                   sideStateRefs.current[hand] = el;
@@ -370,7 +395,7 @@ export default function SwipeFlip() {
                 className={styles.sideState}
                 data-state="lost"
               >
-                놓침
+                {stateLabel("lost", locale)}
               </span>
             </p>
             <p className={styles.facing}>
@@ -384,7 +409,7 @@ export default function SwipeFlip() {
             </p>
             <dl className={styles.values}>
               <div className={styles.value}>
-                <dt className={styles.valueLabel}>속도 m/s</dt>
+                <dt className={styles.valueLabel}>{t.speedUnit}</dt>
                 <dd>
                   <span
                     ref={(el) => {
@@ -397,7 +422,7 @@ export default function SwipeFlip() {
                 </dd>
               </div>
               <div className={styles.value}>
-                <dt className={styles.valueLabel}>기울기</dt>
+                <dt className={styles.valueLabel}>{t.tilt}</dt>
                 <dd>
                   <span
                     ref={(el) => {
@@ -426,14 +451,14 @@ export default function SwipeFlip() {
         >
           <span className={styles.ring} />
           <div className={styles.chip}>
-            <span className={styles.chipName}>{HAND_LABEL[hand]}</span>
+            <span className={styles.chipName}>{t.hand[hand]}</span>
             <span
               ref={(el) => {
                 chipStateRefs.current[hand] = el;
               }}
               className={styles.chipState}
             >
-              놓침
+              {stateLabel("lost", locale)}
             </span>
           </div>
         </div>
@@ -445,33 +470,33 @@ export default function SwipeFlip() {
             {hint}
           </p>
           <button type="button" className={styles.reset} onClick={reset}>
-            <kbd>R</kbd> 처음으로
+            <kbd>R</kbd> {t.reset}
           </button>
         </div>
 
         <div className={styles.panelBody}>
-          <div className={styles.ruler} aria-label="손 속도 자">
+          <div className={styles.ruler} aria-label={t.ruler}>
             <div className={styles.rulerHead}>
-              <span className={styles.rulerTitle}>손 속도</span>
-              <span className={styles.rulerNote}>위 ▼ 넘김 · 아래 △ 무시</span>
+              <span className={styles.rulerTitle}>{t.rulerTitle}</span>
+              <span className={styles.rulerNote}>{t.rulerNote}</span>
             </div>
             <div className={styles.rulerTrack}>
-              {SPEED_TICKS.map((t) => (
-                <div key={t.value} className={styles.rulerLine} data-strong={t.strong || undefined} style={{ left: rulerPct(t.value) }}>
-                  <span className={styles.rulerLineLabel}>{t.value.toFixed(1)}</span>
+              {SPEED_TICKS.map((tk) => (
+                <div key={tk.value} className={styles.rulerLine} data-strong={tk.strong || undefined} style={{ left: rulerPct(tk.value) }}>
+                  <span className={styles.rulerLineLabel}>{tk.value.toFixed(1)}</span>
                 </div>
               ))}
-              {summary.ticks.map((t, i) => (
+              {summary.ticks.map((tk, i) => (
                 <svg
-                  key={t.key}
+                  key={tk.key}
                   className={styles.tick}
-                  data-accepted={t.accepted || undefined}
+                  data-accepted={tk.accepted || undefined}
                   data-latest={i === lastTick || undefined}
-                  style={{ left: rulerPct(t.speed) }}
+                  style={{ left: rulerPct(tk.speed) }}
                   viewBox="0 0 10 9"
                   aria-hidden="true"
                 >
-                  <path d={t.accepted ? "M1 1 L9 1 L5 8 Z" : "M1 8 L9 8 L5 1 Z"} />
+                  <path d={tk.accepted ? "M1 1 L9 1 L5 8 Z" : "M1 8 L9 8 L5 1 Z"} />
                 </svg>
               ))}
               <div ref={markerRef} className={styles.marker} />

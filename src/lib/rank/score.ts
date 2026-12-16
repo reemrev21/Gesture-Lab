@@ -1,3 +1,4 @@
+import { INTL_LOCALE, type Locale } from "../i18n";
 import { isPuzzleMode, isRunnerMode, NICK_MAX, PUZZLE_PIECES, RANK_MODES, type BeanMode, type PuzzleMode, type RankMode } from "./types";
 
 /**
@@ -89,20 +90,26 @@ export function validateSubmission(mode: RankMode, body: unknown): Validated {
   return { ok: true, nick, score: encodeCount30(b.count, b.lastInMs) };
 }
 
-/** 60초 미만 "48.20초", 이상 "3분 12.37초" (초는 두 자리) */
-export function formatDuration(ms: number): string {
+/** 60초 미만 "48.20초", 이상 "3분 12.37초" (초는 두 자리). 영어는 "48.20s", "3m 12.37s" */
+export function formatDuration(ms: number, locale: Locale = "ko"): string {
   const centis = Math.max(0, Math.round(ms / 10));
   const minutes = Math.floor(centis / 6000);
   const seconds = ((centis % 6000) / 100).toFixed(2);
+  if (locale === "en") return minutes === 0 ? `${seconds}s` : `${minutes}m ${seconds.padStart(5, "0")}s`;
   return minutes === 0 ? `${seconds}초` : `${minutes}분 ${seconds.padStart(5, "0")}초`;
 }
 
-/** 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초", blade "1,234점", runner30 "12,850점", runnerEndless "2,450m" */
-export function describeScore(mode: RankMode, score: number): string {
-  if (mode === "runner30") return `${score.toLocaleString("ko-KR")}점`;
-  if (mode === "runnerEndless") return `${score.toLocaleString("ko-KR")}m`;
-  if (mode === "blade") return `${score.toLocaleString("ko-KR")}점`;
-  if (mode === "time10") return `${(score / 1000).toFixed(2)}초`;
-  if (isPuzzleMode(mode)) return formatDuration(score);
-  return `${decodeCount30(score).count}알`;
+/**
+ * 화면용: time10 "23.41초", count30 "14알", 퍼즐 "3분 12.37초", blade "1,234점", runner30 "12,850점", runnerEndless "2,450m".
+ * 영어: "23.41s", "14 beans", "3m 12.37s", "1,234 pts", "12,850 pts", "2,450 m"
+ */
+export function describeScore(mode: RankMode, score: number, locale: Locale = "ko"): string {
+  const n = (v: number) => v.toLocaleString(INTL_LOCALE[locale]);
+  const en = locale === "en";
+  if (mode === "runner30" || mode === "blade") return en ? `${n(score)} pts` : `${n(score)}점`;
+  if (mode === "runnerEndless") return en ? `${n(score)} m` : `${n(score)}m`;
+  if (mode === "time10") return en ? `${(score / 1000).toFixed(2)}s` : `${(score / 1000).toFixed(2)}초`;
+  if (isPuzzleMode(mode)) return formatDuration(score, locale);
+  const count = decodeCount30(score).count;
+  return en ? `${count} ${count === 1 ? "bean" : "beans"}` : `${count}알`;
 }

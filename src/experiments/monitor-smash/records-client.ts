@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import type { LeaderboardEntry, RecordInput } from "@/lib/smash/record";
 import type { RunSummary } from "@/lib/smash/run";
 import { RULES_VERSION } from "../../lib/smash/damage";
@@ -5,7 +6,12 @@ import { RULES_VERSION } from "../../lib/smash/damage";
 // 브라우저에서 랭킹 API(/api/smash/records)를 부른다. 저장소 모듈(store.ts)은 서버 전용이라 여기서 쓰지 않는다.
 
 export const RECORDS_API = "/api/smash/records";
-export const RANKING_ERROR = "랭킹 서버에 연결하지 못했어요";
+export const RANKING_ERROR = defineText({ ko: "랭킹 서버에 연결하지 못했어요", en: "Couldn't reach the leaderboard server" });
+
+/** 서버가 오류 문구를 이 언어로 주도록 ?lang= 을 붙인다. 한국어(기본)는 붙이지 않는다. */
+export function recordsUrl(locale: Locale): string {
+  return locale === DEFAULT_LOCALE ? RECORDS_API : `${RECORDS_API}?lang=${locale}`;
+}
 
 export interface SubmitResult {
   entry: LeaderboardEntry;
@@ -28,8 +34,8 @@ export function toRecordInput(nickname: string, summary: RunSummary): RecordInpu
   };
 }
 
-/** 서버가 준 한국어 오류 문구를 꺼낸다. 없으면 고정 문구. */
-async function errorFrom(res: Response): Promise<Error> {
+/** 서버가 준 오류 문구(요청한 언어)를 꺼낸다. 없으면 고정 문구. */
+async function errorFrom(res: Response, locale: Locale): Promise<Error> {
   try {
     const body: unknown = await res.json();
     if (body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string") {
@@ -38,7 +44,7 @@ async function errorFrom(res: Response): Promise<Error> {
   } catch {
     // 본문이 JSON 이 아니다
   }
-  return new Error(RANKING_ERROR);
+  return new Error(RANKING_ERROR[locale]);
 }
 
 const entriesOf = (body: unknown): LeaderboardEntry[] => {
@@ -47,18 +53,18 @@ const entriesOf = (body: unknown): LeaderboardEntry[] => {
 };
 
 /** 현재 규칙 버전의 상위 50개. 실패하면 throw. */
-export async function fetchTop(f: Fetch = defaultFetch): Promise<LeaderboardEntry[]> {
+export async function fetchTop(f: Fetch = defaultFetch, locale: Locale = DEFAULT_LOCALE): Promise<LeaderboardEntry[]> {
   let res: Response;
   try {
-    res = await f(RECORDS_API, { cache: "no-store" });
+    res = await f(recordsUrl(locale), { cache: "no-store" });
   } catch {
-    throw new Error(RANKING_ERROR);
+    throw new Error(RANKING_ERROR[locale]);
   }
-  if (!res.ok) throw await errorFrom(res);
+  if (!res.ok) throw await errorFrom(res, locale);
   try {
     return entriesOf(await res.json());
   } catch {
-    throw new Error(RANKING_ERROR);
+    throw new Error(RANKING_ERROR[locale]);
   }
 }
 
@@ -71,32 +77,33 @@ export async function submitRecord(
   input: RecordInput,
   f: Fetch = defaultFetch,
   submitId?: string,
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<SubmitResult> {
   let res: Response;
   try {
-    res = await f(RECORDS_API, {
+    res = await f(recordsUrl(locale), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(submitId ? { ...input, submitId } : input),
       cache: "no-store",
     });
   } catch {
-    throw new Error(RANKING_ERROR);
+    throw new Error(RANKING_ERROR[locale]);
   }
-  if (!res.ok) throw await errorFrom(res);
+  if (!res.ok) throw await errorFrom(res, locale);
 
   let body: { entry?: LeaderboardEntry; rank?: unknown } | null;
   try {
     body = (await res.json()) as { entry?: LeaderboardEntry; rank?: unknown } | null;
   } catch {
-    throw new Error(RANKING_ERROR);
+    throw new Error(RANKING_ERROR[locale]);
   }
-  if (!body || !body.entry || typeof body.rank !== "number") throw new Error(RANKING_ERROR);
+  if (!body || !body.entry || typeof body.rank !== "number") throw new Error(RANKING_ERROR[locale]);
 
   let entries = entriesOf(body);
   if (entries.length === 0) {
     try {
-      entries = await fetchTop(f);
+      entries = await fetchTop(f, locale);
     } catch {
       entries = [];
     }

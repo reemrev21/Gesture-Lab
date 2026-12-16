@@ -1,3 +1,5 @@
+import { defineText } from "../i18n";
+
 /** 랭킹 방식. 클라이언트·API·저장소가 같은 이름을 쓴다 */
 export type BeanMode = "time10" | "count30";
 /** 명화 퍼즐: 조각 수별 완성 시간(ms, 작을수록 좋음) */
@@ -16,17 +18,30 @@ export const RANK_MODES: readonly RankMode[] = ["time10", "count30", ...PUZZLE_M
 
 export const PUZZLE_PIECES: Record<PuzzleMode, number> = { puzzle9: 9, puzzle16: 16, puzzle25: 25, puzzle36: 36 };
 
-export const MODE_LABEL: Record<RankMode, string> = {
-  time10: "10알 타임어택",
-  count30: "30초 챌린지",
-  puzzle9: "9조각",
-  puzzle16: "16조각",
-  puzzle25: "25조각",
-  puzzle36: "36조각",
-  blade: "핑거 블레이드",
-  runner30: "30초 챌린지",
-  runnerEndless: "무한 러닝",
-};
+export const MODE_LABEL = defineText<Record<RankMode, string>>({
+  ko: {
+    time10: "10알 타임어택",
+    count30: "30초 챌린지",
+    puzzle9: "9조각",
+    puzzle16: "16조각",
+    puzzle25: "25조각",
+    puzzle36: "36조각",
+    blade: "핑거 블레이드",
+    runner30: "30초 챌린지",
+    runnerEndless: "무한 러닝",
+  },
+  en: {
+    time10: "10-Bean Time Attack",
+    count30: "30-Second Challenge",
+    puzzle9: "9 pieces",
+    puzzle16: "16 pieces",
+    puzzle25: "25 pieces",
+    puzzle36: "36 pieces",
+    blade: "Finger Blade",
+    runner30: "30-Second Challenge",
+    runnerEndless: "Endless Run",
+  },
+});
 
 export function isPuzzleMode(mode: RankMode): mode is PuzzleMode {
   return (PUZZLE_MODES as readonly string[]).includes(mode);

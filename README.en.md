@@ -16,11 +16,9 @@ There is nothing to install, and no video ever leaves your device.
 
 [한국어](./README.md) · **English**
 
-### [**▶ Open the live demo**](https://gesture-lab-zeta.vercel.app/)
+### [**▶ Open the live demo**](https://gesture-lab-zeta.vercel.app/en)
 
 </div>
-
-> The app UI is in Korean for now. Every experiment shows a short how-to on its start screen, and the gestures are listed in the table below.
 
 ---
 
@@ -28,7 +26,8 @@ There is nothing to install, and no video ever leaves your device.
 
 - **🎥 Video never leaves the browser.** Hand tracking runs on your device with MediaPipe WASM. The server only receives a nickname and a score when you submit to a leaderboard.
 - **🖐️ 17 experiments, many gestures.** Pinch, fist, open palm, knife-hand, index poke and two-hand spread, spread across 6 games, 6 experiences and 5 research prototypes.
-- **🧪 A tested gesture engine.** The detectors (filters, state machines, feature extraction) are plain TypeScript with no React dependency, covered by 1,426 Vitest tests.
+- **🧪 A tested gesture engine.** The detectors (filters, state machines, feature extraction) are plain TypeScript with no React dependency, covered by 1,500 Vitest tests.
+- **🌐 Korean and English.** Every screen, plus the country, painting and artifact facts, is available in both languages. English lives under `/en`, with its own link previews.
 - **🌏 Real data.** A NASA satellite-imagery globe, open-access masterpieces from art museums, and 3D-scanned artifacts from the Korea Heritage Service, SMK and the Smithsonian.
 - **🏆 Online leaderboards.** Five games share leaderboards through Upstash Redis. Without a store the games still work.
 
@@ -58,7 +57,7 @@ There is nothing to install, and no video ever leaves your device.
 
 ## 🚀 Getting started
 
-> To try it without installing anything, open the [live demo](https://gesture-lab-zeta.vercel.app/).
+> To try it without installing anything, open the [live demo](https://gesture-lab-zeta.vercel.app/en).
 
 ```bash
 git clone https://github.com/reemrev21/Gesture-Lab.git
@@ -117,10 +116,13 @@ flowchart LR
 | `src/lib/vision/` | getUserMedia, the MediaPipe wrapper, the per-video-frame loop, and the `useHandTracking` hook |
 | `src/lib/pipeline.ts` · `frame.ts` | Pipeline from landmarks to `frame`, and the per-frame data (**never put in React state**) |
 | `src/lib/config.ts` | Tuning values: active area, cursor anchor, filter parameters |
-| `src/lib/archive/` | The experiment list (`experiments.ts`) and thumbnail hand poses |
+| `src/lib/archive/` | The experiment list (`experiments.ts`, English in `experiments.en.ts`) and thumbnail hand poses |
+| `src/lib/i18n/` | Korean and English strings: group them with `defineText({ ko, en })` and read them with `useText`. The type checker requires the English set to match the Korean shape |
 | `src/lib/rank/` · `src/lib/smash/` | Leaderboards: score encoding, submission validation, Upstash Redis sorted-set store |
 | `src/lib/audio/` | Sound effects synthesized with WebAudio (no recorded files) |
 | `src/app/api/` | Route Handlers. They only accept a nickname and a score |
+| `src/app/ko/` · `src/app/en/` | A root layout and pages per language (`/ko`, `/en`) |
+| `src/components/site/` | Page pieces both languages share: home, experiment page, OG images, language switch |
 | `src/components/lab/` | Shared shell: start screen, camera, top bar, debug |
 | `src/experiments/<slug>/` | Each experiment's scene and game logic |
 | `docs/superpowers/` | Design docs (`specs/`) and implementation plans (`plans/`) for each experiment (Korean) |
@@ -128,8 +130,8 @@ flowchart LR
 
 ### Adding an experiment
 
-1. Add an entry to `src/lib/archive/experiments.ts`. With `status: "planned"` it only shows in the list.
-2. Create a scene component in `src/experiments/<slug>/` that reads `frame` or subscribes to `onPunch`.
+1. Add an entry to `src/lib/archive/experiments.ts` and its English title and text to `experiments.en.ts`. With `status: "planned"` it only shows in the list.
+2. Create a scene component in `src/experiments/<slug>/` that reads `frame` or subscribes to `onPunch`. Write its UI strings with `defineText({ ko, en })`.
 3. Wire the slug in `src/components/lab/ExperimentView.tsx` and set `status: "live"`.
 
 ## 🛠️ Development
@@ -169,10 +171,10 @@ Monitor Smash (`/api/smash/records`) and Bean Transfer, Masterpiece Puzzle, Fing
 
 - [ ] Landmark record/replay harness for threshold tuning, regression tests, and a no-camera demo mode
 - [ ] Polish Air Draw (008) and Air Museum (017)
-- [ ] English UI
+- [x] English UI
 
 ## 📜 License & credits
 
 - Source code: [MIT License](./LICENSE)
 - Assets under `public/` (paintings, 3D artifacts, satellite imagery, textures and so on) keep their creators' and institutions' licenses. See **[CREDITS.md](./CREDITS.md)** for the full list.
-- Country facts in Gesture Globe were compiled by hand and may contain mistakes. They all live in `src/experiments/gesture-globe/countries.ts`.
+- Country facts in Gesture Globe were compiled by hand and may contain mistakes. They live in `src/experiments/gesture-globe/countries.ts` (English in `countries.en.ts`).

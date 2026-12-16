@@ -3,6 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { frame } from "@/lib/frame";
 import { HANDS } from "@/lib/gesture/two-hand";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import type { PuzzleGame } from "./game";
 import {
@@ -46,6 +47,7 @@ export function usePuzzleLoop(
     handlersRef.current = handlers;
   });
 
+  const locale = useLocale();
   const { timer, count, debug } = refs;
   useEffect(() => {
     let raf = 0;
@@ -74,7 +76,7 @@ export function usePuzzleLoop(
       const text = hudText(game, now);
       if (timer.current) timer.current.textContent = text.timer;
       if (count.current) count.current.textContent = text.count;
-      if (debug?.current && useStatus.getState().showDebug) debug.current.textContent = debugText(game, input, loop);
+      if (debug?.current && useStatus.getState().showDebug) debug.current.textContent = debugText(game, input, loop, locale);
 
       const next = hintFor(game, input, true);
       if (next !== hint) {
@@ -90,5 +92,5 @@ export function usePuzzleLoop(
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [game, loop, timer, count, debug]);
+  }, [game, loop, timer, count, debug, locale]);
 }

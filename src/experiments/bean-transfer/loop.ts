@@ -1,5 +1,6 @@
 import { type PinchOptions, type PinchReleaseReason, PinchTracker } from "@/lib/gesture/pinch";
 import type { Vec2 } from "@/lib/gesture/types";
+import { defineText, type Locale } from "@/lib/i18n";
 import { type BeanGame, formatMs } from "./game";
 import type { Layout } from "./layout";
 
@@ -111,12 +112,32 @@ export function stepGame(
   return null;
 }
 
+const TEXT = defineText({
+  ko: {
+    beans: (n: number) => `${n}알`,
+    pinch: "집게",
+    bean: "콩",
+    release: "놓기",
+  },
+  en: {
+    beans: (n: number) => `${n} ${n === 1 ? "bean" : "beans"}`,
+    pinch: "pinch",
+    bean: "bean",
+    release: "release",
+  },
+});
+
+/** count30 HUD 의 넣은 개수 글자 (`3알`). 시작 전 HUD 도 이것을 쓴다 */
+export function beanCount(n: number, locale: Locale = "ko"): string {
+  return TEXT[locale].beans(n);
+}
+
 /** HUD 글자. time10 은 경과 시간, count30 은 남은 시간 */
-export function hudText(game: BeanGame, now: number): { timer: string; count: string } {
+export function hudText(game: BeanGame, now: number, locale: Locale = "ko"): { timer: string; count: string } {
   if (game.mode === "time10") {
     return { timer: formatMs(game.elapsed(now)), count: `${game.inBowl} / ${game.beans.length}` };
   }
-  return { timer: formatMs(game.remaining(now) ?? 0), count: `${game.inBowl}알` };
+  return { timer: formatMs(game.remaining(now) ?? 0), count: beanCount(game.inBowl, locale) };
 }
 
 export function hintFor(game: BeanGame, input: Pick<GameInput, "visible">): HandHint {
@@ -132,13 +153,15 @@ export function debugText(
   game: Pick<BeanGame, "nearestTableDistance" | "layout">,
   input: Pick<GameInput, "ratio" | "point">,
   state: Pick<LoopState, "held" | "lastRelease">,
+  locale: Locale = "ko",
 ): string {
+  const t = TEXT[locale];
   const ratio = input.ratio === null ? "—" : input.ratio.toFixed(2);
   const held = state.held ? "●" : "○";
   const d = game.nearestTableDistance(input.point);
   const bean = d === null ? "—" : `${Math.round(d)}/${Math.round(game.layout.grabR)}px`;
-  const release = state.lastRelease ? ` · 놓기 ${state.lastRelease}` : "";
-  return `집게 ${ratio} ${held} · 콩 ${bean}${release}`;
+  const release = state.lastRelease ? ` · ${t.release} ${state.lastRelease}` : "";
+  return `${t.pinch} ${ratio} ${held} · ${t.bean} ${bean}${release}`;
 }
 
 export type EdgeSide = "left" | "right" | "top" | "bottom";

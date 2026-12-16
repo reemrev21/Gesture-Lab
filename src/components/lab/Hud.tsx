@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { frame } from "@/lib/frame";
 import { DEFAULT_FIST_OPTIONS, type FistAnalysis } from "@/lib/gesture/fist";
+import { defineText, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import styles from "./lab.module.css";
 import { formatRejection } from "./rejection-label";
@@ -24,9 +26,38 @@ interface Stats {
 
 const POLL_MS = 250;
 
+const TEXT = defineText({
+  ko: {
+    delegate: "연산 장치",
+    fps: "인식 fps",
+    ms: "인식 시간",
+    hands: "손",
+    pinch: "집게 비율",
+    fist: "주먹",
+    fingers: "손가락",
+    speed: "손 속도",
+    rejection: "무시한 스윙",
+    thumb: "엄지",
+  },
+  en: {
+    delegate: "Delegate",
+    fps: "Detect fps",
+    ms: "Detect time",
+    hands: "Hands",
+    pinch: "Pinch ratio",
+    fist: "Fist",
+    fingers: "Fingers",
+    speed: "Hand speed",
+    rejection: "Ignored swing",
+    thumb: "thumb",
+  },
+});
+
 /** frame 을 주기적으로 읽어 성능 지표를 표시한다. (매 프레임 리렌더 방지) */
 export function Hud() {
   const delegate = useStatus((s) => s.delegate);
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [stats, setStats] = useState<Stats>({
     detectFps: 0,
     detectMs: 0,
@@ -69,30 +100,30 @@ export function Hud() {
         held: frame.pinch.held,
         fist: frame.fist,
         fistScore: frame.fistScore,
-        fingers: formatFingers(frame.fistAnalysis),
+        fingers: formatFingers(frame.fistAnalysis, locale),
         speed: frame.speed,
-        rejection: formatRejection(rejection, (now - seen.at) / 1000),
+        rejection: formatRejection(rejection, (now - seen.at) / 1000, locale),
       });
     }, POLL_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [locale]);
 
   const pinching = stats.held;
 
   return (
     <div className={styles.hud}>
-      <Row label="연산 장치" value={delegate ?? "-"} />
-      <Row label="인식 fps" value={stats.detectFps.toFixed(0)} />
-      <Row label="인식 시간" value={`${stats.detectMs.toFixed(1)} ms`} warn={stats.detectMs > 16} />
-      <Row label="손" value={stats.hands} />
+      <Row label={t.delegate} value={delegate ?? "-"} />
+      <Row label={t.fps} value={stats.detectFps.toFixed(0)} />
+      <Row label={t.ms} value={`${stats.detectMs.toFixed(1)} ms`} warn={stats.detectMs > 16} />
+      <Row label={t.hands} value={stats.hands} />
       <Row
-        label="집게 비율"
+        label={t.pinch}
         value={stats.pinch === null ? "-" : `${stats.pinch.toFixed(2)}${pinching ? " ●" : ""}`}
       />
-      <Row label="주먹" value={`${stats.fistScore.toFixed(2)}${stats.fist ? " ●" : ""}`} />
-      <Row label="손가락" value={stats.fingers ?? "-"} />
-      <Row label="손 속도" value={`${stats.speed.toFixed(1)} m/s`} />
-      <Row label="무시한 스윙" value={stats.rejection ?? "-"} />
+      <Row label={t.fist} value={`${stats.fistScore.toFixed(2)}${stats.fist ? " ●" : ""}`} />
+      <Row label={t.fingers} value={stats.fingers ?? "-"} />
+      <Row label={t.speed} value={`${stats.speed.toFixed(1)} m/s`} />
+      <Row label={t.rejection} value={stats.rejection ?? "-"} />
     </div>
   );
 }
@@ -107,9 +138,9 @@ function Row({ label, value, warn }: { label: string; value: string; warn?: bool
 }
 
 /** 접힘 점수를 0~9 한 자리로 줄여서 표시. 예: "9 9 8 3 · 엄지 ↑" */
-function formatFingers(a: FistAnalysis | null): string | null {
+function formatFingers(a: FistAnalysis | null, locale: Locale): string | null {
   if (!a || a.palmSize === 0) return null;
   const d = (v: number) => Math.min(9, Math.floor(v * 10)).toString();
   const { index, middle, ring, pinky } = a.curls;
-  return `${d(index)} ${d(middle)} ${d(ring)} ${d(pinky)} · 엄지 ${a.thumbOut >= DEFAULT_FIST_OPTIONS.thumbOutLimit ? "↑" : "-"}`;
+  return `${d(index)} ${d(middle)} ${d(ring)} ${d(pinky)} · ${TEXT[locale].thumb} ${a.thumbOut >= DEFAULT_FIST_OPTIONS.thumbOutLimit ? "↑" : "-"}`;
 }

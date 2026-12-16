@@ -1,3 +1,4 @@
+import { defineText } from "../i18n";
 import { solveLaunch, solveServe, solveServeDeep } from "./aim";
 import { INPUT, SHOT, TT } from "./constants";
 import type { SwingSample } from "./paddle";
@@ -7,13 +8,22 @@ import { len, v3, type Vec3 } from "./vec";
 
 export type ShotKind = "topspin" | "backspin" | "drive" | "sidespin" | "block";
 
-export const SPIN_LABEL: Record<ShotKind, string> = {
-  topspin: "톱스핀",
-  backspin: "백스핀",
-  drive: "드라이브",
-  sidespin: "사이드스핀",
-  block: "블록",
-};
+export const SPIN_LABEL = defineText<Record<ShotKind, string>>({
+  ko: {
+    topspin: "톱스핀",
+    backspin: "백스핀",
+    drive: "드라이브",
+    sidespin: "사이드스핀",
+    block: "블록",
+  },
+  en: {
+    topspin: "Topspin",
+    backspin: "Backspin",
+    drive: "Drive",
+    sidespin: "Sidespin",
+    block: "Block",
+  },
+});
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

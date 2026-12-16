@@ -66,8 +66,8 @@ describe("Referee 랠리", () => {
     expect(last(vs)).toHaveLength(1);
   });
   it("이유 문구", () => {
-    expect(REASON_LABEL["no-own-bounce"]).toBe("내 쪽에 안 튐");
-    expect(REASON_LABEL.volley).toBe("튀기 전에 침");
+    expect(REASON_LABEL.ko["no-own-bounce"]).toBe("내 쪽에 안 튐");
+    expect(REASON_LABEL.ko.volley).toBe("튀기 전에 침");
   });
 });
 

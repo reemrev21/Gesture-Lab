@@ -24,6 +24,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { frame } from "@/lib/frame";
 import type { Vec3 } from "@/lib/gesture/types";
+import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
 import { universe } from "./config";
 import { cameraDistance, predict, UniverseHands, type UHand } from "./hand";
 import { Interactions, type Burst, type GuideAction, type Interaction, type Source } from "./interact";
@@ -47,18 +48,15 @@ const GLOW_SIZE = 0.55;
 
 export type GuideKey = Exclude<GuideAction, null>;
 
-export const DEBUG_ROWS = [
-  { key: "handA", label: "손 1" },
-  { key: "handB", label: "손 2" },
-  { key: "charge", label: "충전" },
-  { key: "depth", label: "상대 깊이" },
-  { key: "scale", label: "배율" },
-  { key: "seeds", label: "소용돌이" },
-  { key: "count", label: "입자" },
-  { key: "fps", label: "fps" },
-] as const;
+export const DEBUG_ROWS = ["handA", "handB", "charge", "depth", "scale", "seeds", "count", "fps"] as const;
 
-type DebugKey = (typeof DEBUG_ROWS)[number]["key"];
+type DebugKey = (typeof DEBUG_ROWS)[number];
+
+/** 수치판 행 이름 */
+export const DEBUG_LABEL = defineText<Record<DebugKey, string>>({
+  ko: { handA: "손 1", handB: "손 2", charge: "충전", depth: "상대 깊이", scale: "배율", seeds: "소용돌이", count: "입자", fps: "fps" },
+  en: { handA: "Hand 1", handB: "Hand 2", charge: "Charge", depth: "Relative depth", scale: "Scale", seeds: "Vortices", count: "Particles", fps: "fps" },
+});
 
 export interface Ui {
   guide: Partial<Record<GuideKey, HTMLLIElement | null>>;
@@ -226,16 +224,21 @@ function disposePoints(view: View): void {
   view.points = null;
 }
 
-const SHAPE_LABEL: Record<UHand["shape"], string> = { open: "편 손", pinch: "집게", fist: "주먹" };
+const SHAPE_LABEL = defineText<Record<UHand["shape"], string>>({
+  ko: { open: "편 손", pinch: "집게", fist: "주먹" },
+  en: { open: "Open", pinch: "Pinch", fist: "Fist" },
+});
 
 function Universe({
   rtRef,
   uiRef,
   onUnsupported,
+  locale,
 }: {
   rtRef: RefObject<Runtime>;
   uiRef: RefObject<Ui>;
   onUnsupported: () => void;
+  locale: Locale;
 }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -424,7 +427,7 @@ function Universe({
     if (d.fps) {
       const hand = (i: number) => {
         const h = live ? rt.uHands![i] : null;
-        return h?.visible ? SHAPE_LABEL[h.shape] : "-";
+        return h?.visible ? SHAPE_LABEL[locale][h.shape] : "-";
       };
       const set = (key: DebugKey, text: string) => {
         const el = d[key];
@@ -436,7 +439,7 @@ function Universe({
       set("depth", handAt.map((p) => (p ? p.z.toFixed(2) : "-")).join(" / "));
       set("scale", scale.toFixed(2));
       set("seeds", String(rt.vortex.seeds.filter((s) => s.strength > 0).length));
-      set("count", (sim.size * sim.size).toLocaleString("ko-KR"));
+      set("count", (sim.size * sim.size).toLocaleString(INTL_LOCALE[locale]));
       set("fps", rt.fps.toFixed(0));
     }
   }, 1);
@@ -448,6 +451,8 @@ export function UniverseScene(props: {
   rtRef: RefObject<Runtime>;
   uiRef: RefObject<Ui>;
   onUnsupported: () => void;
+  /** Canvas 안은 별도 렌더러라 언어를 속성으로 넘긴다 */
+  locale: Locale;
 }) {
   return (
     <Canvas

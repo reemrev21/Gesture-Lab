@@ -4,12 +4,14 @@
  * 고른 단계는 이 브라우저에 기억한다 (localStorage). 못 쓰는 환경에서는 기본 단계로 계속 간다.
  */
 
+import type { Localized } from "../i18n";
+
 export type RunnerLook = "basic" | "model" | "real";
 
-export const LOOKS: { look: RunnerLook; label: string; blurb: string }[] = [
-  { look: "basic", label: "기본", blurb: "가장 가벼움" },
-  { look: "model", label: "모델", blurb: "3D 캐릭터" },
-  { look: "real", label: "실사", blurb: "질감·조명, 무거움" },
+export const LOOKS: { look: RunnerLook; label: Localized<string>; blurb: Localized<string> }[] = [
+  { look: "basic", label: { ko: "기본", en: "Basic" }, blurb: { ko: "가장 가벼움", en: "Lightest" } },
+  { look: "model", label: { ko: "모델", en: "Model" }, blurb: { ko: "3D 캐릭터", en: "3D character" } },
+  { look: "real", label: { ko: "실사", en: "Realistic" }, blurb: { ko: "질감·조명, 무거움", en: "Textures, lighting · heavy" } },
 ];
 
 export const DEFAULT_LOOK: RunnerLook = "model";

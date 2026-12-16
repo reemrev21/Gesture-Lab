@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAudioContext } from "@/lib/audio/context";
+import { defineText, INTL_LOCALE } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { frame } from "@/lib/frame";
 import { rankFor, type PunchEvent, type PunchRejection } from "@/lib/gesture/punch";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
@@ -26,11 +28,45 @@ const POP_LIFE_MS = 1000;
 /** 한꺼번에 떠 있을 수 있는 글자 수 */
 const POP_MAX = 8;
 
-const HAND_LABEL: Record<Hand, string> = { Left: "왼손", Right: "오른손" };
 /** 디버그(D 키)에 남기는 최근 판정 줄 수 */
 const JUDGE_LOG_MAX = 8;
-const REJECTION_LABEL: Record<PunchRejection["reason"], string> = { slow: "느림", gradual: "완만함", retract: "거두기" };
-const numFmt = new Intl.NumberFormat("ko-KR");
+
+const TEXT = defineText({
+  ko: {
+    hand: { Left: "왼손", Right: "오른손" } satisfies Record<Hand, string>,
+    rejection: { slow: "느림", gradual: "완만함", retract: "거두기" } satisfies Record<PunchRejection["reason"], string>,
+    hit: "맞음",
+    debris: "부스러기",
+    miss: "헛방(모니터 밖)",
+    entry: "·진입",
+    ignored: "무시",
+    audio: (state: string, rebuilds: number) => `소리 ${state} · 복구 ${rebuilds}회`,
+    noAudio: "소리 없음",
+    noJudge: "판정 기록 없음",
+    timer: "기록 시간",
+    damage: "파손",
+    screen: "부술 모니터 화면",
+    hint: "주먹을 쥐고 첫 펀치로 시작",
+    judgeLog: "최근 펀치 판정",
+  },
+  en: {
+    hand: { Left: "Left", Right: "Right" },
+    rejection: { slow: "slow", gradual: "gradual", retract: "retract" },
+    hit: "hit",
+    debris: "debris",
+    miss: "miss (off monitor)",
+    entry: "·entry",
+    ignored: "ignored",
+    audio: (state: string, rebuilds: number) => `Audio ${state} · ${rebuilds} ${rebuilds === 1 ? "rebuild" : "rebuilds"}`,
+    noAudio: "No audio",
+    noJudge: "No judgments yet",
+    timer: "Time",
+    damage: "Damage",
+    screen: "Monitor screen to smash",
+    hint: "Make a fist and punch to start",
+    judgeLog: "Recent punch judgments",
+  },
+});
 
 /** 004 모니터 부수기: 주먹으로 화면 속 모니터를 쳐서 다 부수기까지 걸린 시간을 잰다 */
 export default function MonitorSmash() {
@@ -38,6 +74,8 @@ export default function MonitorSmash() {
   // 한 판에 한 번 정해지는 결과. 결과 화면에 넘기기 위해 단계와 함께 바꾼다.
   const [summary, setSummary] = useState<RunSummary | null>(null);
   const showDebug = useStatus((s) => s.showDebug);
+  const locale = useLocale();
+  const t = TEXT[locale];
 
   const shakeRef = useRef<HTMLDivElement>(null);
   const screenBoxRef = useRef<HTMLDivElement>(null);
@@ -62,7 +100,10 @@ export default function MonitorSmash() {
     if (!screen || !fx || !shake || !screenBox) return;
 
     // 판 상태와 매 프레임 값은 React state 가 아니라 이 effect 안의 객체에 둔다.
-    const renderer = new GlassRenderer({ screen, fx, shake });
+    // 언어는 페이지가 살아 있는 동안 바뀌지 않는다 (바꾸면 새로 불러온다).
+    const t = TEXT[locale];
+    const numFmt = new Intl.NumberFormat(INTL_LOCALE[locale]);
+    const renderer = new GlassRenderer({ screen, fx, shake, locale });
     renderer.setDebug(useStatus.getState().showDebug);
     const run = new SmashRun();
     rendererRef.current = renderer;
@@ -124,8 +165,8 @@ export default function MonitorSmash() {
       const at = toScreenPoint(hitAt, screen.getBoundingClientRect(), EDGE_SLACK);
       // 3~4. 판정하고 그린다.
       const outcome = run.punch(at, p.power, performance.now());
-      const verdict = outcome.kind === "hit" ? "맞음" : outcome.kind === "debris" ? "부스러기" : "헛방(모니터 밖)";
-      logJudge(`${HAND_LABEL[hand]} ${verdict} ${p.peakSpeed.toFixed(1)} m/s`);
+      const verdict = outcome.kind === "hit" ? t.hit : outcome.kind === "debris" ? t.debris : t.miss;
+      logJudge(`${t.hand[hand]} ${verdict} ${p.peakSpeed.toFixed(1)} m/s`);
       const { shards } = renderer.apply(outcome, run.grid);
       // 5. 소리
       const sound = ensureAudio();
@@ -167,9 +208,9 @@ export default function MonitorSmash() {
       for (const hand of HANDS) {
         const r = hands.state[hand].lastRejection;
         if (r && r !== lastRejection[hand]) {
-          const entry = r.entry ? "·진입" : "";
+          const entry = r.entry ? t.entry : "";
           logJudge(
-            `${HAND_LABEL[hand]} 무시: ${REJECTION_LABEL[r.reason]}${entry} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`,
+            `${t.hand[hand]} ${t.ignored}: ${t.rejection[r.reason]}${entry} ${r.peakSpeed.toFixed(1)} m/s · ${r.accel.toFixed(0)} m/s²`,
           );
         }
         lastRejection[hand] = r;
@@ -192,7 +233,7 @@ export default function MonitorSmash() {
       renderer.tick((now - prev) / 1000);
       prev = now;
 
-      const time = formatSeconds(run.elapsedMs(now));
+      const time = formatSeconds(run.elapsedMs(now), locale);
       if (time !== shownTime && timerRef.current) {
         timerRef.current.textContent = time;
         shownTime = time;
@@ -219,13 +260,13 @@ export default function MonitorSmash() {
       const statusEl = audioStatusRef.current;
       if (statusEl) {
         const s = audio?.status;
-        const text = s ? `소리 ${s.state} · 복구 ${s.rebuilds}회` : "소리 없음";
+        const text = s ? t.audio(s.state, s.rebuilds) : t.noAudio;
         if (statusEl.textContent !== text) statusEl.textContent = text;
       }
 
       const logEl = judgeLogRef.current;
       if (logEl && (judgeLogDirty || logEl.textContent === "")) {
-        logEl.textContent = judgeLog.length > 0 ? judgeLog.join("\n") : "판정 기록 없음";
+        logEl.textContent = judgeLog.length > 0 ? judgeLog.join("\n") : t.noJudge;
         judgeLogDirty = false;
       }
     };
@@ -241,7 +282,7 @@ export default function MonitorSmash() {
       rendererRef.current = null;
       runRef.current = null;
     };
-  }, []);
+  }, [locale]);
 
   // D 키(디버그)로 판정 칸과 체력을 보여 준다.
   useEffect(() => {
@@ -263,22 +304,22 @@ export default function MonitorSmash() {
   return (
     <div className={styles.root} data-stage={stage}>
       <div className={styles.hud}>
-        <p ref={timerRef} className={styles.timer} aria-label="기록 시간">
-          {formatSeconds(0)}
+        <p ref={timerRef} className={styles.timer} aria-label={t.timer}>
+          {formatSeconds(0, locale)}
         </p>
         <div className={styles.progress} aria-hidden="true">
           <span ref={barRef} className={styles.progressFill} />
         </div>
-        <p className={styles.progressLabel}>파손</p>
+        <p className={styles.progressLabel}>{t.damage}</p>
       </div>
 
       <div className={styles.stageArea}>
         <div ref={shakeRef} className={styles.monitor}>
           <div className={styles.bezel}>
             <div ref={screenBoxRef} className={styles.screen}>
-              <canvas ref={screenRef} className={styles.canvas} role="img" aria-label="부술 모니터 화면" />
+              <canvas ref={screenRef} className={styles.canvas} role="img" aria-label={t.screen} />
               {!broken && <div className={styles.sheen} />}
-              {stage === "ready" && <p className={styles.hint}>주먹을 쥐고 첫 펀치로 시작</p>}
+              {stage === "ready" && <p className={styles.hint}>{t.hint}</p>}
             </div>
             <span className={styles.led} />
           </div>
@@ -300,17 +341,17 @@ export default function MonitorSmash() {
           aria-hidden="true"
         >
           <span className={styles.cursorRing} />
-          <span className={styles.cursorLabel}>{HAND_LABEL[hand]}</span>
+          <span className={styles.cursorLabel}>{t.hand[hand]}</span>
         </div>
       ))}
 
       {showDebug && <p ref={audioStatusRef} className={styles.audioStatus} />}
-      {showDebug && <pre ref={judgeLogRef} className={styles.judgeLog} aria-label="최근 펀치 판정" />}
+      {showDebug && <pre ref={judgeLogRef} className={styles.judgeLog} aria-label={t.judgeLog} />}
 
       {stage === "result" && summary && (
         <ResultPanel
           summary={summary}
-          onSubmit={(nickname, submitId) => submitRecord(toRecordInput(nickname, summary), undefined, submitId)}
+          onSubmit={(nickname, submitId) => submitRecord(toRecordInput(nickname, summary), undefined, submitId, locale)}
           onReplay={replay}
         />
       )}

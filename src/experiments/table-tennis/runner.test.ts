@@ -12,10 +12,16 @@ describe("HUD 문구", () => {
     expect(reasonText({ winner: "player", reason: "out" })).toBe("상대 아웃");
   });
   it("손 안내는 어느 손이든", () => {
-    expect(HAND_HINT).toBe("라켓 쥘 손을 화면에 보여 주세요");
+    expect(HAND_HINT.ko).toBe("라켓 쥘 손을 화면에 보여 주세요");
   });
   it("점수", () => {
     expect(scoreText({ player: 3, opp: 2 })).toBe("나 3 : 2 상대");
+  });
+  it("영어", () => {
+    expect(shotText({ by: "opp", kind: "topspin", kmh: 20 }, "en")).toBe("Opp 20 km/h · Topspin!");
+    expect(reasonText({ winner: "player", reason: "out" }, "en")).toBe("Opp: Out");
+    expect(reasonText({ winner: "opp", reason: "net" }, "en")).toBe("Net");
+    expect(scoreText({ player: 3, opp: 2 }, "en")).toBe("You 3 : 2 Opp");
   });
 });
 

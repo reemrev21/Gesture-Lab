@@ -8,6 +8,10 @@
 // - 좌표는 도. 수도·랜드마크·대표점은 Natural Earth 1:50m 다각형 안에 있어야 한다 (countries.test.ts 가 확인).
 //   해안이나 작은 섬이라 바다로 빠지는 점은 가장 가까운 육지 쪽으로 옮겼다 (`// 옮김` 표시).
 // - focus(대표점): 선택했을 때 정면에 오는 점. 없으면 수도. 수도가 한쪽 끝에 있는 큰 나라만 따로 준다.
+// - 영어 글자는 countries.en.ts (코드가 열쇠). 보여 줄 때 localizeCountry·localizeTerritory 로 바꾼다.
+
+import type { Locale } from "@/lib/i18n";
+import { COUNTRIES_EN, TERRITORIES_EN } from "./countries.en";
 
 export interface LatLon {
   lat: number;
@@ -1163,4 +1167,24 @@ export function territoryByCode(code: string): Territory | undefined {
 
 export function focusOf(c: Country): LatLon {
   return c.focus ?? c.capitalAt;
+}
+
+/** 보여 줄 언어의 이름·수도·국교·랜드마크 이름으로 바꾼 나라 (좌표·인구는 그대로). 한국어는 원본 그대로 */
+export function localizeCountry(c: Country, locale: Locale): Country {
+  if (locale === "ko") return c;
+  const en = COUNTRIES_EN[c.code];
+  if (!en) return c;
+  return {
+    ...c,
+    name: en.name,
+    capital: en.capital,
+    religion: en.religion,
+    landmark: { ...c.landmark, name: en.landmark },
+  };
+}
+
+export function localizeTerritory(t: Territory, locale: Locale): Territory {
+  if (locale === "ko") return t;
+  const en = TERRITORIES_EN[t.code];
+  return en ? { code: t.code, name: en.name, sovereign: en.sovereign } : t;
 }

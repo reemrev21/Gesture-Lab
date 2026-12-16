@@ -7,6 +7,9 @@
  * 모델 파일은 scripts/build-museum.py 가 만든다.
  */
 
+import type { Locale, Localized } from "@/lib/i18n";
+import { ARTIFACTS_EN } from "./artifacts.en";
+
 export type License = "CC0" | "PDM" | "CC BY 4.0" | "KOGL-1";
 
 export interface Artifact {
@@ -32,17 +35,47 @@ export interface Artifact {
   initialRotationDeg: [number, number, number];
 }
 
-export const LICENSE_LABEL: Record<License, string> = {
-  CC0: "CC0 1.0",
-  PDM: "퍼블릭 도메인 마크 1.0",
-  "CC BY 4.0": "CC BY 4.0",
-  "KOGL-1": "공공누리 제1유형",
+export const LICENSE_LABEL: Localized<Record<License, string>> = {
+  ko: {
+    CC0: "CC0 1.0",
+    PDM: "퍼블릭 도메인 마크 1.0",
+    "CC BY 4.0": "CC BY 4.0",
+    "KOGL-1": "공공누리 제1유형",
+  },
+  en: {
+    CC0: "CC0 1.0",
+    PDM: "Public Domain Mark 1.0",
+    "CC BY 4.0": "CC BY 4.0",
+    "KOGL-1": "KOGL Type 1",
+  },
 };
 
-export const DESCRIPTION_NOTE = "설명은 직접 정리한 것이라 틀린 내용이 있을 수 있어요.";
+export const GRADE_LABEL: Localized<Record<NonNullable<Artifact["grade"]>, string>> = {
+  ko: { 국보: "국보", 보물: "보물" },
+  en: { 국보: "National Treasure", 보물: "Treasure" },
+};
 
-export function creditLine(a: Artifact): string {
-  return `3D 모델: ${a.source.name}, ${LICENSE_LABEL[a.license]}`;
+export const DESCRIPTION_NOTE: Localized<string> = {
+  ko: "설명은 직접 정리한 것이라 틀린 내용이 있을 수 있어요.",
+  en: "These descriptions were written by us and may contain mistakes.",
+};
+
+/** 출처 이름의 영어 표기 (데이터의 source.name 은 한국어 표기) */
+const SOURCE_NAME_EN: Record<string, string> = {
+  "국가유산청(Korea Heritage Service)": "Korea Heritage Service",
+  국립중앙박물관: "National Museum of Korea",
+};
+
+export function creditLine(a: Artifact, locale: Locale = "ko"): string {
+  if (locale === "en") return `3D model: ${SOURCE_NAME_EN[a.source.name] ?? a.source.name}, ${LICENSE_LABEL.en[a.license]}`;
+  return `3D 모델: ${a.source.name}, ${LICENSE_LABEL.ko[a.license]}`;
+}
+
+/** 카드에 보일 글을 그 언어로. 한국어는 원본 그대로 */
+export function localizeArtifact(a: Artifact, locale: Locale): Artifact {
+  if (locale === "ko") return a;
+  const en = ARTIFACTS_EN[a.id];
+  return en ? { ...a, ...en } : a;
 }
 
 const KHS = "국가유산청(Korea Heritage Service)";

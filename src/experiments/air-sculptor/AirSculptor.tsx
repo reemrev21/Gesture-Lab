@@ -26,6 +26,8 @@ import { DEFAULT_CLAY_OPTIONS, clayVolume, createClay, press, radiusAt, stretchT
 import { elevationFromRoll, handRoll, sculptMode, touchFrom, type SculptMode, type Touch } from "@/lib/sculpt/hands";
 import { writeLathePositions } from "@/lib/sculpt/lathe";
 import { framing, type FramingOptions } from "@/lib/sculpt/view";
+import { defineText, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import styles from "./air-sculptor.module.css";
 import { createLiveGeometry, downloadBlob, exportGlb, fileNameFor } from "./export";
@@ -49,45 +51,110 @@ const NOTICE_MS = 1600;
 
 type HintKey = SculptMode | "reach" | "unlevel" | "lift";
 
-/** 아래 안내 문구 */
-const HINT: Record<HintKey, string> = {
-  none: "두 손을 점토 양옆에 가져가 보세요",
-  look: "손목을 기울이면 내려다볼 수 있어요 · 두 손이면 빚기",
-  reach: "두 손을 점토 가까이 모아 보세요",
-  shape: "오므리면 잘록, 펼치면 볼록 · 꼭대기를 감싸고 올리면 늘어나요",
-  lift: "끌어올리는 중 · 손을 멈추면 그 키에서 멈춰요",
-  unlevel: "두 손 높이를 맞춰 주세요",
-  duplicate: "두 손이 같은 손으로 잡혔어요. 손을 조금 벌려 보세요",
-};
-
 type GuideStep = "shape" | "lift" | "look";
 
-/** 왼쪽 사용법 카드. 지금 하고 있는 동작의 줄이 밝아진다 */
-const GUIDE: { step: GuideStep; title: string; how: string; result: string }[] = [
-  { step: "shape", title: "빚기", how: "두 손을 점토 양옆에", result: "오므리면 잘록 · 펼치면 볼록" },
-  { step: "lift", title: "키 키우기", how: "꼭대기를 감싸고 위로", result: "손을 떼면 화면이 물러나요" },
-  { step: "look", title: "둘러보기", how: "한 손만 남기고 손목 기울이기", result: "위에서 내려다봐요" },
-];
-
-const MODE_LABEL: Record<SculptMode, string> = {
-  shape: "빚기",
-  look: "살펴보기",
-  none: "손 없음",
-  duplicate: "같은 손 둘",
-};
+/** 왼쪽 사용법 카드의 줄 순서. 지금 하고 있는 동작의 줄이 밝아진다 */
+const GUIDE_STEPS: readonly GuideStep[] = ["shape", "lift", "look"];
 
 /** 수치판 행. 값은 매 프레임 <span> 의 textContent 로 직접 고친다 */
-const DEBUG_ROWS = [
-  { key: "mode", label: "모드" },
-  { key: "band", label: "띠 높이" },
-  { key: "target", label: "손 간격 굵기" },
-  { key: "reach", label: "닿음" },
-  { key: "roll", label: "손목 기울기" },
-  { key: "elevation", label: "카메라 고도" },
-  { key: "volume", label: "부피" },
-] as const;
+const DEBUG_ROWS = ["mode", "band", "target", "reach", "roll", "elevation", "volume"] as const;
 
-type DebugKey = (typeof DEBUG_ROWS)[number]["key"];
+type DebugKey = (typeof DEBUG_ROWS)[number];
+
+type GuideRow = { title: string; how: string; result: string };
+
+const TEXT = defineText({
+  ko: {
+    /** 아래 안내 문구 */
+    hint: {
+      none: "두 손을 점토 양옆에 가져가 보세요",
+      look: "손목을 기울이면 내려다볼 수 있어요 · 두 손이면 빚기",
+      reach: "두 손을 점토 가까이 모아 보세요",
+      shape: "오므리면 잘록, 펼치면 볼록 · 꼭대기를 감싸고 올리면 늘어나요",
+      lift: "끌어올리는 중 · 손을 멈추면 그 키에서 멈춰요",
+      unlevel: "두 손 높이를 맞춰 주세요",
+      duplicate: "두 손이 같은 손으로 잡혔어요. 손을 조금 벌려 보세요",
+    } as Record<HintKey, string>,
+    guide: {
+      shape: { title: "빚기", how: "두 손을 점토 양옆에", result: "오므리면 잘록 · 펼치면 볼록" },
+      lift: { title: "키 키우기", how: "꼭대기를 감싸고 위로", result: "손을 떼면 화면이 물러나요" },
+      look: { title: "둘러보기", how: "한 손만 남기고 손목 기울이기", result: "위에서 내려다봐요" },
+    } as Record<GuideStep, GuideRow>,
+    /** 수치판의 빚기 모드 이름 (랭킹 MODE_LABEL 과 다르다) */
+    mode: {
+      shape: "빚기",
+      look: "살펴보기",
+      none: "손 없음",
+      duplicate: "같은 손 둘",
+    } as Record<SculptMode, string>,
+    debug: {
+      mode: "모드",
+      band: "띠 높이",
+      target: "손 간격 굵기",
+      reach: "닿음",
+      roll: "손목 기울기",
+      elevation: "카메라 고도",
+      volume: "부피",
+    } as Record<DebugKey, string>,
+    reach: { lifting: "끌어올림", engaged: "닿음", far: "멂" },
+    newClay: "새 점토를 올렸어요",
+    savedGlb: "GLB 파일로 저장했어요",
+    saveFailed: "저장하지 못했어요",
+    howTo: "사용법",
+    saveGlb: "GLB 저장",
+    resetClay: "새 점토",
+    hideHowTo: "사용법 숨기기",
+    height: "키",
+    widest: "가장 넓은 곳",
+    saving: "저장 중…",
+    debugPanel: "조각실 수치",
+  },
+  en: {
+    hint: {
+      none: "Bring both hands to either side of the clay",
+      look: "Tilt your wrist to look down · Use both hands to shape",
+      reach: "Bring both hands closer to the clay",
+      shape: "Squeeze to narrow, open to widen · Cup the top and raise to stretch",
+      lift: "Pulling up · Stop your hands to stop at this height",
+      unlevel: "Keep both hands at the same height",
+      duplicate: "Both hands were read as the same hand. Move them a little apart",
+    },
+    guide: {
+      shape: { title: "Shape", how: "Hands on both sides of the clay", result: "Squeeze to narrow · open to widen" },
+      lift: { title: "Grow taller", how: "Cup the top and raise", result: "Let go and the view pulls back" },
+      look: { title: "Look around", how: "Keep one hand and tilt your wrist", result: "Look down from above" },
+    },
+    mode: {
+      shape: "Shaping",
+      look: "Looking",
+      none: "No hands",
+      duplicate: "Same hand twice",
+    },
+    debug: {
+      mode: "Mode",
+      band: "Band height",
+      target: "Hand gap width",
+      reach: "Contact",
+      roll: "Wrist tilt",
+      elevation: "Camera elevation",
+      volume: "Volume",
+    },
+    reach: { lifting: "Lifting", engaged: "Touching", far: "Far" },
+    newClay: "Fresh clay is on the wheel",
+    savedGlb: "Saved as a GLB file",
+    saveFailed: "Couldn't save",
+    howTo: "How to",
+    saveGlb: "Save GLB",
+    resetClay: "New clay",
+    hideHowTo: "Hide how-to",
+    height: "Height",
+    widest: "Widest",
+    saving: "Saving…",
+    debugPanel: "Sculptor values",
+  },
+});
+
+type Text = (typeof TEXT)["ko"];
 
 /** 화면과 버튼이 함께 보는 점토 상태. 매 프레임 바뀌므로 React state 가 아니라 ref 에 둔다 */
 interface Sim {
@@ -127,13 +194,13 @@ function notify(sim: Sim, text: string) {
   sim.notice = { text, until: performance.now() + NOTICE_MS };
 }
 
-function resetClay(sim: Sim) {
+function resetClay(sim: Sim, locale: Locale) {
   sim.clay = createClay(CLAY);
   sim.dirty = true;
-  notify(sim, "새 점토를 올렸어요");
+  notify(sim, TEXT[locale].newClay);
 }
 
-async function saveClay(sim: Sim, setSaving: (v: boolean) => void) {
+async function saveClay(sim: Sim, setSaving: (v: boolean) => void, locale: Locale) {
   if (sim.saving) return;
   sim.saving = true;
   setSaving(true);
@@ -141,10 +208,10 @@ async function saveClay(sim: Sim, setSaving: (v: boolean) => void) {
   const snapshot: Clay = { radii: [...sim.clay.radii], height: sim.clay.height };
   try {
     const glb = await exportGlb(snapshot, EXPORT_SCALE);
-    downloadBlob(new Blob([glb], { type: "model/gltf-binary" }), fileNameFor(new Date()));
-    notify(sim, "GLB 파일로 저장했어요");
+    downloadBlob(new Blob([glb], { type: "model/gltf-binary" }), fileNameFor(new Date(), locale));
+    notify(sim, TEXT[locale].savedGlb);
   } catch {
-    notify(sim, "저장하지 못했어요");
+    notify(sim, TEXT[locale].saveFailed);
   } finally {
     sim.saving = false;
     setSaving(false);
@@ -157,6 +224,8 @@ const put = (el: HTMLElement | null | undefined, text: string) => {
 
 /** 011 허공 조각실: 물레 위 점토를 두 손으로 감싸 빚고, 한 손 손목으로 둘러보고, GLB 로 저장한다 */
 export default function AirSculptor() {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const showDebug = useStatus((s) => s.showDebug);
   const [saving, setSaving] = useState(false);
   const [showGuide, setShowGuide] = useState(true);
@@ -169,13 +238,13 @@ export default function AirSculptor() {
       if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = shortcutKey(e);
-      if (key === "r") resetClay(sim);
-      else if (key === "s") void saveClay(sim, setSaving);
+      if (key === "r") resetClay(sim, locale);
+      else if (key === "s") void saveClay(sim, setSaving, locale);
       else if (key === "h") setShowGuide((v) => !v);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [locale]);
 
   return (
     <div className={styles.root}>
@@ -188,7 +257,7 @@ export default function AirSculptor() {
         <ambientLight intensity={0.55} />
         <directionalLight position={[3, 5, 4]} intensity={1.6} />
         <directionalLight position={[-4, 2, -3]} intensity={0.5} />
-        <Studio simRef={simRef} uiRef={uiRef} />
+        <Studio simRef={simRef} uiRef={uiRef} text={t} />
       </Canvas>
 
       {HANDS.map((hand) => (
@@ -208,26 +277,29 @@ export default function AirSculptor() {
             uiRef.current.guide = el;
           }}
           className={styles.guide}
-          aria-label="사용법"
+          aria-label={t.howTo}
         >
           <ol className={styles.guideSteps}>
-            {GUIDE.map((g) => (
-              <li key={g.step} className={styles.guideStep} data-step={g.step}>
-                <span className={styles.guideTitle}>{g.title}</span>
-                <span className={styles.guideHow}>{g.how}</span>
-                <span className={styles.guideResult}>{g.result}</span>
+            {GUIDE_STEPS.map((step) => (
+              <li key={step} className={styles.guideStep} data-step={step}>
+                <span className={styles.guideTitle}>{t.guide[step].title}</span>
+                <span className={styles.guideHow}>{t.guide[step].how}</span>
+                <span className={styles.guideResult}>{t.guide[step].result}</span>
               </li>
             ))}
           </ol>
           <p className={styles.guideKeys}>
             <span>
-              <kbd>S</kbd>GLB 저장
+              <kbd>S</kbd>
+              {t.saveGlb}
             </span>
             <span>
-              <kbd>R</kbd>새 점토
+              <kbd>R</kbd>
+              {t.resetClay}
             </span>
             <span>
-              <kbd>H</kbd>사용법 숨기기
+              <kbd>H</kbd>
+              {t.hideHowTo}
             </span>
           </p>
         </section>
@@ -242,11 +314,11 @@ export default function AirSculptor() {
           data-mode="none"
           aria-live="polite"
         >
-          {HINT.none}
+          {t.hint.none}
         </p>
         <div className={styles.right}>
           <p className={styles.stat}>
-            <span className={styles.statLabel}>키</span>
+            <span className={styles.statLabel}>{t.height}</span>
             <span
               ref={(el) => {
                 uiRef.current.height = el;
@@ -257,7 +329,7 @@ export default function AirSculptor() {
             </span>
           </p>
           <p className={styles.stat}>
-            <span className={styles.statLabel}>가장 넓은 곳</span>
+            <span className={styles.statLabel}>{t.widest}</span>
             <span
               ref={(el) => {
                 uiRef.current.width = el;
@@ -270,33 +342,35 @@ export default function AirSculptor() {
           <div className={styles.actions}>
             {!showGuide && (
               <button type="button" className={styles.button} onClick={() => setShowGuide(true)}>
-                <kbd>H</kbd>사용법
+                <kbd>H</kbd>
+                {t.howTo}
               </button>
             )}
-            <button type="button" className={styles.button} onClick={() => resetClay(simRef.current)}>
-              <kbd>R</kbd>새 점토
+            <button type="button" className={styles.button} onClick={() => resetClay(simRef.current, locale)}>
+              <kbd>R</kbd>
+              {t.resetClay}
             </button>
             <button
               type="button"
               className={styles.button}
               disabled={saving}
-              onClick={() => void saveClay(simRef.current, setSaving)}
+              onClick={() => void saveClay(simRef.current, setSaving, locale)}
             >
               <kbd>S</kbd>
-              {saving ? "저장 중…" : "GLB 저장"}
+              {saving ? t.saving : t.saveGlb}
             </button>
           </div>
         </div>
       </footer>
 
       {showDebug && (
-        <section className={styles.debug} aria-label="조각실 수치">
-          {DEBUG_ROWS.map((row) => (
-            <p key={row.key} className={styles.debugRow}>
-              <span>{row.label}</span>
+        <section className={styles.debug} aria-label={t.debugPanel}>
+          {DEBUG_ROWS.map((key) => (
+            <p key={key} className={styles.debugRow}>
+              <span>{t.debug[key]}</span>
               <span
                 ref={(el) => {
-                  uiRef.current.debug[row.key] = el;
+                  uiRef.current.debug[key] = el;
                 }}
               >
                 -
@@ -337,7 +411,7 @@ function createHandTrack(): HandTrack {
 }
 
 /** 물레·점토·띠. 손 읽기와 화면 고치기도 여기 useFrame 하나에서 한다 */
-function Studio({ simRef, uiRef }: { simRef: RefObject<Sim>; uiRef: RefObject<Ui> }) {
+function Studio({ simRef, uiRef, text }: { simRef: RefObject<Sim>; uiRef: RefObject<Ui>; text: Text }) {
   const clayRef = useRef<Group>(null);
   const wheelRef = useRef<Group>(null);
   const bandRef = useRef<Mesh>(null);
@@ -470,7 +544,7 @@ function Studio({ simRef, uiRef }: { simRef: RefObject<Sim>; uiRef: RefObject<Ui
     if (ui.hint) {
       const hintMode = sim.notice ? "notice" : hint;
       if (ui.hint.dataset.mode !== hintMode) ui.hint.dataset.mode = hintMode;
-      put(ui.hint, sim.notice ? sim.notice.text : HINT[hint]);
+      put(ui.hint, sim.notice ? sim.notice.text : text.hint[hint]);
     }
     if (ui.guide) {
       const step: GuideStep | "" = lifting ? "lift" : mode === "shape" ? "shape" : mode === "look" ? "look" : "";
@@ -480,10 +554,10 @@ function Studio({ simRef, uiRef }: { simRef: RefObject<Sim>; uiRef: RefObject<Ui
     put(ui.width, `${(Math.max(...clay.radii) * 2 * CM).toFixed(1)}cm`);
 
     const d = ui.debug;
-    put(d.mode, MODE_LABEL[mode]);
+    put(d.mode, text.mode[mode]);
     put(d.band, touch ? `${(touch.y * CM).toFixed(1)}cm` : "-");
     put(d.target, touch ? `${(touch.radius * 2 * CM).toFixed(1)}cm` : "-");
-    put(d.reach, touch ? (lifting ? "끌어올림" : engaged ? "닿음" : "멂") : "-");
+    put(d.reach, touch ? (lifting ? text.reach.lifting : engaged ? text.reach.engaged : text.reach.far) : "-");
     put(d.roll, roll === null ? "-" : `${((roll * 180) / Math.PI).toFixed(0)}°`);
     put(d.elevation, `${sim.elevation.toFixed(0)}°`);
     put(d.volume, `${Math.round(clayVolume(clay) * CM * CM * CM)}cm³`);

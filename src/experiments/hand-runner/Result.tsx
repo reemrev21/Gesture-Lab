@@ -9,6 +9,45 @@ import { describeFailure, isRankable, toSubmitBody } from "./rank";
 import { RecordBurst } from "./RecordBurst";
 import { downloadShareImage, shareCard } from "./share-image";
 import styles from "./hand-runner.module.css";
+import { defineText, INTL_LOCALE } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
+
+const TEXT = defineText({
+  ko: {
+    first: "첫 기록",
+    bonus: "보너스 점수",
+    maxCombo: "최대 콤보",
+    tally: (dodged: number, opened: number, crashed: number) => `피하기 ${dodged} · 열기 ${opened} · 충돌 ${crashed}`,
+    nick: "닉네임",
+    submitting: "올리는 중…",
+    submit: "랭킹에 올리기",
+    skip: "건너뛰기",
+    nickRule: (max: number) => `닉네임은 1~${max}자`,
+    standing: (rank: number, total: number) => `내 등수 ${rank}위 / 전체 ${total}명`,
+    notBest: (now: string, best: string) => `이번 기록 ${now} · 내 최고 ${best}`,
+    resubmit: "다시 올려 보기",
+    retry: "다시 하기",
+    saveImage: "이미지 저장",
+    changeMode: "방식 바꾸기",
+  },
+  en: {
+    first: "FIRST RECORD",
+    bonus: "Bonus points",
+    maxCombo: "Max combo",
+    tally: (dodged: number, opened: number, crashed: number) => `Dodged ${dodged} · Opened ${opened} · Crashed ${crashed}`,
+    nick: "Nickname",
+    submitting: "Submitting…",
+    submit: "Submit to leaderboard",
+    skip: "Skip",
+    nickRule: (max: number) => `Nickname must be 1–${max} characters`,
+    standing: (rank: number, total: number) => `You're #${rank} of ${total}`,
+    notBest: (now: string, best: string) => `This run ${now} · Your best ${best}`,
+    resubmit: "Try submitting again",
+    retry: "Play again",
+    saveImage: "Save image",
+    changeMode: "Change mode",
+  },
+});
 
 type Step =
   | { kind: "enter" }
@@ -27,13 +66,15 @@ export function Result({
   onRetry: () => void;
   onChangeMode: () => void;
 }) {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const { mode } = result;
   // 0 은 서버가 받지 않으므로 닉네임을 묻지 않고 바로 안내한다
   const [step, setStep] = useState<Step>(() => (isRankable(result) ? { kind: "enter" } : { kind: "failed", reason: "invalid" }));
   const [nick, setNick] = useState(readNick);
   const normalized = normalizeNick(nick);
-  const failure = step.kind === "failed" ? describeFailure(mode, step.reason) : null;
-  const badge = result.newRecord ? "NEW RECORD" : result.firstRecord ? "첫 기록" : null;
+  const failure = step.kind === "failed" ? describeFailure(mode, step.reason, locale) : null;
+  const badge = result.newRecord ? "NEW RECORD" : result.firstRecord ? t.first : null;
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -46,29 +87,29 @@ export function Result({
 
   /** 랭킹에 올린 뒤에는 그 닉네임을 넣고, 아니면 닉네임 없이 만든다 */
   const saveImage = () => {
-    const card = shareCard(result, step.kind === "ranked" ? step.nick : null, new Date());
+    const card = shareCard(result, step.kind === "ranked" ? step.nick : null, new Date(), locale);
     downloadShareImage(card, `hand-runner-${mode}-${result.value}.png`);
   };
 
   return (
     <div className={styles.result}>
-      <p className={styles.resultMode}>{MODE_LABEL[mode]}</p>
+      <p className={styles.resultMode}>{MODE_LABEL[locale][mode]}</p>
       {badge && <RecordBurst label={badge} at="result" />}
-      <p className={styles.resultScore}>{describeScore(mode, result.value)}</p>
+      <p className={styles.resultScore}>{describeScore(mode, result.value, locale)}</p>
       <dl className={styles.stats}>
         {mode === "runnerEndless" && (
           <div>
-            <dt>보너스 점수</dt>
-            <dd>{result.score.toLocaleString("ko-KR")}</dd>
+            <dt>{t.bonus}</dt>
+            <dd>{result.score.toLocaleString(INTL_LOCALE[locale])}</dd>
           </div>
         )}
         <div>
-          <dt>최대 콤보</dt>
+          <dt>{t.maxCombo}</dt>
           <dd>{result.maxCombo}</dd>
         </div>
       </dl>
       <p className={styles.tally}>
-        피하기 {result.tally.dodged} · 열기 {result.tally.opened} · 충돌 {result.tally.crashed}
+        {t.tally(result.tally.dodged, result.tally.opened, result.tally.crashed)}
       </p>
 
       {(step.kind === "enter" || step.kind === "submitting") && (
@@ -78,20 +119,20 @@ export function Result({
             value={nick}
             onChange={(e) => setNick(e.target.value)}
             maxLength={NICK_MAX * 2}
-            placeholder="닉네임"
+            placeholder={t.nick}
             autoFocus
             autoComplete="nickname"
             enterKeyHint="send"
             disabled={step.kind === "submitting"}
-            aria-label="닉네임"
+            aria-label={t.nick}
           />
           <button type="submit" className={styles.primary} disabled={!normalized || step.kind === "submitting"}>
-            {step.kind === "submitting" ? "올리는 중…" : "랭킹에 올리기"}
+            {step.kind === "submitting" ? t.submitting : t.submit}
           </button>
           <button type="button" className={styles.secondary} onClick={() => setStep({ kind: "skipped" })}>
-            건너뛰기
+            {t.skip}
           </button>
-          <p className={styles.note}>{nick && !normalized ? `닉네임은 1~${NICK_MAX}자` : ""}</p>
+          <p className={styles.note}>{nick && !normalized ? t.nickRule(NICK_MAX) : ""}</p>
         </form>
       )}
 
@@ -102,16 +143,16 @@ export function Result({
               <li key={e.nick} className={e.nick === step.nick ? styles.me : undefined}>
                 <span>{e.rank}</span>
                 <span className={styles.nick}>{e.nick}</span>
-                <span>{describeScore(mode, e.score)}</span>
+                <span>{describeScore(mode, e.score, locale)}</span>
               </li>
             ))}
           </ol>
           <p className={styles.standing}>
-            내 등수 {step.data.rank}위 / 전체 {step.data.total}명
+            {t.standing(step.data.rank, step.data.total)}
           </p>
           {!step.data.updated && (
             <p className={styles.note}>
-              이번 기록 {describeScore(mode, result.value)} · 내 최고 {describeScore(mode, step.data.best)}
+              {t.notBest(describeScore(mode, result.value, locale), describeScore(mode, step.data.best, locale))}
             </p>
           )}
         </>
@@ -122,7 +163,7 @@ export function Result({
           <p className={styles.note}>{failure.message}</p>
           {failure.retry && (
             <button type="button" className={styles.secondary} onClick={() => setStep({ kind: "enter" })}>
-              다시 올려 보기
+              {t.resubmit}
             </button>
           )}
         </>
@@ -130,13 +171,13 @@ export function Result({
 
       <div className={styles.resultActions}>
         <button type="button" className={styles.primary} onClick={onRetry}>
-          <kbd>R</kbd> 다시 하기
+          <kbd>R</kbd> {t.retry}
         </button>
         <button type="button" className={styles.secondary} onClick={saveImage}>
-          이미지 저장
+          {t.saveImage}
         </button>
         <button type="button" className={styles.secondary} onClick={onChangeMode}>
-          방식 바꾸기
+          {t.changeMode}
         </button>
       </div>
     </div>

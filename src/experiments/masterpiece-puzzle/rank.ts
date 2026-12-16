@@ -1,3 +1,4 @@
+import { defineText, type Locale } from "@/lib/i18n";
 import type { FailReason } from "@/lib/rank/client";
 import { LIMITS, validateSubmission } from "@/lib/rank/score";
 import { PUZZLE_PIECES, type PuzzleMode } from "@/lib/rank/types";
@@ -12,10 +13,27 @@ export function isPuzzleRankable(mode: PuzzleMode, ms: number): boolean {
   return validateSubmission(mode, toPuzzleBody("-", ms)).ok;
 }
 
+const FAIL_TEXT = defineText({
+  ko: {
+    network: "랭킹 서버에 연결할 수 없어요",
+    invalid: (minS: number, maxMin: number) => `이 기록은 랭킹에 올릴 수 없어요 (${minS}초~${maxMin}분 안의 기록만)`,
+  },
+  en: {
+    network: "Can't reach the leaderboard server",
+    invalid: (minS: number, maxMin: number) =>
+      `This time can't go on the leaderboard (only times from ${minS} s to ${maxMin} min count)`,
+  },
+});
+
 /** 실패를 화면에 어떻게 보일지. invalid 는 다시 보내도 같은 400 이므로 재시도가 없다 */
-export function describePuzzleFailure(mode: PuzzleMode, reason: FailReason): { message: string; retry: boolean } {
-  if (reason !== "invalid") return { message: "랭킹 서버에 연결할 수 없어요", retry: true };
+export function describePuzzleFailure(
+  mode: PuzzleMode,
+  reason: FailReason,
+  locale: Locale = "ko",
+): { message: string; retry: boolean } {
+  const t = FAIL_TEXT[locale];
+  if (reason !== "invalid") return { message: t.network, retry: true };
   const minS = (PUZZLE_PIECES[mode] * LIMITS.puzzle.msPerPiece) / 1000;
   const maxMin = LIMITS.puzzle.maxMs / 60_000;
-  return { message: `이 기록은 랭킹에 올릴 수 없어요 (${minS}초~${maxMin}분 안의 기록만)`, retry: false };
+  return { message: t.invalid(minS, maxMin), retry: false };
 }

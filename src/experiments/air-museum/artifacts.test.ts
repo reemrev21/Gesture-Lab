@@ -17,7 +17,7 @@ test("grade only on korean artifacts", () => {
   for (const a of ARTIFACTS) expect(a.grade !== null).toBe(a.korean);
 });
 test("license in allow-list", () => {
-  for (const a of ARTIFACTS) expect(Object.keys(LICENSE_LABEL)).toContain(a.license);
+  for (const a of ARTIFACTS) expect(Object.keys(LICENSE_LABEL.ko)).toContain(a.license);
 });
 test("model files exist", () => {
   for (const a of ARTIFACTS) {
@@ -96,4 +96,8 @@ test("credit lines", () => {
   expect(creditLine(crown)).toBe("3D 모델: 국가유산청(Korea Heritage Service), CC BY 4.0");
   const pieta = ARTIFACTS.find((a) => a.id === "pieta")!;
   expect(creditLine(pieta)).toBe("3D 모델: SMK – Statens Museum for Kunst, 퍼블릭 도메인 마크 1.0");
+  expect(creditLine(crown, "en")).toBe("3D model: Korea Heritage Service, CC BY 4.0");
+  expect(creditLine(pieta, "en")).toBe("3D model: SMK – Statens Museum for Kunst, Public Domain Mark 1.0");
+  const vessel = ARTIFACTS.find((a) => a.id === "horse-rider-vessel")!;
+  expect(creditLine(vessel, "en")).toBe("3D model: National Museum of Korea, KOGL Type 1");
 });

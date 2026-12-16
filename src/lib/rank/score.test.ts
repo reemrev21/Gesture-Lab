@@ -86,6 +86,15 @@ describe("validateSubmission", () => {
 });
 
 describe("describeScore / isRankMode", () => {
+  it("영어로는 단위를 영어로 쓴다", () => {
+    expect(describeScore("time10", 23_410, "en")).toBe("23.41s");
+    expect(describeScore("count30", encodeCount30(14, 25_300), "en")).toBe("14 beans");
+    expect(describeScore("count30", encodeCount30(1, 25_300), "en")).toBe("1 bean");
+    expect(describeScore("puzzle25", 192_370, "en")).toBe("3m 12.37s");
+    expect(describeScore("blade", 1234, "en")).toBe("1,234 pts");
+    expect(describeScore("runnerEndless", 2450, "en")).toBe("2,450 m");
+  });
+
   it("describeScore", () => {
     expect(describeScore("time10", 23_410)).toBe("23.41초");
     expect(describeScore("count30", encodeCount30(14, 25_300))).toBe("14알");

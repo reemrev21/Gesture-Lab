@@ -18,6 +18,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { config } from "@/lib/config";
+import { defineText, type Locale } from "@/lib/i18n";
 import { ArtifactModel, LoadingRing, ModelBoundary, toThreeQuat, useRestOffset } from "./ArtifactModel";
 import { ARTIFACTS } from "./artifacts";
 import type { ControlOutput } from "./controls";
@@ -187,7 +188,13 @@ function Door({ id, x, label, glow, hover }: { id: keyof typeof DOOR_ANCHORS; x:
   );
 }
 
-export function Entrance({ hover }: { hover: HoverSource }) {
+const ENTRANCE_TEXT = defineText({
+  ko: { title: "허공 박물관", dome: "한눈에 둘러보기", corridor: "안쪽으로 걸어 들어가기" },
+  en: { title: "Air Museum", dome: "See it all at once", corridor: "Walk on in" },
+});
+
+export function Entrance({ hover, locale }: { hover: HoverSource; locale: Locale }) {
+  const t = ENTRANCE_TEXT[locale];
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, ENTRANCE_WALL_Z + 8]}>
@@ -198,9 +205,9 @@ export function Entrance({ hover }: { hover: HoverSource }) {
         <planeGeometry args={[24, 8]} />
         <meshStandardMaterial color="#1d1915" roughness={0.9} />
       </mesh>
-      <Label text="허공 박물관" position={[0, 3.6, ENTRANCE_WALL_Z + 0.03]} height={0.5} weight={700} />
-      <Door id="door:dome" x={-DOOR_X} label="한눈에 둘러보기" glow="#ffd9a0" hover={hover} />
-      <Door id="door:corridor" x={DOOR_X} label="안쪽으로 걸어 들어가기" glow="#ffb877" hover={hover} />
+      <Label text={t.title} position={[0, 3.6, ENTRANCE_WALL_Z + 0.03]} height={0.5} weight={700} />
+      <Door id="door:dome" x={-DOOR_X} label={t.dome} glow="#ffd9a0" hover={hover} />
+      <Door id="door:corridor" x={DOOR_X} label={t.corridor} glow="#ffb877" hover={hover} />
       <ambientLight intensity={0.15} />
     </group>
   );

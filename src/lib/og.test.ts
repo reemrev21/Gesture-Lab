@@ -1,15 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { experiments, KIND_LABEL } from "./archive/experiments";
+import { experiments, KIND_LABEL, listExperiments } from "./archive/experiments";
 import { firstSentence, handGlyphAspect, handGlyphSrc, ogFonts } from "./og";
 
 describe("OG 글꼴", () => {
   const hahmlet = new Set(readFileSync(join(process.cwd(), "assets/og/hahmlet-chars.txt"), "utf8").trim());
 
-  it("Hahmlet 부분 폰트에 모든 실험 제목의 글자가 있다 (없으면 scripts/build-og-fonts.py 를 다시 돌린다)", () => {
+  it("Hahmlet 부분 폰트에 모든 실험 제목(한국어·영어)의 글자가 있다 (없으면 scripts/build-og-fonts.py 를 다시 돌린다)", () => {
     const missing = new Set<string>();
-    for (const e of experiments) for (const c of e.title) if (c.trim() && !hahmlet.has(c)) missing.add(c);
+    for (const e of [...experiments, ...listExperiments("en")]) for (const c of e.title) if (c.trim() && !hahmlet.has(c)) missing.add(c);
     expect([...missing].join("")).toBe("");
   });
 
@@ -26,6 +26,10 @@ describe("OG 글꼴", () => {
 });
 
 describe("firstSentence", () => {
+  it("영어 요약도 첫 문장만 남긴다", () => {
+    expect(firstSentence("Smash the monitor. Force sets the damage.")).toBe("Smash the monitor.");
+  });
+
   it("첫 문장만 남긴다", () => {
     expect(firstSentence("화면 속 모니터를 부숩니다. 타격력이 파손 정도가 됩니다.")).toBe("화면 속 모니터를 부숩니다.");
   });

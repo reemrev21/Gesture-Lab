@@ -1,3 +1,4 @@
+import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
 import { describeScore } from "@/lib/rank/score";
 import { MODE_LABEL } from "@/lib/rank/types";
 import type { RunnerResult } from "@/lib/runner/game";
@@ -7,6 +8,7 @@ import type { RunnerResult } from "@/lib/runner/game";
  */
 
 export interface ShareCard {
+  locale: Locale;
   title: string;
   mode: string;
   record: string;
@@ -19,34 +21,57 @@ export const SHARE_SIZE = { width: 1080, height: 1350 } as const;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
+const TEXT = defineText({
+  ko: {
+    combo: (n: number) => `최대 콤보 ${n}`,
+    tally: (dodged: number, opened: number, crashed: number) => `피하기 ${dodged} · 열기 ${opened} · 충돌 ${crashed}`,
+    bonus: (n: string) => `보너스 ${n}점`,
+    first: "첫 기록",
+    date: (d: Date) => `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`,
+  },
+  en: {
+    combo: (n: number) => `Max combo ${n}`,
+    tally: (dodged: number, opened: number, crashed: number) => `Dodged ${dodged} · Opened ${opened} · Crashed ${crashed}`,
+    bonus: (n: string) => `Bonus ${n} pts`,
+    first: "FIRST RECORD",
+    date: (d: Date) => d.toLocaleDateString(INTL_LOCALE.en, { year: "numeric", month: "short", day: "numeric" }),
+  },
+});
+
 /** 이미지에 들어갈 글. nick 은 랭킹에 올렸을 때만 넘긴다 */
-export function shareCard(result: RunnerResult, nick: string | null, date: Date): ShareCard {
+export function shareCard(result: RunnerResult, nick: string | null, date: Date, locale: Locale = "ko"): ShareCard {
+  const t = TEXT[locale];
   const { tally } = result;
-  const lines = [`최대 콤보 ${result.maxCombo}`, `피하기 ${tally.dodged} · 열기 ${tally.opened} · 충돌 ${tally.crashed}`];
-  if (result.mode === "runnerEndless") lines.push(`보너스 ${result.score.toLocaleString("ko-KR")}점`);
+  const lines = [t.combo(result.maxCombo), t.tally(tally.dodged, tally.opened, tally.crashed)];
+  if (result.mode === "runnerEndless") lines.push(t.bonus(result.score.toLocaleString(INTL_LOCALE[locale])));
   if (nick) lines.push(nick);
   return {
+    locale,
     title: "Hand Runner",
-    mode: MODE_LABEL[result.mode],
-    record: describeScore(result.mode, result.value),
+    mode: MODE_LABEL[locale][result.mode],
+    record: describeScore(result.mode, result.value, locale),
     lines,
-    badge: result.newRecord ? "NEW RECORD" : result.firstRecord ? "첫 기록" : null,
-    footer: `Gesture Lab · 022 Hand Runner · ${date.getFullYear()}.${pad2(date.getMonth() + 1)}.${pad2(date.getDate())}`,
+    badge: result.newRecord ? "NEW RECORD" : result.firstRecord ? t.first : null,
+    footer: `Gesture Lab · 022 Hand Runner · ${t.date(date)}`,
   };
 }
 
-const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+/** 영어 카드는 라틴 글꼴을 먼저 쓰고, 한글 닉네임은 뒤의 한글 글꼴로 그린다 */
+const FONT: Record<Locale, string> = {
+  ko: '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif',
+  en: 'system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
+};
 const GOLD = "#ffd166";
 const MARGIN = 96;
 
 /** 가운데 정렬로 한 줄을 쓴다. 너비를 넘으면 들어갈 때까지 글자를 줄인다 (잘리지 않게) */
-function fitText(ctx: CanvasRenderingContext2D, text: string, y: number, sizePx: number, weight: number, color: string): void {
+function fitText(ctx: CanvasRenderingContext2D, font: string, text: string, y: number, sizePx: number, weight: number, color: string): void {
   const max = SHARE_SIZE.width - MARGIN * 2;
   let size = sizePx;
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.font = `${weight} ${size}px ${font}`;
   while (size > 18 && ctx.measureText(text).width > max) {
     size -= 2;
-    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.font = `${weight} ${size}px ${font}`;
   }
   ctx.fillStyle = color;
   ctx.fillText(text, SHARE_SIZE.width / 2, y);
@@ -58,6 +83,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard): void 
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const font = FONT[card.locale];
 
   const bg = ctx.createLinearGradient(0, 0, 0, height);
   bg.addColorStop(0, "#14161c");
@@ -77,11 +103,11 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard): void 
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  fitText(ctx, card.title.toUpperCase(), 190, 44, 600, "#9a9a9a");
-  fitText(ctx, card.mode, 300, 64, 500, "#ffffff");
+  fitText(ctx, font, card.title.toUpperCase(), 190, 44, 600, "#9a9a9a");
+  fitText(ctx, font, card.mode, 300, 64, 500, "#ffffff");
 
   if (card.badge) {
-    ctx.font = `700 40px ${FONT}`;
+    ctx.font = `700 40px ${font}`;
     const w = ctx.measureText(card.badge).width + 72;
     ctx.fillStyle = GOLD;
     ctx.beginPath();
@@ -91,15 +117,15 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard): void 
     ctx.fillText(card.badge, width / 2, 422);
   }
 
-  fitText(ctx, card.record, 660, 220, 700, card.badge ? GOLD : "#ffffff");
+  fitText(ctx, font, card.record, 660, 220, 700, card.badge ? GOLD : "#ffffff");
 
   let y = 800;
   for (const line of card.lines) {
-    fitText(ctx, line, y, 46, 400, "#c4c4c4");
+    fitText(ctx, font, line, y, 46, 400, "#c4c4c4");
     y += 78;
   }
 
-  fitText(ctx, card.footer, height - 90, 30, 400, "#8a8a8a");
+  fitText(ctx, font, card.footer, height - 90, 30, 400, "#8a8a8a");
 }
 
 /** 이미지를 만들어 파일로 내려받는다. 서버로 보내지 않는다 */

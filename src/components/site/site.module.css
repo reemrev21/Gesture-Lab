@@ -1,0 +1,59 @@
+/* 언어 바꾸기: 페이지·시작 화면 오른쪽 위 */
+.switch {
+  position: absolute;
+  top: 26px;
+  right: var(--gutter);
+  z-index: 5;
+  display: flex;
+  gap: 12px;
+}
+
+.switchLink {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.switchLink:hover {
+  color: var(--line);
+}
+
+/* 브라우저 언어가 한국어가 아닐 때 한 번 띄우는 안내 */
+.hint {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--panel);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.hintLink {
+  color: var(--line);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.hintClose {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hintClose:hover {
+  color: var(--line);
+}

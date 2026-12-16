@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import labStyles from "@/components/lab/lab.module.css";
 import { CURSOR_ANCHOR_CHOICES, cursorScreenPoint } from "@/lib/cursor";
 import { frame } from "@/lib/frame";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 
 /**
@@ -12,6 +13,7 @@ import { useStatus } from "@/lib/status-store";
  */
 export function AnchorMarkers() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const locale = useLocale();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -53,14 +55,14 @@ export function AnchorMarkers() {
         ctx.closePath();
         if (selected) ctx.fill();
         else ctx.stroke();
-        ctx.fillText(label, p.x + 10, p.y - 8);
+        ctx.fillText(label[locale], p.x + 10, p.y - 8);
       }
       ctx.globalAlpha = 1;
     };
 
     draw();
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [locale]);
 
   return <canvas ref={canvasRef} className={labStyles.overlay} />;
 }

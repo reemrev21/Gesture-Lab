@@ -6,6 +6,8 @@
  * 무작위 값은 고정 시드의 난수로 만든다.
  */
 
+import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+
 /** 시안의 화면 폭(CSS px). 시안에서 px 로 쓴 크기를 이 폭에 대한 비율로 옮긴다. */
 const SPIKE_W = 1056;
 const SPIKE_H = 660;
@@ -14,7 +16,24 @@ const SEED = 0x5eed_2026;
 const FONT = `-apple-system, "Apple SD Gothic Neo", sans-serif`;
 const MONO = `ui-monospace, Menlo, monospace`;
 
-const fmt = new Intl.NumberFormat("ko-KR");
+const TEXT = defineText({
+  ko: {
+    menu: "●   파일    편집    보기    윈도우    도움말",
+    clock: "금  오후 11:58",
+    codeTitle: "main.ts — 야근 14일째",
+    sheetTitle: "Q4_실적_최종_진짜최종(3).xlsx",
+    head: ["", "1월", "2월", "3월", "합계", "목표"],
+    row: (r: number) => `항목 ${r}`,
+  },
+  en: {
+    menu: "●   File    Edit    View    Window    Help",
+    clock: "Fri  11:58 PM",
+    codeTitle: "main.ts — overtime, day 14",
+    sheetTitle: "Q4_results_FINAL_really_final(3).xlsx",
+    head: ["", "Jan", "Feb", "Mar", "Total", "Target"],
+    row: (r: number) => `Item ${r}`,
+  },
+});
 
 /** 고정 시드 난수 (mulberry32) */
 function seeded(seed: number): () => number {
@@ -40,8 +59,10 @@ function deviceScale(ctx: CanvasRenderingContext2D): number {
 }
 
 /** 컴퓨터 화면을 (0,0)–(w,h) 논리 좌표로 그린다. 해상도 배율은 호출자가 ctx 변환으로 정한다. */
-export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number, locale: Locale = "ko"): void {
   if (!(Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0)) return;
+  const t = TEXT[locale];
+  const fmt = new Intl.NumberFormat(INTL_LOCALE[locale]);
   const rng = seeded(SEED);
   const rand = (a: number, b: number) => a + rng() * (b - a);
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
@@ -79,9 +100,9 @@ export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number): v
   c.font = `600 ${h * 0.024}px ${FONT}`;
   c.textBaseline = "middle";
   c.textAlign = "left";
-  c.fillText("●   파일    편집    보기    윈도우    도움말", w * 0.015, mb / 2);
+  c.fillText(t.menu, w * 0.015, mb / 2);
   c.textAlign = "right";
-  c.fillText("금  오후 11:58", w * 0.985, mb / 2);
+  c.fillText(t.clock, w * 0.985, mb / 2);
   c.textAlign = "left";
 
   const windowFrame = (x: number, y: number, ww: number, wh: number, bg: string, bar: string, title: string, titleCol: string) => {
@@ -120,7 +141,7 @@ export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number): v
   // 코드 창
   {
     const [x, y, ww, wh] = [w * 0.04, h * 0.1, w * 0.5, h * 0.62];
-    const th = windowFrame(x, y, ww, wh, "#1d1f26", "#2a2c35", "main.ts — 야근 14일째", "#aab");
+    const th = windowFrame(x, y, ww, wh, "#1d1f26", "#2a2c35", t.codeTitle, "#aab");
     const lh = h * 0.032;
     const cols = ["#c792ea", "#82aaff", "#c3e88d", "#f78c6c", "#a6accd", "#89ddff"] as const;
     c.save();
@@ -147,7 +168,7 @@ export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number): v
   // 엑셀 창
   {
     const [x, y, ww, wh] = [w * 0.47, h * 0.3, w * 0.47, h * 0.52];
-    const th = windowFrame(x, y, ww, wh, "#ffffff", "#1f7a4d", "Q4_실적_최종_진짜최종(3).xlsx", "#fff");
+    const th = windowFrame(x, y, ww, wh, "#ffffff", "#1f7a4d", t.sheetTitle, "#fff");
     c.save();
     c.beginPath();
     c.rect(x, y + th, ww, wh - th);
@@ -158,7 +179,7 @@ export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number): v
     c.lineWidth = u;
     c.font = `${h * 0.019}px ${FONT}`;
     c.textBaseline = "middle";
-    const head = ["", "1월", "2월", "3월", "합계", "목표"];
+    const head = t.head;
     for (let r = 0; r * ch < wh - th; r++) {
       for (let k = 0; k < 6; k++) {
         const cx = x + k * cw;
@@ -174,7 +195,7 @@ export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number): v
         }
         c.strokeRect(cx, cy, cw, ch);
         c.fillStyle = r === 0 ? "#555" : alarm ? "#d00" : "#333";
-        const txt = r === 0 ? head[k] : k === 0 ? `항목 ${r}` : alarm ? "-38%" : fmt.format(Math.round(rand(1000, 99999)));
+        const txt = r === 0 ? head[k] : k === 0 ? t.row(r) : alarm ? "-38%" : fmt.format(Math.round(rand(1000, 99999)));
         c.fillText(txt, cx + 6 * u, cy + ch / 2);
       }
     }

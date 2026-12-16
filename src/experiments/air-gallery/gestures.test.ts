@@ -265,6 +265,12 @@ describe("GalleryGestures", () => {
     expect(formatJudgment({ ok: false, reason: "lost" })).toBe("탭 아님 · 놓침");
   });
 
+  it("judgment text in english", () => {
+    expect(formatJudgment({ ok: true, ms: 132.4, move: 0.05 }, "en")).toBe("Tap · 132ms · 0.05");
+    expect(formatJudgment({ ok: false, reason: "long", ms: 429 }, "en")).toBe("Not a tap · too long 429ms");
+    expect(formatJudgment({ ok: false, reason: "lost" }, "en")).toBe("Not a tap · hand lost");
+  });
+
   it("reset requires a fresh grab", () => {
     const d = new Driver();
     d.grab({ Right: { x: 0, y: 0 } });

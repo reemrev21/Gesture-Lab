@@ -1,4 +1,5 @@
 import type { Vec2 } from "@/lib/gesture/types";
+import { INTL_LOCALE, type Locale, type Localized } from "@/lib/i18n";
 import type { DamageGrid } from "@/lib/smash/damage";
 import type { BreakStyle, FinaleStyle, PunchOutcome } from "@/lib/smash/run";
 import { GRID_COLS, GRID_ROWS, SCREEN_H, SCREEN_W, impactRadius } from "../../lib/smash/damage";
@@ -188,6 +189,9 @@ function crackLine(ctx: CanvasRenderingContext2D, pts: Vec2[], s: number): void 
   strokePts(ctx, pts, (0.6 + 0.9 * s) * PX, `rgba(235,245,255,${0.3 + 0.6 * s})`);
 }
 
+/** 디버그 칸에서 다 깨진 칸 표시 */
+const BROKEN_LABEL: Localized<string> = { ko: "깨짐", en: "broken" };
+
 export interface GlassRendererOptions {
   /** 모니터 화면 캔버스 */
   screen: HTMLCanvasElement;
@@ -196,6 +200,8 @@ export interface GlassRendererOptions {
   /** 흔들 요소 (모니터 전체). style.transform 만 쓴다. */
   shake: HTMLElement;
   rng?: Rng;
+  /** 화면 속 글자(메뉴·창 제목·디버그 체력)의 언어. 기본 한국어 */
+  locale?: Locale;
 }
 
 export class GlassRenderer {
@@ -226,9 +232,12 @@ export class GlassRenderer {
   private grid: DamageGrid | null = null;
   private debug = false;
   private disposed = false;
-  private readonly hpFmt = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  private readonly locale: Locale;
+  private readonly hpFmt: Intl.NumberFormat;
 
   constructor(opts: GlassRendererOptions) {
+    this.locale = opts.locale ?? "ko";
+    this.hpFmt = new Intl.NumberFormat(INTL_LOCALE[this.locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     this.screen = opts.screen;
     this.fx = opts.fx;
     this.shakeEl = opts.shake;
@@ -756,7 +765,7 @@ export class GlassRenderer {
     this.desk.height = bh;
     if (!g) return;
     g.setTransform(bw / LW, 0, 0, bh / LH, 0, 0);
-    drawDesk(g, LW, LH);
+    drawDesk(g, LW, LH, this.locale);
   }
 
   private renderScreen(): void {
@@ -863,7 +872,7 @@ export class GlassRenderer {
       g.fillStyle = broken ? "rgba(255,77,61,.22)" : `rgba(0,255,180,${0.12 * (1 - hp)})`;
       g.fillRect(x, y, cw, ch);
       g.fillStyle = broken ? "rgba(255,120,110,.95)" : "rgba(0,255,180,.9)";
-      g.fillText(broken ? "깨짐" : this.hpFmt.format(hp), x + 8 * PX, y + 6 * PX);
+      g.fillText(broken ? BROKEN_LABEL[this.locale] : this.hpFmt.format(hp), x + 8 * PX, y + 6 * PX);
     }
     g.restore();
   }

@@ -1,4 +1,6 @@
 import data from "./artworks.data.json";
+import type { Locale } from "@/lib/i18n";
+import { EN } from "./artworks.en";
 import { KO } from "./artworks.ko";
 
 /** scripts/fetch-gallery.py 가 쓴 미술관 메타데이터 한 점 */
@@ -70,3 +72,36 @@ export const ARTWORKS: readonly Artwork[] = ORDER.map((id) => {
     full: `/gallery/${id}.jpg`,
   };
 });
+
+/** 패널·대체 글에 보일 글 */
+export interface ArtworkText {
+  title: string;
+  /** 제목 아래 작게 보일 원제. 영어에서는 제목이 곧 원제라 null */
+  original: string | null;
+  artist: string;
+  museum: string;
+  description: string;
+  sourceLabel: string;
+}
+
+/** 그 언어의 제목·작가·소장처·설명. 영어는 미술관 원래 표기를 쓴다 */
+export function artworkText(a: Artwork, locale: Locale): ArtworkText {
+  if (locale === "en") {
+    return {
+      title: a.title,
+      original: null,
+      artist: a.artist,
+      museum: a.museum,
+      description: EN[a.id]?.description ?? a.description,
+      sourceLabel: `${a.museum} · CC0`,
+    };
+  }
+  return {
+    title: a.koTitle,
+    original: a.title,
+    artist: a.koArtist,
+    museum: a.museumKo,
+    description: a.description,
+    sourceLabel: a.sourceLabel,
+  };
+}

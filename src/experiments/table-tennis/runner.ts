@@ -1,6 +1,7 @@
 import { getAudioContext } from "@/lib/audio/context";
 import { frame } from "@/lib/frame";
 import type { Hand } from "@/lib/gesture/two-hand";
+import { defineText, type Locale } from "@/lib/i18n";
 import { useStatus } from "@/lib/status-store";
 import { INPUT } from "@/lib/table-tennis/constants";
 import { TableTennisGame, type GameEvent, type PaddleInput } from "@/lib/table-tennis/game";
@@ -23,22 +24,92 @@ const HIDDEN_HINT_S = 0.5;
 const SERVE_TIPS = 2;
 const RETOSS_S = 1.0;
 
-export function shotText(e: { by: Player; kind: ShotKind; kmh: number }): string {
-  return `${e.by === "opp" ? "상대 " : ""}${Math.round(e.kmh)} km/h · ${SPIN_LABEL[e.kind]}!`;
+/** 어느 손이든 라켓이 된다 */
+export const HAND_HINT = defineText({
+  ko: "라켓 쥘 손을 화면에 보여 주세요",
+  en: "Show your paddle hand to the camera",
+});
+
+const TEXT = defineText({
+  ko: {
+    opp: "상대 ",
+    reasonOpp: "상대 ",
+    score: (me: number, opp: number) => `나 ${me} : ${opp} 상대`,
+    hand: { Right: "오른손", Left: "왼손" } as Record<Hand, string>,
+    let: "렛 — 다시 서브",
+    retoss: "다시 띄울게요 — 공이 떨어질 때 휘두르세요",
+    ready: "준비!",
+    serveTip: "공이 떨어질 때 휘두르세요",
+    oppServe: "상대 서브",
+    dbg: {
+      paddle: "라켓",
+      hidden: "안 보임",
+      swing: "스윙",
+      swinging: "스윙 중",
+      power: "세기",
+      phase: "단계",
+      serve: "서브",
+      slow: "늦춤",
+      window: "창",
+      open: "열림",
+      closest: "가장 가까움",
+      judge: "판정",
+      ball: "공",
+      spin: "회전",
+      noBall: "공 없음",
+      opp: "상대",
+      sound: "소리",
+      noSound: "소리 없음",
+      log: "─ 기록 ─",
+      noLog: "기록 없음",
+    },
+  },
+  en: {
+    opp: "Opp ",
+    reasonOpp: "Opp: ",
+    score: (me: number, opp: number) => `You ${me} : ${opp} Opp`,
+    hand: { Right: "right", Left: "left" },
+    let: "Let — serve again",
+    retoss: "Tossing again — swing as the ball falls",
+    ready: "Ready!",
+    serveTip: "Swing as the ball falls",
+    oppServe: "Opponent's serve",
+    dbg: {
+      paddle: "paddle",
+      hidden: "hidden",
+      swing: "swing",
+      swinging: "swinging",
+      power: "power",
+      phase: "phase",
+      serve: "serve",
+      slow: "slow",
+      window: "window",
+      open: "open",
+      closest: "closest",
+      judge: "judge",
+      ball: "ball",
+      spin: "spin",
+      noBall: "no ball",
+      opp: "opp",
+      sound: "sound",
+      noSound: "no sound",
+      log: "─ log ─",
+      noLog: "no log",
+    },
+  },
+});
+
+export function shotText(e: { by: Player; kind: ShotKind; kmh: number }, locale: Locale = "ko"): string {
+  return `${e.by === "opp" ? TEXT[locale].opp : ""}${Math.round(e.kmh)} km/h · ${SPIN_LABEL[locale][e.kind]}!`;
 }
 
 /** 실점한 쪽 기준 이유. 상대가 실점했으면 "상대 " 를 붙인다 */
-export function reasonText(e: { winner: Player; reason: PointReason }): string {
-  return `${e.winner === "player" ? "상대 " : ""}${REASON_LABEL[e.reason]}`;
+export function reasonText(e: { winner: Player; reason: PointReason }, locale: Locale = "ko"): string {
+  return `${e.winner === "player" ? TEXT[locale].reasonOpp : ""}${REASON_LABEL[locale][e.reason]}`;
 }
 
-export const HAND_LABEL: Record<Hand, string> = { Right: "오른손", Left: "왼손" };
-
-/** 어느 손이든 라켓이 된다 */
-export const HAND_HINT = "라켓 쥘 손을 화면에 보여 주세요";
-
-export function scoreText(s: Record<Player, number>): string {
-  return `나 ${s.player} : ${s.opp} 상대`;
+export function scoreText(s: Record<Player, number>, locale: Locale = "ko"): string {
+  return TEXT[locale].score(s.player, s.opp);
 }
 
 export interface HudEls {
@@ -81,7 +152,12 @@ export class MatchRunner {
 
   private shown = { score: "", server: "", shot: "", reason: "", reasonWin: false, hint: "", debug: "" };
 
-  constructor(setup: TTSetup, seed = Math.floor(Math.random() * 2 ** 32)) {
+  private readonly locale: Locale;
+  private readonly t: (typeof TEXT)[Locale];
+
+  constructor(setup: TTSetup, seed = Math.floor(Math.random() * 2 ** 32), locale: Locale = "ko") {
+    this.locale = locale;
+    this.t = TEXT[locale];
     this.game = new TableTennisGame({ difficulty: setup.difficulty, rng: mulberry32(seed) });
   }
 
@@ -159,7 +235,7 @@ export class MatchRunner {
       case "hit":
         this.sound("paddle", { speed: e.kmh / 3.6, pan: panFromX(e.p.x) });
         this.shown.shot = "";
-        this.shotMsg = shotText(e);
+        this.shotMsg = shotText(e, this.locale);
         this.shotUntil = this.clock + SHOT_S;
         if (e.by === "player") {
           this.fx.pull = PULL_S;
@@ -178,13 +254,13 @@ export class MatchRunner {
         this.retossUntil = this.clock + RETOSS_S;
         break;
       case "let":
-        this.reasonMsg = "렛 — 다시 서브";
+        this.reasonMsg = this.t.let;
         this.reasonWin = false;
         this.reasonUntil = this.clock + REASON_S;
         break;
       case "point":
         this.sound(e.winner === "player" ? "point" : "lose");
-        this.reasonMsg = reasonText(e);
+        this.reasonMsg = reasonText(e, this.locale);
         this.reasonWin = e.winner === "player";
         this.reasonUntil = this.clock + REASON_S;
         break;
@@ -209,11 +285,13 @@ export class MatchRunner {
     const g = this.game;
     if (useStatus.getState().status !== "running") return "";
     if (g.phase === "over") return "";
-    if (this.hiddenFor >= HIDDEN_HINT_S) return HAND_HINT;
-    if (this.clock < this.retossUntil) return "다시 띄울게요 — 공이 떨어질 때 휘두르세요";
-    if (g.phase === "ready") return this.paddle.visible ? "준비!" : HAND_HINT;
-    if (g.phase === "toss" && this.myServes <= SERVE_TIPS) return "공이 떨어질 때 휘두르세요";
-    if (g.phase === "opp-serve") return "상대 서브";
+    const t = this.t;
+    const handHint = HAND_HINT[this.locale];
+    if (this.hiddenFor >= HIDDEN_HINT_S) return handHint;
+    if (this.clock < this.retossUntil) return t.retoss;
+    if (g.phase === "ready") return this.paddle.visible ? t.ready : handHint;
+    if (g.phase === "toss" && this.myServes <= SERVE_TIPS) return t.serveTip;
+    if (g.phase === "opp-serve") return t.oppServe;
     return "";
   }
 
@@ -221,7 +299,7 @@ export class MatchRunner {
     const g = this.game;
     const sh = this.shown;
 
-    const score = scoreText(g.score.points);
+    const score = scoreText(g.score.points, this.locale);
     if (score !== sh.score && els.score) {
       els.score.textContent = score;
       sh.score = score;
@@ -271,15 +349,16 @@ export class MatchRunner {
     const o = INPUT.swing;
     const win = g.hitWindow;
     const b = g.ball;
+    const d = this.t.dbg;
     return [
-      `라켓 ${this.hand ? HAND_LABEL[this.hand] : "-"}  ${p.visible ? `x ${p.pos.x.toFixed(2)}  y ${p.pos.y.toFixed(2)}` : "안 보임"}`,
-      `스윙 ${(p.swing?.speed ?? 0).toFixed(2)} / ${o.enter.toFixed(2)}  ${p.swinging ? `스윙 중 · ${classify(p.swing, false)} · 세기 ${(p.swing?.speedNorm ?? 0).toFixed(2)}` : "-"}`,
-      `단계 ${g.phase}  서브 ${g.server()}  늦춤 ${g.slowFactor.toFixed(2)}`,
-      `창 ${win ? `열림 ${(win.t * 1000).toFixed(0)}ms · 가장 가까움 ${win.closest.toFixed(2)}m` : "-"}  판정 ${g.judge ?? "-"}`,
-      b ? `공 (${b.p.x.toFixed(2)}, ${b.p.y.toFixed(2)}, ${b.p.z.toFixed(2)})  회전 ${Math.hypot(b.w.x, b.w.y, b.w.z).toFixed(0)} rad/s` : "공 없음",
-      `상대 x ${g.opponent.pos.x.toFixed(2)}  y ${g.opponent.pos.y.toFixed(2)}  ${this.audioCtx ? `소리 ${this.audioCtx.state}` : "소리 없음"}`,
-      "─ 기록 ─",
-      ...(g.log.length > 0 ? g.log : ["기록 없음"]),
+      `${d.paddle} ${this.hand ? this.t.hand[this.hand] : "-"}  ${p.visible ? `x ${p.pos.x.toFixed(2)}  y ${p.pos.y.toFixed(2)}` : d.hidden}`,
+      `${d.swing} ${(p.swing?.speed ?? 0).toFixed(2)} / ${o.enter.toFixed(2)}  ${p.swinging ? `${d.swinging} · ${classify(p.swing, false)} · ${d.power} ${(p.swing?.speedNorm ?? 0).toFixed(2)}` : "-"}`,
+      `${d.phase} ${g.phase}  ${d.serve} ${g.server()}  ${d.slow} ${g.slowFactor.toFixed(2)}`,
+      `${d.window} ${win ? `${d.open} ${(win.t * 1000).toFixed(0)}ms · ${d.closest} ${win.closest.toFixed(2)}m` : "-"}  ${d.judge} ${g.judge ?? "-"}`,
+      b ? `${d.ball} (${b.p.x.toFixed(2)}, ${b.p.y.toFixed(2)}, ${b.p.z.toFixed(2)})  ${d.spin} ${Math.hypot(b.w.x, b.w.y, b.w.z).toFixed(0)} rad/s` : d.noBall,
+      `${d.opp} x ${g.opponent.pos.x.toFixed(2)}  y ${g.opponent.pos.y.toFixed(2)}  ${this.audioCtx ? `${d.sound} ${this.audioCtx.state}` : d.noSound}`,
+      d.log,
+      ...(g.log.length > 0 ? g.log : [d.noLog]),
     ].join("\n");
   }
 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, type RefObject } from "react";
 import { isTypingTarget } from "@/components/lab/keys";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
+import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { RunClock, type ClockPhase } from "@/lib/runner/clock";
 import type { RunnerAction, RunnerEvent, RunnerGame, RunnerResult } from "@/lib/runner/game";
 import { createInputState, handStatus, readActions, type HandStatus } from "@/lib/runner/input";
@@ -32,19 +34,34 @@ export interface RunnerLoopHandlers {
 
 const DEV_KEYS = process.env.NODE_ENV !== "production";
 
+const TEXT = defineText({
+  ko: {
+    combo: (n: number, mult: number) => `콤보 ${n} ×${mult}`,
+    score: (n: string) => `${n}점`,
+    bonus: (n: string) => `보너스 ${n}`,
+  },
+  en: {
+    combo: (n: number, mult: number) => `Combo ${n} ×${mult}`,
+    score: (n: string) => `${n} pts`,
+    bonus: (n: string) => `Bonus ${n}`,
+  },
+});
+
 /** HUD 에 쓰는 글자 */
-export function hudText(game: RunnerGame): { primary: string; score: string; combo: string } {
-  const combo = game.combo > 0 ? `콤보 ${game.combo} ×${game.mult}` : "";
+export function hudText(game: RunnerGame, locale: Locale = "ko"): { primary: string; score: string; combo: string } {
+  const t = TEXT[locale];
+  const num = (v: number) => v.toLocaleString(INTL_LOCALE[locale]);
+  const combo = game.combo > 0 ? t.combo(game.combo, game.mult) : "";
   if (game.mode === "runner30") {
     return {
       primary: (game.remainingS ?? 0).toFixed(1),
-      score: `${Math.round(game.score).toLocaleString("ko-KR")}점`,
+      score: t.score(num(Math.round(game.score))),
       combo,
     };
   }
   return {
-    primary: `${Math.floor(game.distanceM + 1e-6).toLocaleString("ko-KR")}m`,
-    score: `보너스 ${Math.round(game.score).toLocaleString("ko-KR")}`,
+    primary: `${num(Math.floor(game.distanceM + 1e-6))}m`,
+    score: t.bonus(num(Math.round(game.score))),
     combo,
   };
 }
@@ -55,6 +72,7 @@ export function hudText(game: RunnerGame): { primary: string; score: string; com
  * 개발 빌드에서는 ←/→ 로 옮기고 스페이스로 연다. 키를 쓴 판은 손이 안 보여도 멈추지 않는다.
  */
 export function useRunnerLoop(game: RunnerGame, refs: HudRefs, handlers: RunnerLoopHandlers): void {
+  const locale = useLocale();
   const handlersRef = useRef(handlers);
   useEffect(() => {
     handlersRef.current = handlers;
@@ -120,7 +138,7 @@ export function useRunnerLoop(game: RunnerGame, refs: HudRefs, handlers: RunnerL
         keys = [];
       }
 
-      const text = hudText(game);
+      const text = hudText(game, locale);
       write(primary, "primary", text.primary);
       write(score, "score", text.score);
       write(combo, "combo", text.combo);
@@ -151,5 +169,5 @@ export function useRunnerLoop(game: RunnerGame, refs: HudRefs, handlers: RunnerL
       cancelAnimationFrame(raf);
       if (DEV_KEYS) window.removeEventListener("keydown", onKey);
     };
-  }, [game, primary, score, combo]);
+  }, [game, primary, score, combo, locale]);
 }

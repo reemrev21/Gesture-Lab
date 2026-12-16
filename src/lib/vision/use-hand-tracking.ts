@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { resetFrame } from "../frame";
 import { HandPipeline } from "../pipeline";
 import { useStatus } from "../status-store";
-import { openCamera, stopStream } from "./camera";
+import { useLocale } from "../i18n/react";
+import { CameraError, openCamera, stopStream } from "./camera";
 
 /**
  * session 이 0 보다 크면 카메라 → 모델 → 인식 루프를 시작하고, 결과를 frame 에 쓴다.
@@ -13,6 +14,13 @@ import { openCamera, stopStream } from "./camera";
  * MediaPipe 는 시작할 때 불러와서 아카이브·시작 화면의 번들에 포함되지 않는다.
  */
 export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, session: number): void {
+  // 오류 문장에만 쓴다. 언어가 바뀌어도 세션을 다시 시작하지 않게 ref 로 읽는다
+  const locale = useLocale();
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
   useEffect(() => {
     const video = videoRef.current;
     if (session <= 0 || !video) return;
@@ -50,7 +58,8 @@ export function useHandTracking(videoRef: RefObject<HTMLVideoElement | null>, se
         });
         setStatus("running");
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (cancelled) return;
+        setError(e instanceof CameraError ? e.describe(localeRef.current) : e instanceof Error ? e.message : String(e));
       }
     })();
 

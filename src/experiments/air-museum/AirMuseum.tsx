@@ -5,8 +5,10 @@ import { HandGlyph } from "@/components/archive/HandGlyph";
 import { isTypingTarget, shortcutKey } from "@/components/lab/keys";
 import type { ExperimentGlyph } from "@/lib/archive/experiments";
 import { frame } from "@/lib/frame";
+import { defineText } from "@/lib/i18n";
+import { useLocale, useText } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
-import { ARTIFACTS, creditLine, DESCRIPTION_NOTE } from "./artifacts";
+import { ARTIFACTS, creditLine, DESCRIPTION_NOTE, GRADE_LABEL, localizeArtifact } from "./artifacts";
 import type { ControlOutput } from "./controls";
 import type { Scene } from "./flow";
 import { createMuseumSim, MuseumScene, type MuseumUiRefs } from "./MuseumScene";
@@ -14,25 +16,75 @@ import { quatFromEulerDeg } from "./trackball";
 import styles from "./air-museum.module.css";
 
 type Action = ControlOutput["action"];
-type GuideLine = { key: string; action: Action; glyph: ExperimentGlyph; text: string };
+type GuideKey = "back" | "pick" | "rotate" | "zoom" | "look";
+type GuideLine = { key: GuideKey; action: Action; glyph: ExperimentGlyph };
 
 /** 왼쪽 아래 사용법 카드. 지금 하고 있는 손짓의 줄이 밝아진다 */
-const BACK_LINE: GuideLine = { key: "back", action: "back", glyph: { pose: "pinch", pair: true }, text: "두 손으로 집어 오므려 돌아가기" };
-const PICK_LINE: GuideLine = { key: "pick", action: "pick", glyph: { pose: "pinch" }, text: "짧게 집었다 놓아 고르기" };
+const BACK_LINE: GuideLine = { key: "back", action: "back", glyph: { pose: "pinch", pair: true } };
+const PICK_LINE: GuideLine = { key: "pick", action: "pick", glyph: { pose: "pinch" } };
 const GUIDE_VIEW: GuideLine[] = [
-  { key: "rotate", action: "rotate", glyph: { pose: "pinch" }, text: "집어서 끌어 돌리기" },
-  { key: "zoom", action: "zoom", glyph: { pose: "pinch", pair: true }, text: "두 손으로 집어 벌려 확대" },
+  { key: "rotate", action: "rotate", glyph: { pose: "pinch" } },
+  { key: "zoom", action: "zoom", glyph: { pose: "pinch", pair: true } },
   BACK_LINE,
 ];
 const GUIDE_DOME: GuideLine[] = [
   PICK_LINE,
-  { key: "look", action: "look", glyph: { pose: "pinch" }, text: "집어서 좌우로 끌어 둘러보기" },
+  { key: "look", action: "look", glyph: { pose: "pinch" } },
   BACK_LINE,
 ];
 const GUIDE_PICK: GuideLine[] = [PICK_LINE, BACK_LINE];
 
+const TEXT = defineText({
+  ko: {
+    guide: {
+      back: "두 손으로 집어 오므려 돌아가기",
+      pick: "짧게 집었다 놓아 고르기",
+      rotate: "집어서 끌어 돌리기",
+      zoom: "두 손으로 집어 벌려 확대",
+      look: "집어서 좌우로 끌어 둘러보기",
+    },
+    howTo: "사용법",
+    back: "물러나기",
+    entrance: "입구로",
+    resetPose: "자세 초기화",
+    hideHowTo: "사용법 숨기기",
+    cardLabel: "유물 정보",
+    artist: "작가",
+    era: "시대·문화",
+    material: "재질",
+    holder: "소장처",
+    description: "설명",
+    loadingHi: "고해상도 불러오는 중…",
+    debugLabel: "손 인식 수치",
+  },
+  en: {
+    guide: {
+      back: "Pinch with both hands and squeeze in to go back",
+      pick: "Pinch and let go quickly to choose",
+      rotate: "Pinch and drag to rotate",
+      zoom: "Pinch with both hands and spread to zoom",
+      look: "Pinch and drag sideways to look around",
+    },
+    howTo: "How to",
+    back: "Back",
+    entrance: "Entrance",
+    resetPose: "Reset view",
+    hideHowTo: "Hide guide",
+    cardLabel: "Artifact info",
+    artist: "Artist",
+    era: "Period / culture",
+    material: "Material",
+    holder: "Collection",
+    description: "About",
+    loadingHi: "Loading high resolution…",
+    debugLabel: "Hand tracking readings",
+  },
+});
+
 /** 허공 박물관: 문·진열대를 짧게 집어 골라 들어가고, 집어 끌어 유물을 돌리고, 두 손으로 오므려 물러난다 */
 export default function AirMuseum() {
+  const locale = useLocale();
+  const t = useText(TEXT);
   const showDebug = useStatus((s) => s.showDebug);
   const [scene, setScene] = useState<Scene>({ kind: "entrance" });
   const [guideHidden, setGuideHidden] = useState(false);
@@ -41,7 +93,7 @@ export default function AirMuseum() {
   const [hiLoaded, setHiLoaded] = useState<ReadonlySet<number>>(() => new Set());
 
   // 렌더마다 새로 만들지 않도록 처음 한 번만
-  const [sim] = useState(() => createMuseumSim((s) => setScene(s)));
+  const [sim] = useState(() => createMuseumSim((s) => setScene(s), locale));
   const cursorL = useRef<HTMLDivElement>(null);
   const cursorR = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
@@ -52,6 +104,7 @@ export default function AirMuseum() {
     label,
     debug,
     fade,
+    locale,
     onAction: (a) => setAction(a),
     onHiLoaded: (artifact) => setHiLoaded((prev) => (prev.has(artifact) ? prev : new Set(prev).add(artifact))),
   }));
@@ -73,7 +126,7 @@ export default function AirMuseum() {
     return () => window.removeEventListener("keydown", onKey);
   }, [sim]);
 
-  const viewing = scene.kind === "view" ? ARTIFACTS[scene.artifact] : null;
+  const viewing = scene.kind === "view" ? localizeArtifact(ARTIFACTS[scene.artifact], locale) : null;
   const hiLoading = scene.kind === "view" && !hiLoaded.has(scene.artifact);
   const guide = scene.kind === "view" ? GUIDE_VIEW : scene.kind === "hall" && scene.space === "dome" ? GUIDE_DOME : GUIDE_PICK;
 
@@ -91,70 +144,70 @@ export default function AirMuseum() {
 
       {guideHidden ? (
         <button type="button" className={styles.guideButton} onClick={() => setGuideHidden(false)}>
-          <kbd>H</kbd>사용법
+          <kbd>H</kbd>{t.howTo}
         </button>
       ) : (
-        <section className={styles.guide} aria-label="사용법">
+        <section className={styles.guide} aria-label={t.howTo}>
           <ul className={styles.guideSteps}>
             {guide.map((g) => (
               <li key={g.key} className={styles.guideStep} data-active={g.action === action ? "" : undefined}>
                 <HandGlyph glyph={g.glyph} className={styles.guideGlyph} />
-                <span>{g.text}</span>
+                <span>{t.guide[g.key]}</span>
               </li>
             ))}
           </ul>
           <p className={styles.guideKeys}>
             <span>
-              <kbd>Esc</kbd>물러나기
+              <kbd>Esc</kbd>{t.back}
             </span>
             <span>
-              <kbd>M</kbd>입구로
+              <kbd>M</kbd>{t.entrance}
             </span>
             {scene.kind === "view" && (
               <span>
-                <kbd>R</kbd>자세 초기화
+                <kbd>R</kbd>{t.resetPose}
               </span>
             )}
             <span>
-              <kbd>H</kbd>사용법 숨기기
+              <kbd>H</kbd>{t.hideHowTo}
             </span>
           </p>
         </section>
       )}
 
       {viewing && (
-        <section className={styles.card} aria-label="유물 정보" aria-live="polite">
+        <section className={styles.card} aria-label={t.cardLabel} aria-live="polite">
           <h2 className={styles.cardTitle}>
             <span>{viewing.name}</span>
-            {viewing.korean && viewing.grade && <span className={styles.badge}>{viewing.grade}</span>}
+            {viewing.korean && viewing.grade && <span className={styles.badge}>{GRADE_LABEL[locale][viewing.grade]}</span>}
           </h2>
           <dl className={styles.facts}>
-            <dt>작가</dt>
+            <dt>{t.artist}</dt>
             <dd>{viewing.artist}</dd>
-            <dt>시대·문화</dt>
+            <dt>{t.era}</dt>
             <dd>{viewing.era}</dd>
-            <dt>재질</dt>
+            <dt>{t.material}</dt>
             <dd>{viewing.material}</dd>
-            <dt>소장처</dt>
+            <dt>{t.holder}</dt>
             <dd>{viewing.holder}</dd>
-            <dt>설명</dt>
+            <dt>{t.description}</dt>
             <dd>{viewing.description}</dd>
           </dl>
           <p className={styles.credit}>
             <a href={viewing.source.url} target="_blank" rel="noreferrer">
-              {creditLine(viewing)}
+              {creditLine(viewing, locale)}
             </a>
           </p>
-          <p className={styles.note}>{DESCRIPTION_NOTE}</p>
+          <p className={styles.note}>{DESCRIPTION_NOTE[locale]}</p>
           {hiLoading && (
             <p className={styles.loading} aria-live="polite">
-              고해상도 불러오는 중…
+              {t.loadingHi}
             </p>
           )}
         </section>
       )}
 
-      {showDebug && <div ref={debug} className={styles.debug} aria-label="손 인식 수치" />}
+      {showDebug && <div ref={debug} className={styles.debug} aria-label={t.debugLabel} />}
     </div>
   );
 }

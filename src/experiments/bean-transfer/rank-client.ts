@@ -1,3 +1,4 @@
+import { defineText, type Locale } from "@/lib/i18n";
 import { LIMITS, validateSubmission } from "@/lib/rank/score";
 import type { FailReason } from "@/lib/rank/client";
 import type { BeanMode, SubmitBody } from "@/lib/rank/types";
@@ -18,12 +19,28 @@ export function isRankable(mode: BeanMode, result: GameResult): boolean {
   return validateSubmission(mode, toSubmitBody("-", result)).ok;
 }
 
+const TEXT = defineText({
+  ko: {
+    unreachable: "랭킹 서버에 연결할 수 없어요",
+    time10Range: (minS: number, maxMin: number) => `${minS}초~${maxMin}분 안의 기록만`,
+    count30Range: (min: number) => `${min}알 이상만`,
+    invalid: (range: string) => `이 기록은 랭킹에 올릴 수 없어요 (${range})`,
+  },
+  en: {
+    unreachable: "Can't reach the leaderboard server",
+    time10Range: (minS: number, maxMin: number) => `only times between ${minS}s and ${maxMin} min`,
+    count30Range: (min: number) => `${min} ${min === 1 ? "bean" : "beans"} or more only`,
+    invalid: (range: string) => `This score can't go on the leaderboard (${range})`,
+  },
+});
+
 /** 실패를 화면에 어떻게 보일지. invalid 는 다시 보내도 같은 400 이므로 재시도가 없다 */
-export function describeFailure(mode: BeanMode, reason: FailReason): { message: string; retry: boolean } {
-  if (reason !== "invalid") return { message: "랭킹 서버에 연결할 수 없어요", retry: true };
+export function describeFailure(mode: BeanMode, reason: FailReason, locale: Locale = "ko"): { message: string; retry: boolean } {
+  const t = TEXT[locale];
+  if (reason !== "invalid") return { message: t.unreachable, retry: true };
   const range =
     mode === "time10"
-      ? `${LIMITS.time10.minMs / 1000}초~${LIMITS.time10.maxMs / 60_000}분 안의 기록만`
-      : `${LIMITS.count30.minCount}알 이상만`;
-  return { message: `이 기록은 랭킹에 올릴 수 없어요 (${range})`, retry: false };
+      ? t.time10Range(LIMITS.time10.minMs / 1000, LIMITS.time10.maxMs / 60_000)
+      : t.count30Range(LIMITS.count30.minCount);
+  return { message: t.invalid(range), retry: false };
 }

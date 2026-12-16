@@ -246,5 +246,6 @@ describe("hudText · hintFor · debugText", () => {
     state.held.Right = true;
     const input: PuzzleInput = { Left: hand(away), Right: hand({ ratio: 0.18, point: { x: t.x + 40, y: t.y } }), detectCount: 1 };
     expect(debugText(game, input, state)).toBe("왼 — ○ · 오 0.18 ● 40,0/67×50px");
+    expect(debugText(game, input, state, "en")).toBe("L — ○ · R 0.18 ● 40,0/67×50px");
   });
 });

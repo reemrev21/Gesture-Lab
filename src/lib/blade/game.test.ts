@@ -54,6 +54,17 @@ describe("준비 → 시작", () => {
     expect(g.log.at(-1)).toContain("느림");
   });
 
+  it("판정 기록은 영어로도 남는다", () => {
+    const g = new BladeGame(VIEW, seeded(1), "en");
+    const w = g.fruits[0];
+    const slow: HandCut = { ...idle, move: { a: { x: w.x - 2 * w.r, y: w.y }, b: { x: w.x + 2 * w.r, y: w.y } }, speed: 0.4 };
+    g.step(0.016, [slow]);
+    expect(g.log.at(-1)).toMatch(/slow 0\.40 </);
+    g.step(0, [through(g.fruits[0])]);
+    expect(g.log.at(-1)).toMatch(/cut start watermelon/);
+    expect(g.log.join("\n")).not.toMatch(/[가-힣]/);
+  });
+
   it("빠른 칼날로 베면 play, 점수는 없다", () => {
     const g = new BladeGame(VIEW, seeded(1));
     const ev = g.step(0, [through(g.fruits[0])]);

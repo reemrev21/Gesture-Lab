@@ -1,3 +1,5 @@
+import { defineText } from "../i18n";
+
 /**
  * 제스처 탁구 상수. 좌표계: 미터, y 위, 바닥 y=0, 탁구대 윗면 y=0.76.
  * x 는 플레이어 화면 오른쪽이 +, z 는 플레이어 쪽이 + (플레이어 끝선 +1.37, 네트 0, 상대 끝선 −1.37).
@@ -71,7 +73,10 @@ export const DIFF: Record<Difficulty, DiffSpec> = {
   hard: { oppSpeed: [8, 12], reactionS: 0.15, moveSpeed: 2.6, reach: 0.32, baseErr: 0.03, kSpeed: 0.015, kSpin: 0.2, kMove: 0.05, spinMax: 200, cornerBias: 0.8 },
 };
 
-export const DIFF_LABEL: Record<Difficulty, string> = { easy: "쉬움", normal: "보통", hard: "어려움" };
+export const DIFF_LABEL = defineText<Record<Difficulty, string>>({
+  ko: { easy: "쉬움", normal: "보통", hard: "어려움" },
+  en: { easy: "Easy", normal: "Normal", hard: "Hard" },
+});
 
 export const POINT_PAUSE_S = 1.2;
 export const OPP_SERVE_DELAY_S = 1.0;

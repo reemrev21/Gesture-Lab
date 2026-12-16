@@ -1,6 +1,7 @@
 import type { Size } from "@/lib/gesture/types";
+import { useLocale } from "@/lib/i18n/react";
 import styles from "./air-gallery.module.css";
-import type { Artwork } from "./artworks";
+import { artworkText, type Artwork } from "./artworks";
 import type { Rect } from "./view";
 
 /**
@@ -22,10 +23,12 @@ export function Wall({
   itemRef: (index: number, el: HTMLDivElement | null) => void;
   imageRef: (index: number, el: HTMLImageElement | null) => void;
 }) {
+  const locale = useLocale();
   return (
     <div ref={wallRef} className={styles.wall} style={{ width: size.width, height: size.height }}>
       {artworks.map((a, i) => {
         const r = rects[i];
+        const text = artworkText(a, locale);
         return (
           <div
             key={a.id}
@@ -38,7 +41,7 @@ export function Wall({
             <img
               ref={(el) => imageRef(i, el)}
               src={a.thumb}
-              alt={`${a.koTitle} · ${a.koArtist}`}
+              alt={`${text.title} · ${text.artist}`}
               width={a.thumbWidth}
               height={a.thumbHeight}
               draggable={false}

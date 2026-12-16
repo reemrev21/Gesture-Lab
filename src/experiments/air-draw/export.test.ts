@@ -6,6 +6,10 @@ describe("fileNameFor", () => {
     expect(fileNameFor(new Date(2026, 10, 6, 9, 5, 3))).toBe("허공그림판-20261106-090503.png");
   });
 
+  it("영어 이름", () => {
+    expect(fileNameFor(new Date(2026, 10, 6, 9, 5, 3), "en")).toBe("air-draw-20261106-090503.png");
+  });
+
   it("자정 직전", () => {
     expect(fileNameFor(new Date(2026, 0, 1, 23, 59, 59))).toBe("허공그림판-20260101-235959.png");
   });

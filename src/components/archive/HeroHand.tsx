@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { FINGERTIPS, HAND_CONNECTIONS, POSES, POSE_LABEL, POSE_VIEWBOX, lerpPose, type PoseName } from "@/lib/archive/poses";
 import type { Vec2 } from "@/lib/gesture/types";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import styles from "./archive.module.css";
+
+const TEXT = defineText({
+  ko: { figure: "손 관절 21개를 이은 뼈대 그림", note: "관절 21개의 위치로 손 모양을 읽습니다" },
+  en: { figure: "A hand skeleton joining its 21 landmarks", note: "The hand shape is read from the positions of 21 joints" },
+});
 
 const SEQUENCE: PoseName[] = ["open", "pinch", "open", "fist", "point"];
 const HOLD_MS = 1500;
@@ -21,6 +28,8 @@ export function HeroHand() {
   const jointRefs = useRef<(SVGCircleElement | null)[]>([]);
   const contactRef = useRef<SVGCircleElement>(null);
   const [pose, setPose] = useState<PoseName>("open");
+  const locale = useLocale();
+  const t = TEXT[locale];
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -82,7 +91,7 @@ export function HeroHand() {
 
   return (
     <figure className={styles.heroFigure}>
-      <svg className={styles.heroSvg} viewBox={`-6 4 ${width + 12} ${height}`} role="img" aria-label="손 관절 21개를 이은 뼈대 그림">
+      <svg className={styles.heroSvg} viewBox={`-6 4 ${width + 12} ${height}`} role="img" aria-label={t.figure}>
         <defs>
           {/* 노출된 선처럼 주변이 살짝 번지게 */}
           <filter id="exposure" x="-20%" y="-20%" width="140%" height="140%">
@@ -124,8 +133,8 @@ export function HeroHand() {
         <circle ref={contactRef} r={3.2} fill="none" stroke="var(--signal)" strokeWidth={0.8} style={{ opacity: 0 }} />
       </svg>
       <figcaption className={styles.heroCaption}>
-        <span className={styles.heroPose}>{POSE_LABEL[pose]}</span>
-        <span className={styles.heroPoseNote}>관절 21개의 위치로 손 모양을 읽습니다</span>
+        <span className={styles.heroPose}>{POSE_LABEL[locale][pose]}</span>
+        <span className={styles.heroPoseNote}>{t.note}</span>
       </figcaption>
     </figure>
   );

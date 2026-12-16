@@ -5,6 +5,9 @@ import {
   inStrip,
   PaletteModel,
   isMomentary,
+  PALETTE,
+  PALETTE_LABEL_EN,
+  paletteLabel,
   type Rect,
 } from "./palette";
 
@@ -153,5 +156,19 @@ describe("isMomentary", () => {
     expect(isMomentary("clear")).toBe(true);
     expect(isMomentary("color")).toBe(false);
     expect(isMomentary("eraser")).toBe(false);
+  });
+});
+
+describe("영어 칸 이름", () => {
+  it("모든 칸에 영어 이름이 있고 남는 id 가 없으며 한글이 없다", () => {
+    expect(Object.keys(PALETTE_LABEL_EN).sort()).toEqual(PALETTE.map((p) => p.id).sort());
+    for (const v of Object.values(PALETTE_LABEL_EN)) expect(v).not.toMatch(/[가-힣]/);
+  });
+
+  it("paletteLabel·고른 칸 글자", () => {
+    expect(paletteLabel(PALETTE[0], "ko")).toBe("흰색");
+    expect(paletteLabel(PALETTE[0], "en")).toBe("White");
+    const m = new PaletteModel({ locale: "en" });
+    expect(m.poke(2, 0)).toMatchObject({ kind: "select", label: "Yellow" });
   });
 });

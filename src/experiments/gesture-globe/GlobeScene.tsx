@@ -20,6 +20,8 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
+import { defineText, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { LM } from "@/lib/gesture/features";
 import { videoToScreen } from "@/lib/gesture/mapping";
 import { OneEuroFilter2D } from "@/lib/gesture/one-euro";
@@ -27,7 +29,7 @@ import type { PokePhase, PokeRejectReason } from "@/lib/gesture/poke";
 import type { Size, Vec2 } from "@/lib/gesture/types";
 import type { Borders } from "./borders";
 import { GlobeControls, type ControlsFrame, type GlobeAction } from "./controls";
-import { countryByCode, focusOf, territoryByCode } from "./countries";
+import { countryByCode, focusOf, localizeCountry, localizeTerritory, territoryByCode } from "./countries";
 import { territoryLabel } from "./format";
 import { cameraDistance, deg, globeWorldX, latLonToUnit, rad, radPerPx } from "./geo";
 import { HandReader, type GlobeHand } from "./hand";
@@ -74,26 +76,38 @@ const SPARKLE_PX = 30;
 const LABEL_DX = 18;
 const LABEL_DY = -22;
 
-const SHAPE_LABEL: Record<HandShape, string> = { open: "편 손", pinch: "집게", point: "가리키기", rest: "쉼" };
-const PHASE_LABEL: Record<PokePhase, string> = { idle: "대기", pushing: "미는 중", cooldown: "쉬는 중" };
-const REJECT_LABEL: Record<PokeRejectReason, string> = {
-  drift: "손끝 이동",
-  timeout: "시간 초과",
-  "pointing-off": "가리키기 풀림",
-  lost: "손 놓침",
-};
+/** 수치판 값 글자 (D 키) */
+const SCENE_TEXT = defineText<{
+  shape: Record<HandShape, string>;
+  settling: string;
+  phase: Record<PokePhase, string>;
+  reject: Record<PokeRejectReason, string>;
+}>({
+  ko: {
+    shape: { open: "편 손", pinch: "집게", point: "가리키기", rest: "쉼" },
+    settling: " (바뀌는 중)",
+    phase: { idle: "대기", pushing: "미는 중", cooldown: "쉬는 중" },
+    reject: { drift: "손끝 이동", timeout: "시간 초과", "pointing-off": "가리키기 풀림", lost: "손 놓침" },
+  },
+  en: {
+    shape: { open: "open", pinch: "pinch", point: "point", rest: "rest" },
+    settling: " (changing)",
+    phase: { idle: "idle", pushing: "pushing", cooldown: "cooldown" },
+    reject: { drift: "tip drifted", timeout: "timed out", "pointing-off": "stopped pointing", lost: "hand lost" },
+  },
+});
 
 /** 수치판 행. 값은 매 프레임 <span> 의 textContent 로 직접 고친다 */
 export const DEBUG_ROWS = [
-  { key: "shape", label: "손 모양" },
-  { key: "curls", label: "접힘 검·중·약·새" },
-  { key: "thumbOut", label: "thumbOut" },
-  { key: "pinchRatio", label: "pinchRatio" },
-  { key: "zoom", label: "배율" },
-  { key: "front", label: "정면 위경도" },
-  { key: "poke", label: "찌르기" },
-  { key: "reject", label: "마지막 거절" },
-] as const;
+  { key: "shape", label: { ko: "손 모양", en: "Hand shape" } },
+  { key: "curls", label: { ko: "접힘 검·중·약·새", en: "Curl I·M·R·P" } },
+  { key: "thumbOut", label: { ko: "thumbOut", en: "thumbOut" } },
+  { key: "pinchRatio", label: { ko: "pinchRatio", en: "pinchRatio" } },
+  { key: "zoom", label: { ko: "배율", en: "Zoom" } },
+  { key: "front", label: { ko: "정면 위경도", en: "Center lat/lon" } },
+  { key: "poke", label: { ko: "찌르기", en: "Poke" } },
+  { key: "reject", label: { ko: "마지막 거절", en: "Last rejection" } },
+] as const satisfies readonly { key: string; label: Record<Locale, string> }[];
 export type DebugKey = (typeof DEBUG_ROWS)[number]["key"];
 
 /** 사용법 카드에서 밝힐 줄 */
@@ -187,6 +201,8 @@ export function GlobeScene({
   setSelected: SetSelected;
   onTexture: (ok: boolean) => void;
 }) {
+  // Canvas 안은 다른 React 렌더러라 언어는 밖에서 읽어 넘긴다
+  const locale = useLocale();
   return (
     <Canvas
       camera={{ position: [0, 0, cameraDistance(1, O)], fov: O.fovDeg, near: 0.01, far: 50 }}
@@ -194,7 +210,14 @@ export function GlobeScene({
       gl={{ alpha: true, antialias: true }}
       style={{ position: "fixed", inset: 0, pointerEvents: "none" }}
     >
-      <Globe simRef={simRef} uiRef={uiRef} ready={ready} setSelected={setSelected} onTexture={onTexture} />
+      <Globe
+        simRef={simRef}
+        uiRef={uiRef}
+        ready={ready}
+        locale={locale}
+        setSelected={setSelected}
+        onTexture={onTexture}
+      />
     </Canvas>
   );
 }
@@ -334,12 +357,15 @@ const place = (el: HTMLElement, p: Vec2) => {
   el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
 };
 
-const hoverLabel = (hit: PickHit | null): string | null => {
+const hoverLabel = (hit: PickHit | null, locale: Locale): string | null => {
   if (!hit) return null;
-  if (hit.kind === "country") return countryByCode(hit.code)?.name ?? null;
+  if (hit.kind === "country") {
+    const c = countryByCode(hit.code);
+    return c ? localizeCountry(c, locale).name : null;
+  }
   if (hit.kind === "territory") {
     const t = territoryByCode(hit.code);
-    return t ? territoryLabel(t) : null;
+    return t ? territoryLabel(localizeTerritory(t, locale), locale) : null;
   }
   return null;
 };
@@ -364,12 +390,14 @@ function Globe({
   simRef,
   uiRef,
   ready,
+  locale,
   setSelected,
   onTexture,
 }: {
   simRef: RefObject<Sim>;
   uiRef: RefObject<Ui>;
   ready: boolean;
+  locale: Locale;
   setSelected: SetSelected;
   onTexture: (ok: boolean) => void;
 }) {
@@ -515,7 +543,7 @@ function Globe({
       }
     }
 
-    paintOverlay(sim, ui);
+    paintOverlay(sim, ui, locale);
   });
 
   return (
@@ -545,7 +573,8 @@ function Globe({
 }
 
 /** 커서·이름표·사용법 강조·수치판 */
-function paintOverlay(sim: Sim, ui: Ui): void {
+function paintOverlay(sim: Sim, ui: Ui, locale: Locale): void {
+  const t = SCENE_TEXT[locale];
   const hand = sim.hand;
   const cf = sim.cf;
   const shape = hand?.shape ?? "rest";
@@ -583,7 +612,7 @@ function paintOverlay(sim: Sim, ui: Ui): void {
   }
 
   if (ui.label) {
-    const text = hand && shape === "point" ? hoverLabel(cf?.hover ?? null) : null;
+    const text = hand && shape === "point" ? hoverLabel(cf?.hover ?? null, locale) : null;
     ui.label.toggleAttribute("data-visible", text !== null);
     if (text !== null && hand) {
       put(ui.label, text);
@@ -600,7 +629,7 @@ function paintOverlay(sim: Sim, ui: Ui): void {
   if (d.shape) {
     const f = hand?.features;
     const v = sim.orbit.view;
-    put(d.shape, hand ? `${SHAPE_LABEL[hand.shape]}${hand.settling ? " (바뀌는 중)" : ""}` : "-");
+    put(d.shape, hand ? `${t.shape[hand.shape]}${hand.settling ? t.settling : ""}` : "-");
     put(
       d.curls,
       f ? [f.curls.index, f.curls.middle, f.curls.ring, f.curls.pinky].map((c) => c.toFixed(2)).join(" ") : "-",
@@ -609,7 +638,7 @@ function paintOverlay(sim: Sim, ui: Ui): void {
     put(d.pinchRatio, f ? f.pinchRatio.toFixed(2) : "-");
     put(d.zoom, `×${v.zoom.toFixed(2)}`);
     put(d.front, `${deg(v.lat).toFixed(1)}°, ${deg(v.lon).toFixed(1)}°`);
-    put(d.poke, cf ? PHASE_LABEL[cf.pokePhase] : "-");
-    put(d.reject, cf?.lastReject ? REJECT_LABEL[cf.lastReject] : "-");
+    put(d.poke, cf ? t.phase[cf.pokePhase] : "-");
+    put(d.reject, cf?.lastReject ? t.reject[cf.lastReject] : "-");
   }
 }

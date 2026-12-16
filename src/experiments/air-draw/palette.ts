@@ -1,4 +1,5 @@
 import type { Vec2 } from "@/lib/gesture/types";
+import type { Locale } from "@/lib/i18n";
 
 export type Tool = "pen" | "eraser";
 
@@ -23,6 +24,30 @@ export const PALETTE: readonly PaletteItem[] = [
   { id: "save", kind: "save", label: "저장", color: "#ffffff", key: "s" },
   { id: "clear", kind: "clear", label: "모두 지우기", color: "#ffffff", key: "c" },
 ];
+
+/** 영어 칸 이름. PALETTE 의 id 마다 하나씩 (한국어는 PALETTE 의 label) */
+export const PALETTE_LABEL_EN: Record<string, string> = {
+  white: "White",
+  red: "Red",
+  yellow: "Yellow",
+  green: "Green",
+  blue: "Blue",
+  purple: "Purple",
+  undo: "Undo",
+  eraser: "Eraser",
+  save: "Save",
+  clear: "Clear all",
+};
+
+/** 그 언어의 칸 이름 */
+export function paletteLabel(item: PaletteItem, locale: Locale): string {
+  return locale === "ko" ? item.label : (PALETTE_LABEL_EN[item.id] ?? item.label);
+}
+
+/** 칸을 골랐을 때 잠깐 보이는 글자 */
+export function selectedLabel(item: PaletteItem, locale: Locale): string {
+  return locale === "ko" ? `${item.label} 선택` : paletteLabel(item, locale);
+}
 
 // 아래 인덱스는 PALETTE 순서(6 되돌리기, 8 저장, 9 모두 지우기)와 묶여 있다. 순서를 바꾸면 같이 고친다
 export const UNDO_INDEX = 6;
@@ -88,9 +113,11 @@ export class PaletteModel {
   private sel = 0;
   private armedAt: number | null = null;
   private readonly clearConfirmS: number;
+  private readonly locale: Locale;
 
-  constructor(opts: { clearConfirmS: number } = { clearConfirmS: 2 }) {
-    this.clearConfirmS = opts.clearConfirmS;
+  constructor(opts: { clearConfirmS?: number; locale?: Locale } = {}) {
+    this.clearConfirmS = opts.clearConfirmS ?? 2;
+    this.locale = opts.locale ?? "ko";
   }
 
   get selected(): number {
@@ -155,7 +182,7 @@ export class PaletteModel {
       index,
       tool: this.tool,
       color: item.color,
-      label: `${item.label} 선택`,
+      label: selectedLabel(item, this.locale),
     };
   }
 }

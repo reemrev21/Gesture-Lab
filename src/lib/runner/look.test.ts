@@ -15,6 +15,16 @@ describe("그래픽 단계 저장", () => {
     expect(LOOKS.map((l) => l.look)).toEqual(["basic", "model", "real"]);
   });
 
+  it("이름·설명이 두 언어로 있고 영어에는 한글이 없다", () => {
+    for (const l of LOOKS) {
+      for (const text of [l.label, l.blurb]) {
+        expect(text.ko).not.toBe("");
+        expect(text.en).not.toBe("");
+        expect(text.en).not.toMatch(/[가-힣]/);
+      }
+    }
+  });
+
   it("저장된 것이 없으면 기본 단계", () => {
     expect(readLook(memory())).toBe(DEFAULT_LOOK);
   });

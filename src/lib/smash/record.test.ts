@@ -6,6 +6,7 @@ import {
   MIN_HITS,
   minTimeMs,
   normalizeNickname,
+  RECORD_ERROR,
   validateRecord,
 } from "./record";
 
@@ -107,5 +108,20 @@ describe("submitId", () => {
     const r = validateRecord(good);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.submitId).toBeUndefined();
+  });
+});
+
+describe("오류 문구 언어", () => {
+  it("기본은 한국어", () =>
+    expect(validateRecord({ ...good, nickname: "" })).toEqual({ ok: false, error: RECORD_ERROR.ko.nickname }));
+  it("en 이면 영어", () => {
+    expect(validateRecord({ ...good, nickname: "" }, "en")).toEqual({ ok: false, error: RECORD_ERROR.en.nickname });
+    expect(validateRecord({ ...good, hits: 20, timeMs: 0 }, "en")).toEqual({
+      ok: false,
+      error: "That's faster than humanly possible.",
+    });
+  });
+  it("영어 문구에는 한글이 없다", () => {
+    for (const msg of Object.values(RECORD_ERROR.en)) expect(msg).not.toMatch(/[가-힣]/);
   });
 });

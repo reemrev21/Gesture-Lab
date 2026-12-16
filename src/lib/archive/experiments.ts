@@ -1,4 +1,6 @@
 import type { CursorAnchor } from "../gesture/features";
+import type { Locale } from "../i18n";
+import { EXPERIMENTS_EN } from "./experiments.en";
 import type { PoseName } from "./poses";
 
 /**
@@ -38,6 +40,9 @@ export interface Experiment {
   /** 실험 화면 기본값. cursorAnchor 가 없으면 config.cursorAnchor */
   defaults?: { debug?: boolean; cursorAnchor?: CursorAnchor };
 }
+
+/** 언어마다 다른 문구. 한국어는 아래 목록에, 영어는 experiments.en.ts 에 둔다 */
+export type ExperimentText = Pick<Experiment, "title" | "summary" | "wip" | "howTo">;
 
 export const KIND_LABEL: Record<ExperimentKind, string> = {
   game: "Game",
@@ -369,8 +374,20 @@ export const experiments: Experiment[] = [
   },
 ];
 
-export function getExperiment(slug: string): Experiment | undefined {
-  return experiments.find((e) => e.slug === slug);
+/** 그 언어의 문구로 바꾼 실험. 한국어는 목록 그대로 */
+export function localizeExperiment(experiment: Experiment, locale: Locale): Experiment {
+  if (locale === "ko") return experiment;
+  const text = EXPERIMENTS_EN[experiment.slug];
+  return text ? { ...experiment, ...text } : experiment;
+}
+
+export function listExperiments(locale: Locale): Experiment[] {
+  return experiments.map((e) => localizeExperiment(e, locale));
+}
+
+export function getExperiment(slug: string, locale: Locale = "ko"): Experiment | undefined {
+  const experiment = experiments.find((e) => e.slug === slug);
+  return experiment && localizeExperiment(experiment, locale);
 }
 
 export const liveExperiments = experiments.filter((e) => e.status === "live");

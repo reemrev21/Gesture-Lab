@@ -94,3 +94,15 @@ describe("countGroups", () => {
     ]);
   });
 });
+
+describe("영어", () => {
+  it("판정 줄·상태·안내·개수 묶음을 영어로", () => {
+    expect(recordLine(stroke("swipe", "left"), "en")).toEqual({ text: "← Swipe 1.8 m/s", accepted: true });
+    expect(recordLine(stroke("slow", "left", 0.94), "en").text).toBe("Ignored · Slow 0.9 m/s");
+    const turn: CardRecord = { kind: "turn", hand: "Left", verdict: "abort", maxAngle: 71.2, durationS: 0.4, t: 1 };
+    expect(recordLine(turn, "en").text).toBe("Ignored · Turn stopped 71°");
+    expect(handLabel({ ...emptyCardsFrame().Left }, "en")).toBe("Lost");
+    expect(hintFor(emptyCardsFrame(), "en")).toBe("No hands in view");
+    expect(countGroups(emptyCardsFrame().counts, "en").map((g) => g.title)).toEqual(["Swipes", "Flips", "Ignored"]);
+  });
+});

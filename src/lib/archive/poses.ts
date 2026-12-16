@@ -1,4 +1,5 @@
 import type { Vec2 } from "../gesture/types";
+import { defineText } from "../i18n";
 
 /**
  * 아카이브 썸네일·히어로용 2D 손 포즈 (MediaPipe 21개 랜드마크 순서).
@@ -74,13 +75,10 @@ export const POSES: Record<PoseName, Vec2[]> = {
   ],
 };
 
-export const POSE_LABEL: Record<PoseName, string> = {
-  open: "펼친 손",
-  pinch: "집게",
-  fist: "주먹",
-  point: "가리키기",
-  thumbsUp: "엄지 척",
-};
+export const POSE_LABEL = defineText<Record<PoseName, string>>({
+  ko: { open: "펼친 손", pinch: "집게", fist: "주먹", point: "가리키기", thumbsUp: "엄지 척" },
+  en: { open: "Open hand", pinch: "Pinch", fist: "Fist", point: "Point", thumbsUp: "Thumbs up" },
+});
 
 export function lerpPose(a: Vec2[], b: Vec2[], k: number): Vec2[] {
   return a.map((pa, i) => ({ x: pa.x + (b[i].x - pa.x) * k, y: pa.y + (b[i].y - pa.y) * k }));

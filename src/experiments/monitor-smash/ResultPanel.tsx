@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { useLocale, useText } from "@/lib/i18n/react";
 import { NICKNAME_MAX, normalizeNickname, type LeaderboardEntry } from "@/lib/smash/record";
 import type { RunSummary } from "@/lib/smash/run";
 import { RANKING_ERROR, fetchTop } from "./records-client";
@@ -8,12 +10,67 @@ import styles from "./monitor-smash.module.css";
 
 export const NICKNAME_STORAGE_KEY = "monitor-smash:nickname";
 
-const numFmt = new Intl.NumberFormat("ko-KR");
-const secFmt = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const TEXT = defineText({
+  ko: {
+    seconds: (s: string) => `${s}초`,
+    title: "모니터를 다 부쉈어요",
+    punches: "펀치",
+    hits: (n: string) => `${n}번`,
+    bestPower: "최고 타격력",
+    nickname: "닉네임",
+    nicknamePlaceholder: `1~${NICKNAME_MAX}자`,
+    sending: "올리는 중…",
+    sent: "등록했어요",
+    retry: "다시 시도",
+    submit: "랭킹에 올리기",
+    submitFailed: "등록하지 못했어요.",
+    nicknameHint: `닉네임은 앞뒤 공백 없이 1~${NICKNAME_MAX}자로 적어 주세요.`,
+    placed: (rank: string) => `${rank}위로 올렸어요.`,
+    replay: "다시 하기",
+    board: "랭킹",
+    top: "상위 50",
+    boardFailed: "랭킹을 불러오지 못했어요.",
+    boardLoading: "랭킹을 불러오는 중…",
+    boardEmpty: "아직 기록이 없어요. 첫 기록을 올려 보세요.",
+    rank: "순위",
+    time: "기록",
+    myRank: (rank: string) => `내 기록: ${rank}위`,
+  },
+  en: {
+    seconds: (s: string) => `${s}s`,
+    title: "Monitor destroyed",
+    punches: "Punches",
+    hits: (n: string) => n,
+    bestPower: "Hardest punch",
+    nickname: "Nickname",
+    nicknamePlaceholder: `1–${NICKNAME_MAX} characters`,
+    sending: "Submitting…",
+    sent: "Submitted",
+    retry: "Try again",
+    submit: "Submit to leaderboard",
+    submitFailed: "Couldn't submit.",
+    nicknameHint: `Nickname must be 1–${NICKNAME_MAX} characters with no leading or trailing spaces.`,
+    placed: (rank: string) => `You placed #${rank}.`,
+    replay: "Play again",
+    board: "Leaderboard",
+    top: "Top 50",
+    boardFailed: "Couldn't load the leaderboard.",
+    boardLoading: "Loading leaderboard…",
+    boardEmpty: "No records yet. Be the first!",
+    rank: "Rank",
+    time: "Time",
+    myRank: (rank: string) => `Your rank: #${rank}`,
+  },
+});
 
-/** 기록 시간 표기: `12.34초` */
-export function formatSeconds(ms: number): string {
-  return `${secFmt.format(Number.isFinite(ms) ? Math.max(0, ms) / 1000 : 0)}초`;
+const secFmt = {
+  ko: new Intl.NumberFormat(INTL_LOCALE.ko, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  en: new Intl.NumberFormat(INTL_LOCALE.en, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
+
+/** 기록 시간 표기: `12.34초` (영어는 `12.34s`) */
+export function formatSeconds(ms: number, locale: Locale = "ko"): string {
+  return TEXT[locale].seconds(secFmt[locale].format(Number.isFinite(ms) ? Math.max(0, ms) / 1000 : 0));
 }
 
 function readNickname(): string {
@@ -46,6 +103,9 @@ type Submit =
 
 /** 판이 끝난 뒤: 기록 → 닉네임 등록 → 상위 50 랭킹 */
 export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
+  const locale = useLocale();
+  const t = useText(TEXT);
+  const numFmt = new Intl.NumberFormat(INTL_LOCALE[locale]);
   const [nickname, setNickname] = useState(readNickname);
   const [submit, setSubmit] = useState<Submit>({ kind: "idle" });
   /** null 이면 아직 불러오는 중 */
@@ -60,7 +120,7 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
   // 결과 화면이 열리면 지금 랭킹을 미리 보여 준다. 등록 응답이 먼저 오면 그것을 쓴다.
   useEffect(() => {
     let alive = true;
-    fetchTop()
+    fetchTop(undefined, locale)
       .then((entries) => {
         if (alive && !doneRef.current) setBoard(entries);
       })
@@ -70,7 +130,7 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [locale]);
 
   const normalized = normalizeNickname(nickname);
   const sending = submit.kind === "sending";
@@ -91,7 +151,7 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
       setBoardFailed(r.entries.length === 0);
       setSubmit({ kind: "done", rank: r.rank, entry: r.entry });
     } catch (err) {
-      setSubmit({ kind: "error", message: err instanceof Error && err.message ? err.message : RANKING_ERROR });
+      setSubmit({ kind: "error", message: err instanceof Error && err.message ? err.message : RANKING_ERROR[locale] });
     } finally {
       sendingRef.current = false;
     }
@@ -106,23 +166,23 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
       <div className={styles.card}>
         <section className={styles.summary}>
           <p id="smash-result-title" className={styles.eyebrow}>
-            모니터를 다 부쉈어요
+            {t.title}
           </p>
-          <p className={styles.time}>{formatSeconds(summary.timeMs)}</p>
+          <p className={styles.time}>{formatSeconds(summary.timeMs, locale)}</p>
           <dl className={styles.stats}>
             <div>
-              <dt>펀치</dt>
-              <dd>{numFmt.format(summary.hits)}번</dd>
+              <dt>{t.punches}</dt>
+              <dd>{t.hits(numFmt.format(summary.hits))}</dd>
             </div>
             <div>
-              <dt>최고 타격력</dt>
+              <dt>{t.bestPower}</dt>
               <dd>{numFmt.format(Math.round(summary.bestPowerN))} N</dd>
             </div>
           </dl>
 
           <form className={styles.form} onSubmit={send}>
             <label className={styles.eyebrow} htmlFor="smash-nickname">
-              닉네임
+              {t.nickname}
             </label>
             <div className={styles.field}>
               {/* maxLength 는 UTF-16 단위로 세므로 쓰지 않는다. 길이는 normalizeNickname(코드 포인트)으로 확인한다. */}
@@ -131,51 +191,51 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
                 className={styles.input}
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder={`1~${NICKNAME_MAX}자`}
+                placeholder={t.nicknamePlaceholder}
                 autoComplete="nickname"
                 enterKeyHint="send"
                 spellCheck={false}
                 disabled={sending || done}
               />
               <button type="submit" className={styles.primary} disabled={normalized === null || sending || done}>
-                {sending ? "올리는 중…" : done ? "등록했어요" : submit.kind === "error" ? "다시 시도" : "랭킹에 올리기"}
+                {sending ? t.sending : done ? t.sent : submit.kind === "error" ? t.retry : t.submit}
               </button>
             </div>
             {submit.kind === "error" ? (
               <p className={styles.error} role="alert">
-                등록하지 못했어요. {submit.message}
+                {t.submitFailed} {submit.message}
               </p>
             ) : (
               <p className={styles.note}>
-                {showHint ? `닉네임은 앞뒤 공백 없이 1~${NICKNAME_MAX}자로 적어 주세요.` : done ? `${numFmt.format(submit.rank)}위로 올렸어요.` : ""}
+                {showHint ? t.nicknameHint : done ? t.placed(numFmt.format(submit.rank)) : ""}
               </p>
             )}
           </form>
 
           <div className={styles.actions}>
             <button type="button" className={styles.secondary} onClick={onReplay}>
-              다시 하기
+              {t.replay}
             </button>
           </div>
         </section>
 
-        <section className={styles.boardBox} aria-label="랭킹">
+        <section className={styles.boardBox} aria-label={t.board}>
           <p className={styles.boardTitle}>
-            랭킹 <small>상위 50</small>
+            {t.board} <small>{t.top}</small>
           </p>
           <div className={styles.boardScroll}>
             {board === null ? (
-              <p className={styles.note}>{boardFailed ? "랭킹을 불러오지 못했어요." : "랭킹을 불러오는 중…"}</p>
+              <p className={styles.note}>{boardFailed ? t.boardFailed : t.boardLoading}</p>
             ) : board.length === 0 ? (
-              <p className={styles.note}>{boardFailed ? "랭킹을 불러오지 못했어요." : "아직 기록이 없어요. 첫 기록을 올려 보세요."}</p>
+              <p className={styles.note}>{boardFailed ? t.boardFailed : t.boardEmpty}</p>
             ) : (
               <table className={styles.board}>
                 <thead>
                   <tr>
-                    <th className={styles.num}>순위</th>
-                    <th>닉네임</th>
-                    <th className={styles.num}>기록</th>
-                    <th className={styles.num}>펀치</th>
+                    <th className={styles.num}>{t.rank}</th>
+                    <th>{t.nickname}</th>
+                    <th className={styles.num}>{t.time}</th>
+                    <th className={styles.num}>{t.punches}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -185,7 +245,7 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
                       <td className={styles.nick}>
                         <bdi>{row.nickname}</bdi>
                       </td>
-                      <td className={styles.num}>{formatSeconds(row.timeMs)}</td>
+                      <td className={styles.num}>{formatSeconds(row.timeMs, locale)}</td>
                       <td className={styles.num}>{numFmt.format(row.hits)}</td>
                     </tr>
                   ))}
@@ -193,7 +253,7 @@ export function ResultPanel({ summary, onSubmit, onReplay }: ResultPanelProps) {
               </table>
             )}
           </div>
-          {done && !meInBoard && <p className={styles.myRank}>내 기록: {numFmt.format(submit.rank)}위</p>}
+          {done && !meInBoard && <p className={styles.myRank}>{t.myRank(numFmt.format(submit.rank))}</p>}
         </section>
       </div>
     </div>

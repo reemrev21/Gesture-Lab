@@ -6,6 +6,8 @@ import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { Size } from "@/lib/gesture/types";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import styles from "./air-gallery.module.css";
 import { ARTWORKS, type Artwork } from "./artworks";
@@ -43,10 +45,18 @@ const PULL_FADE = 0.6;
 /** 최근 탭 판정 줄 수 */
 const JUDGMENT_LINES = 3;
 
-const STATUS = {
-  noHand: "손을 보여 주세요",
-  open: "집게로 잡아 끌어 보세요",
-} as const;
+const TEXT = defineText({
+  ko: {
+    noHand: "손을 보여 주세요",
+    open: "집게로 잡아 끌어 보세요",
+    judgments: "최근 탭 판정",
+  },
+  en: {
+    noHand: "Show your hand",
+    open: "Pinch to grab and drag",
+    judgments: "Recent tap judgments",
+  },
+});
 
 /** 벽돌 배치는 작품 비율로 한 번만 계산한다 */
 const LAYOUT = layoutMasonry(
@@ -121,6 +131,9 @@ interface Transition {
 /** 013 허공 미술관: 퍼블릭 도메인 명화 20점을 벽에 걸고 집게로 끌고, 두 손으로 확대하고, 탭해서 한 점을 크게 본다 */
 export default function AirGallery() {
   const showVideo = useStatus((s) => s.showVideo);
+  const locale = useLocale();
+  /** rAF 루프가 읽는 언어 (언어를 바꾸면 페이지를 다시 불러오므로 루프를 다시 짓지 않는다) */
+  const localeRef = useRef(locale);
   // 조절판 값·열린 작품·조절판 열림은 드물게 바뀌므로 React 상태로 둔다. 손·보기 상태는 rAF 루프 안에만 있다
   const [settings, setSettings] = useState<GallerySettings>(() => loadSettings(storage()));
   const [tuning, setTuning] = useState(false);
@@ -148,6 +161,10 @@ export default function AirGallery() {
   useEffect(() => {
     backdropRef.current = showVideo ? VIDEO_BACKDROP : 1;
   }, [showVideo]);
+
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -438,10 +455,11 @@ export default function AirGallery() {
         }
       }
       const shown = HANDS.filter((h) => out.cursors[h].state !== "hidden");
-      const hint = shown.length === 0 ? STATUS.noHand : out.mode === "idle" ? STATUS.open : "";
+      const status = TEXT[localeRef.current];
+      const hint = shown.length === 0 ? status.noHand : out.mode === "idle" ? status.open : "";
       if (hintRef.current && hintRef.current.textContent !== hint) hintRef.current.textContent = hint;
       if (out.judgment) {
-        judgments.unshift(formatJudgment(out.judgment));
+        judgments.unshift(formatJudgment(out.judgment, localeRef.current));
         judgments.length = Math.min(judgments.length, JUDGMENT_LINES);
         const ul = judgmentRef.current;
         if (ul) {
@@ -644,9 +662,9 @@ export default function AirGallery() {
       ))}
       <div className={styles.status}>
         <p ref={hintRef} className={styles.hint} aria-live="polite">
-          {STATUS.noHand}
+          {TEXT[locale].noHand}
         </p>
-        <ul ref={judgmentRef} className={styles.judgments} aria-label="최근 탭 판정" />
+        <ul ref={judgmentRef} className={styles.judgments} aria-label={TEXT[locale].judgments} />
       </div>
       {tuning && (
         <TuningPanel

@@ -306,6 +306,14 @@ describe("hudText", () => {
     game.release(BOWL, 2500, "released");
     expect(hudText(game, 11_000)).toEqual({ timer: "00:20.00", count: "1알" });
   });
+
+  it("count30 영어: 단수·복수", () => {
+    const game = new BeanGame("count30", layout([BEAN0]));
+    expect(hudText(game, 500, "en").count).toBe("0 beans");
+    game.grab(BEAN0, 1000);
+    game.release(BOWL, 2500, "released");
+    expect(hudText(game, 11_000, "en").count).toBe("1 bean");
+  });
 });
 
 describe("hintFor", () => {
@@ -342,6 +350,15 @@ describe("debugText", () => {
     const state = createLoopState();
     state.held = true;
     expect(debugText(game, input({ ratio: 0.2, point: BEAN0 }), state)).toBe("집게 0.20 ● · 콩 —");
+  });
+
+  it("영어", () => {
+    const game = new BeanGame("time10", layout([BEAN0]));
+    const state = createLoopState();
+    state.lastRelease = "lost";
+    expect(debugText(game, input({ ratio: null, point: { x: 400, y: 100 } }), state, "en")).toBe(
+      "pinch — ○ · bean 300/24px · release lost",
+    );
   });
 });
 

@@ -12,22 +12,36 @@ import { advanceTutorial, motionNote, type TutorialStep } from "@/lib/runner/tut
 import type { RunnerLook } from "@/lib/runner/look";
 import { Scene, type SceneFx, type SceneSource } from "./Scene";
 import type { RunnerSound } from "./sfx";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import styles from "./hand-runner.module.css";
 
-const GUIDE: Record<TutorialStep, string> = {
-  left: "손날을 세우고, 손목을 꺾어 왼쪽으로 탁 쳐내 보세요",
-  right: "이번엔 오른쪽으로 탁 쳐내 보세요",
-  chop: "손날을 아래로 내려쳐 보세요 — 앞의 장벽이 열려요",
-  done: "좋아요! 이제 달려 봐요",
-};
+const TEXT = defineText({
+  ko: {
+    guide: {
+      left: "손날을 세우고, 손목을 꺾어 왼쪽으로 탁 쳐내 보세요",
+      right: "이번엔 오른쪽으로 탁 쳐내 보세요",
+      chop: "손날을 아래로 내려쳐 보세요 — 앞의 장벽이 열려요",
+      done: "좋아요! 이제 달려 봐요",
+    } as Record<TutorialStep, string>,
+    hand: { none: "손을 보여 주세요", ready: "", busy: "" } as Record<HandStatus, string>,
+    practice: (p: string) => `연습 ${p}`,
+    skip: "건너뛰기",
+  },
+  en: {
+    guide: {
+      left: "Hold your hand edge-up and flick your wrist to the left",
+      right: "Now flick to the right",
+      chop: "Chop your hand down — the barrier ahead opens",
+      done: "Nice! Now let's run",
+    },
+    hand: { none: "Show your hand", ready: "", busy: "" },
+    practice: (p: string) => `Practice ${p}`,
+    skip: "Skip",
+  },
+});
 
 const PROGRESS: Record<TutorialStep, string> = { left: "1/3", right: "2/3", chop: "3/3", done: "3/3" };
-
-const HAND: Record<HandStatus, string> = {
-  none: "손을 보여 주세요",
-  ready: "",
-  busy: "",
-};
 
 /** 연습용 장벽이 서 있는 거리(m) */
 const BARRIER_Z = 12;
@@ -51,6 +65,8 @@ export function Tutorial({ onFinish, onSound, look }: { onFinish: () => void; on
     invulnerable: false,
     rows: [],
   }));
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [step, setStep] = useState<TutorialStep>("left");
   const [hand, setHand] = useState<HandStatus>("none");
   const [note, setNote] = useState("");
@@ -144,7 +160,7 @@ export function Tutorial({ onFinish, onSound, look }: { onFinish: () => void; on
 
       // 지금 단계의 손짓이 인정되지 않았으면 이유를 알려 준다
       if (motion.seq !== seq && motion.last) {
-        const text = motionNote(current, motion.last);
+        const text = motionNote(current, motion.last, locale);
         if (text) showNote(text);
       }
       seq = motion.seq;
@@ -177,7 +193,7 @@ export function Tutorial({ onFinish, onSound, look }: { onFinish: () => void; on
       window.clearTimeout(noteTimer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [source]);
+  }, [source, locale]);
 
   const view: SceneSource = source;
   return (
@@ -185,13 +201,13 @@ export function Tutorial({ onFinish, onSound, look }: { onFinish: () => void; on
       <Scene source={view} fx={fx} look={look} />
       <div className={styles.tutorial}>
         <div className={styles.guide} aria-live="polite">
-          <p className={styles.progress}>연습 {PROGRESS[step]}</p>
-          <p className={styles.guideText}>{GUIDE[step]}</p>
+          <p className={styles.progress}>{t.practice(PROGRESS[step])}</p>
+          <p className={styles.guideText}>{t.guide[step]}</p>
           <p className={styles.note}>{note}</p>
         </div>
         <div className={styles.tutorialFoot}>
           <p className={styles.hand} data-status={hand} aria-live="polite">
-            {step === "done" ? "" : HAND[hand]}
+            {step === "done" ? "" : t.hand[hand]}
           </p>
           <button
             type="button"
@@ -201,7 +217,7 @@ export function Tutorial({ onFinish, onSound, look }: { onFinish: () => void; on
               onFinish();
             }}
           >
-            <kbd>Esc</kbd> 건너뛰기
+            <kbd>Esc</kbd> {t.skip}
           </button>
         </div>
       </div>

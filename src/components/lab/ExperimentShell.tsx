@@ -5,20 +5,37 @@ import { useEffect, useRef, useState } from "react";
 import { KIND_LABEL, type Experiment } from "@/lib/archive/experiments";
 import { unlockAudio } from "@/lib/audio/context";
 import { config } from "@/lib/config";
+import { defineText } from "@/lib/i18n";
+import { useLocalePath, useText } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import { useHandTracking } from "@/lib/vision/use-hand-tracking";
 import { HandGlyph } from "../archive/HandGlyph";
+import { LocaleSwitch } from "../site/LocaleSwitch";
 import { DebugOverlay } from "./DebugOverlay";
 import { ExperimentView } from "./ExperimentView";
 import { isTypingTarget, shortcutKey } from "./keys";
 import styles from "./lab.module.css";
 
-const LOADING_LABEL = {
-  camera: "카메라에 연결하는 중",
-  model: "손 인식 모델을 불러오는 중",
-} as const;
+const TEXT = defineText({
+  ko: {
+    loading: { camera: "카메라에 연결하는 중", model: "손 인식 모델을 불러오는 중" },
+    debug: "뼈대",
+    video: "영상",
+    retry: "다시 시도",
+    start: "카메라 켜기",
+    privacy: "카메라 영상은 브라우저 안에서만 처리되고 어디로도 보내지 않습니다.",
+  },
+  en: {
+    loading: { camera: "Connecting to the camera", model: "Loading the hand tracking model" },
+    debug: "Skeleton",
+    video: "Video",
+    retry: "Try again",
+    start: "Turn on camera",
+    privacy: "The camera feed is processed only inside your browser and is never sent anywhere.",
+  },
+});
 
-/** 모든 실험이 공유하는 틀: 시작 화면, 카메라·인식, 상단 막대, 디버그 오버레이 */
+/** 모든 실험이 공유하는 틀: 시작 화면, 카메라·인식, 상단 막대, 디버그 오버레이. experiment 는 페이지 언어로 바꾼 것 */
 export function ExperimentShell({ experiment }: { experiment: Experiment }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [session, setSession] = useState(0);
@@ -27,6 +44,8 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
   const showDebug = useStatus((s) => s.showDebug);
   const showVideo = useStatus((s) => s.showVideo);
   const running = status === "running";
+  const t = useText(TEXT);
+  const home = useLocalePath()("/");
 
   useHandTracking(videoRef, session);
 
@@ -64,7 +83,7 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
       {running ? (
         <header className={styles.bar}>
           <div className={styles.barTitle}>
-            <Link href="/" className={styles.back}>
+            <Link href={home} className={styles.back}>
               Archive
             </Link>
             <span className={styles.barNo}>{experiment.no}</span>
@@ -72,18 +91,19 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
           </div>
           <div className={styles.toggles}>
             <button type="button" className={styles.toggle} aria-pressed={showDebug} onClick={() => useStatus.getState().toggleDebug()}>
-              <kbd>D</kbd> 뼈대
+              <kbd>D</kbd> {t.debug}
             </button>
             <button type="button" className={styles.toggle} aria-pressed={showVideo} onClick={() => useStatus.getState().toggleVideo()}>
-              <kbd>V</kbd> 영상
+              <kbd>V</kbd> {t.video}
             </button>
           </div>
         </header>
       ) : (
         <div className={styles.intro}>
-          <Link href="/" className={styles.back}>
+          <Link href={home} className={styles.back}>
             Archive
           </Link>
+          <LocaleSwitch />
 
           <div className={styles.introGrid}>
             <div className={styles.introText}>
@@ -111,20 +131,20 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
                       unlockAudio();
                       setSession((n) => n + 1);
                     }}>
-                      다시 시도
+                      {t.retry}
                     </button>
                   </>
                 ) : status === "camera" || status === "model" ? (
-                  <p className={styles.loading}>{LOADING_LABEL[status]}</p>
+                  <p className={styles.loading}>{t.loading[status]}</p>
                 ) : (
                   <button type="button" className={styles.button} onClick={() => {
                     unlockAudio();
                     setSession((n) => n + 1);
                   }}>
-                    카메라 켜기
+                    {t.start}
                   </button>
                 )}
-                <p className={styles.privacy}>카메라 영상은 브라우저 안에서만 처리되고 어디로도 보내지 않습니다.</p>
+                <p className={styles.privacy}>{t.privacy}</p>
               </div>
             </div>
 

@@ -1,4 +1,5 @@
 import { DEFAULT_PUNCH_OPTIONS, powerFromSpeed } from "../gesture/punch";
+import { defineText, type Locale } from "../i18n";
 import { RULES_VERSION } from "./damage";
 
 // 서버(Route Handler)와 클라이언트(전송 전 확인)가 함께 쓴다. window·Node 전용 API 금지.
@@ -48,22 +49,46 @@ export function minTimeMs(hits: number): number {
   return Math.max(0, (Math.ceil(hits / 2) - 1) * MIN_GAP_PER_HAND_MS);
 }
 
-const fail = (error: string): Validation => ({ ok: false, error });
+/** 검증 실패 문구. 서버가 응답에 실어 보내고 클라이언트가 그대로 보여 준다. */
+export const RECORD_ERROR = defineText({
+  ko: {
+    format: "기록 형식이 올바르지 않아요.",
+    nickname: `닉네임은 공백 없이 1~${NICKNAME_MAX}자로 적어 주세요.`,
+    value: "기록 값이 올바르지 않아요.",
+    rules: "게임 규칙이 바뀌었어요. 페이지를 새로고침한 뒤 다시 도전해 주세요.",
+    hits: "펀치 횟수가 올바르지 않은 기록이에요.",
+    tooLong: "기록 시간이 너무 길어요.",
+    tooFast: "사람이 낼 수 없는 속도의 기록이에요.",
+    power: "타격력 값이 올바르지 않은 기록이에요.",
+  },
+  en: {
+    format: "The record is malformed.",
+    nickname: `Nickname must be 1–${NICKNAME_MAX} characters with no leading or trailing spaces.`,
+    value: "The record has invalid values.",
+    rules: "The game rules have changed. Reload the page and try again.",
+    hits: "The punch count in this record is invalid.",
+    tooLong: "The record time is too long.",
+    tooFast: "That's faster than humanly possible.",
+    power: "The punch power in this record is invalid.",
+  },
+});
 
-export function validateRecord(body: unknown): Validation {
+export function validateRecord(body: unknown, locale: Locale = "ko"): Validation {
+  const t = RECORD_ERROR[locale];
+  const fail = (error: string): Validation => ({ ok: false, error });
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return fail("기록 형식이 올바르지 않아요.");
+    return fail(t.format);
   }
   const b = body as Record<string, unknown>;
 
   let submitId: string | undefined;
   if (b.submitId !== undefined) {
-    if (typeof b.submitId !== "string" || !SUBMIT_ID_PATTERN.test(b.submitId)) return fail("기록 형식이 올바르지 않아요.");
+    if (typeof b.submitId !== "string" || !SUBMIT_ID_PATTERN.test(b.submitId)) return fail(t.format);
     submitId = b.submitId;
   }
 
   const nickname = normalizeNickname(b.nickname);
-  if (nickname === null) return fail(`닉네임은 공백 없이 1~${NICKNAME_MAX}자로 적어 주세요.`);
+  if (nickname === null) return fail(t.nickname);
 
   const nums: Record<"timeMs" | "hits" | "bestPowerN" | "rulesVersion", number> = {
     timeMs: 0,
@@ -73,16 +98,16 @@ export function validateRecord(body: unknown): Validation {
   };
   for (const key of Object.keys(nums) as Array<keyof typeof nums>) {
     const v = b[key];
-    if (typeof v !== "number" || !Number.isFinite(v)) return fail("기록 값이 올바르지 않아요.");
+    if (typeof v !== "number" || !Number.isFinite(v)) return fail(t.value);
     nums[key] = Math.round(v);
   }
   const { timeMs, hits, bestPowerN, rulesVersion } = nums;
 
-  if (rulesVersion !== RULES_VERSION) return fail("게임 규칙이 바뀌었어요. 페이지를 새로고침한 뒤 다시 도전해 주세요.");
-  if (hits < MIN_HITS || hits > MAX_HITS) return fail("펀치 횟수가 올바르지 않은 기록이에요.");
-  if (timeMs > MAX_TIME_MS) return fail("기록 시간이 너무 길어요.");
-  if (timeMs < minTimeMs(hits)) return fail("사람이 낼 수 없는 속도의 기록이에요.");
-  if (bestPowerN <= 0 || bestPowerN > MAX_POWER_N) return fail("타격력 값이 올바르지 않은 기록이에요.");
+  if (rulesVersion !== RULES_VERSION) return fail(t.rules);
+  if (hits < MIN_HITS || hits > MAX_HITS) return fail(t.hits);
+  if (timeMs > MAX_TIME_MS) return fail(t.tooLong);
+  if (timeMs < minTimeMs(hits)) return fail(t.tooFast);
+  if (bestPowerN <= 0 || bestPowerN > MAX_POWER_N) return fail(t.power);
 
   return { ok: true, value: { nickname, timeMs, hits, bestPowerN, rulesVersion }, ...(submitId ? { submitId } : {}) };
 }

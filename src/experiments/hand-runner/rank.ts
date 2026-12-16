@@ -1,3 +1,4 @@
+import { defineText, type Locale } from "@/lib/i18n";
 import type { FailReason } from "@/lib/rank/client";
 import { describeScore, LIMITS, validateSubmission } from "@/lib/rank/score";
 import type { RunnerMode, SubmitBody } from "@/lib/rank/types";
@@ -14,7 +15,19 @@ export function isRankable(result: RunnerResult): boolean {
   return validateSubmission(result.mode, toSubmitBody("x", result)).ok;
 }
 
-export function describeFailure(mode: RunnerMode, reason: FailReason): { message: string; retry: boolean } {
-  if (reason !== "invalid") return { message: "랭킹 서버에 연결할 수 없어요", retry: true };
-  return { message: `이 기록은 랭킹에 올릴 수 없어요 (${describeScore(mode, LIMITS[mode].minScore)} 이상만)`, retry: false };
+const TEXT = defineText({
+  ko: {
+    offline: "랭킹 서버에 연결할 수 없어요",
+    invalid: (min: string) => `이 기록은 랭킹에 올릴 수 없어요 (${min} 이상만)`,
+  },
+  en: {
+    offline: "Can't reach the leaderboard server",
+    invalid: (min: string) => `This score can't go on the leaderboard (${min} or more only)`,
+  },
+});
+
+export function describeFailure(mode: RunnerMode, reason: FailReason, locale: Locale = "ko"): { message: string; retry: boolean } {
+  const t = TEXT[locale];
+  if (reason !== "invalid") return { message: t.offline, retry: true };
+  return { message: t.invalid(describeScore(mode, LIMITS[mode].minScore, locale)), retry: false };
 }

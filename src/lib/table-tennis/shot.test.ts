@@ -57,7 +57,7 @@ describe("classify", () => {
   });
   it("스윙 없으면 블록", () => {
     expect(classify(null, false)).toBe("block");
-    expect(SPIN_LABEL.block).toBe("블록");
+    expect(SPIN_LABEL.ko.block).toBe("블록");
   });
 });
 

@@ -6,6 +6,10 @@ describe("fileNameFor", () => {
   it("로컬 시각으로 이름을 만든다", () => {
     expect(fileNameFor(new Date(2026, 10, 9, 9, 5, 3))).toBe("허공조각실-20261109-090503.glb");
   });
+
+  it("영어 이름", () => {
+    expect(fileNameFor(new Date(2026, 10, 9, 9, 5, 3), "en")).toBe("air-sculptor-20261109-090503.glb");
+  });
 });
 
 describe("buildExportGeometry", () => {

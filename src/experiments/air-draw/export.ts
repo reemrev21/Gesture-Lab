@@ -1,14 +1,18 @@
 // PNG 저장 보조. 캔버스를 검은 배경에 합성해 내려받는다.
 
+import type { Locale } from "@/lib/i18n";
+
 export const EXPORT_BACKGROUND = "#000";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** 허공그림판-YYYYMMDD-HHMMSS.png (로컬 시각, 0 채움) */
-export function fileNameFor(date: Date): string {
+const FILE_PREFIX: Record<Locale, string> = { ko: "허공그림판", en: "air-draw" };
+
+/** 허공그림판-YYYYMMDD-HHMMSS.png (로컬 시각, 0 채움). 영어는 air-draw-… */
+export function fileNameFor(date: Date, locale: Locale = "ko"): string {
   const ymd = `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}`;
   const hms = `${pad2(date.getHours())}${pad2(date.getMinutes())}${pad2(date.getSeconds())}`;
-  return `허공그림판-${ymd}-${hms}.png`;
+  return `${FILE_PREFIX[locale]}-${ymd}-${hms}.png`;
 }
 
 /**

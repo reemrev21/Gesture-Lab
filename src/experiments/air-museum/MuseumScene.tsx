@@ -7,9 +7,10 @@ import { GalleryHands } from "@/experiments/air-gallery/hands";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
+import { defineText, type Locale } from "@/lib/i18n";
 import type { Size } from "@/lib/gesture/types";
 import { ArtifactModel, ModelBoundary, preloadModel, toThreeQuat, useRestOffset } from "./ArtifactModel";
-import { ARTIFACTS } from "./artifacts";
+import { ARTIFACTS, localizeArtifact } from "./artifacts";
 import { MuseumControls, type ControlOutput } from "./controls";
 import { MuseumFlow, type Scene, type Space } from "./flow";
 import {
@@ -67,6 +68,8 @@ export interface MuseumUiRefs {
   label: RefObject<HTMLDivElement | null>;
   debug: RefObject<HTMLDivElement | null>;
   fade: RefObject<HTMLDivElement | null>;
+  /** 이름표 글의 언어 */
+  locale: Locale;
   /** 사용법 카드 밝히기 (바뀔 때만) */
   onAction(a: ControlOutput["action"]): void;
   /** 감상용 고해상도 모델을 다 받았을 때 */
@@ -74,7 +77,7 @@ export interface MuseumUiRefs {
 }
 
 /** AirMuseum 이 useState(() => createMuseumSim(...)) 로 한 번 만든다. 장면이 바뀌면 조작 묶음 → onScene 순으로 알린다 */
-export function createMuseumSim(onScene: (s: Scene, prev: Scene) => void): MuseumSim {
+export function createMuseumSim(onScene: (s: Scene, prev: Scene) => void, locale: Locale = "ko"): MuseumSim {
   const ball = new Trackball(M.view, { x: 0, y: 0, z: 0, w: 1 });
   const hooks: { controls: MuseumControls | null } = { controls: null };
   const flow = new MuseumFlow({ transitionS: M.flow.transitionS, backCooldownS: M.flow.backCooldownS }, (s, prev) => {
@@ -82,6 +85,7 @@ export function createMuseumSim(onScene: (s: Scene, prev: Scene) => void): Museu
     onScene(s, prev);
   });
   const controls = new MuseumControls(flow, ball, (space) => SPOTS[space]);
+  controls.locale = locale;
   hooks.controls = controls;
   return {
     flow,
@@ -158,10 +162,15 @@ function fillTargets(out: ScreenTarget[], s: Scene, camera: Camera, viewport: Si
 
 // ── DOM ──────────────────────────────────────────────────
 
-function hoverLabel(t: ScreenTarget | null): string | null {
+const TEXT = defineText({
+  ko: { advance: "더 안쪽으로", releaseToBack: "놓으면 물러납니다" },
+  en: { advance: "Go further in", releaseToBack: "Let go to step back" },
+});
+
+function hoverLabel(t: ScreenTarget | null, locale: Locale): string | null {
   if (!t) return null;
-  if (t.id === "advance") return "더 안쪽으로";
-  if (t.id.startsWith("pedestal:")) return ARTIFACTS[Number(t.id.slice("pedestal:".length))].name;
+  if (t.id === "advance") return TEXT[locale].advance;
+  if (t.id.startsWith("pedestal:")) return localizeArtifact(ARTIFACTS[Number(t.id.slice("pedestal:".length))], locale).name;
   return null;
 }
 
@@ -175,7 +184,7 @@ function paintUi(ui: MuseumUiRefs, out: ControlOutput) {
   }
   const label = ui.label.current;
   if (label) {
-    const text = out.backArmed ? "놓으면 물러납니다" : hoverLabel(out.hover);
+    const text = out.backArmed ? TEXT[ui.locale].releaseToBack : hoverLabel(out.hover, ui.locale);
     let at: { x: number; y: number } | null = null;
     if (out.backArmed) {
       const shown = HANDS.filter((h) => out.cursors[h].state !== "hidden").map((h) => out.cursors[h].point);
@@ -438,7 +447,7 @@ export function MuseumScene({ sim, ui, scene }: { sim: MuseumSim; ui: MuseumUiRe
       <EnvironmentMap />
       <Rig simRef={simRef} uiRef={uiRef} fxRef={fxRef} />
       <ViewLights simRef={simRef} />
-      {rooms.has("entrance") && <Entrance hover={sim} />}
+      {rooms.has("entrance") && <Entrance hover={sim} locale={ui.locale} />}
       {rooms.has("dome") && <DomeHall spots={SPOTS.dome} hover={sim} viewing={viewing} picking={picking} />}
       {rooms.has("corridor") && <Corridor spots={SPOTS.corridor} hover={sim} viewing={viewing} picking={picking} section={section} />}
       {shown && (

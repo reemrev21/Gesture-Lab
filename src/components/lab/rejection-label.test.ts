@@ -30,6 +30,11 @@ describe("formatRejection", () => {
     expect(formatRejection({ ...slow, reason: "retract" }, 0)).toBeNull();
   });
 
+  it("영어로도 같은 형식이다", () => {
+    expect(formatRejection({ ...slow, entry: true }, 2.6, "en")).toBe("slow·entry 2.3 m/s · 9 m/s² · 2s ago");
+    expect(formatRejection(slow, 0, "en")).toBe("slow 2.3 m/s · 9 m/s² · just now");
+  });
+
   it("무시된 스윙이 없으면 null", () => {
     expect(formatRejection(null, 0)).toBeNull();
   });

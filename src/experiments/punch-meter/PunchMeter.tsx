@@ -11,6 +11,8 @@ import {
   type PunchRank,
   type PunchRejection,
 } from "@/lib/gesture/punch";
+import { defineText, INTL_LOCALE } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { onPunch } from "@/lib/punch-events";
 import styles from "./punch-meter.module.css";
 
@@ -18,12 +20,6 @@ const GAUGE_MAX_MS = 10;
 const HISTORY_SIZE = 8;
 const BAR_MAX_N = 2600;
 
-const RANK_LABEL: Record<PunchRank, string> = {
-  WEAK: "가벼움",
-  GOOD: "묵직함",
-  GREAT: "강력함",
-  CRITICAL: "치명타",
-};
 
 /** 등급 경계 파워에 해당하는 손 속도 (게이지 눈금) */
 const TICKS = (["GOOD", "GREAT", "CRITICAL"] as const).map((rank) => ({
@@ -31,25 +27,56 @@ const TICKS = (["GOOD", "GREAT", "CRITICAL"] as const).map((rank) => ({
   speed: (RANK_THRESHOLDS_N[rank] * IMPACT_TIME_S) / EFFECTIVE_MASS_KG,
 }));
 
-const fmt = new Intl.NumberFormat("ko-KR");
+const FMT = {
+  ko: new Intl.NumberFormat(INTL_LOCALE.ko),
+  en: new Intl.NumberFormat(INTL_LOCALE.en),
+};
 
 type HandState = "none" | "open" | "fist";
+/** 힌트를 내는 거부 이유. 거두기는 의도한 동작이 아니므로 보여 주지 않는다. */
+type HintReason = Exclude<PunchRejection["reason"], "retract">;
 
-const HAND_MESSAGE: Record<HandState, string> = {
-  none: "손이 보이지 않아요",
-  open: "주먹을 쥐면 측정을 시작해요",
-  fist: "주먹을 쥐었어요. 휘둘러 보세요",
-};
-
-/** 펀치로 치지 않은 스윙에 대한 한 줄 힌트. 거두기는 의도한 동작이 아니므로 보여 주지 않는다. */
-const REJECTION_HINT: Partial<Record<PunchRejection["reason"], string>> = {
-  slow: "조금 더 빠르게",
-  gradual: "멈췄다가 한 번에 뻗어 보세요",
-};
+const TEXT = defineText({
+  ko: {
+    rank: { WEAK: "가벼움", GOOD: "묵직함", GREAT: "강력함", CRITICAL: "치명타" } as Record<PunchRank, string>,
+    hand: {
+      none: "손이 보이지 않아요",
+      open: "주먹을 쥐면 측정을 시작해요",
+      fist: "주먹을 쥐었어요. 휘둘러 보세요",
+    } as Record<HandState, string>,
+    /** 펀치로 치지 않은 스윙에 대한 한 줄 힌트 */
+    hint: {
+      slow: "조금 더 빠르게",
+      gradual: "멈췄다가 한 번에 뻗어 보세요",
+    } as Record<HintReason, string>,
+    lostTracking: "추적이 끊겨 보정함",
+    empty: "아직 측정한 펀치가 없어요",
+    recent: (n: number) => `최근 ${n}회`,
+    best: "최고 기록",
+    reset: "기록 지우기",
+  },
+  en: {
+    rank: { WEAK: "Light", GOOD: "Solid", GREAT: "Strong", CRITICAL: "Critical" },
+    hand: {
+      none: "No hand in view",
+      open: "Make a fist to start measuring",
+      fist: "Fist ready. Throw a punch",
+    },
+    hint: {
+      slow: "A little faster",
+      gradual: "Pause, then extend in one go",
+    },
+    lostTracking: "Tracking dropped, estimated",
+    empty: "No punches measured yet",
+    recent: (n: number) => `Last ${n}`,
+    best: "Best",
+    reset: "Clear records",
+  },
+});
 
 /** 막 들어온 손은 펀치를 시도한 게 아닐 수 있으므로(들어 올리기 등) 힌트를 내지 않는다 */
-function hintFor(r: PunchRejection): string | null {
-  return r.entry ? null : (REJECTION_HINT[r.reason] ?? null);
+function hintFor(r: PunchRejection): HintReason | null {
+  return r.entry || r.reason === "retract" ? null : r.reason;
 }
 
 /** 003 펀치 측정기: 실시간 손 속도와 마지막 펀치의 타격력·등급, 최근 기록 */
@@ -57,7 +84,10 @@ export default function PunchMeter() {
   const [history, setHistory] = useState<PunchEvent[]>([]);
   const [best, setBest] = useState<PunchEvent | null>(null);
   const [hand, setHand] = useState<HandState>("none");
-  const [hint, setHint] = useState<{ text: string; t: number } | null>(null);
+  const [hint, setHint] = useState<{ reason: HintReason; t: number } | null>(null);
+  const locale = useLocale();
+  const t = TEXT[locale];
+  const fmt = FMT[locale];
   const fillRef = useRef<HTMLDivElement>(null);
   const speedRef = useRef<HTMLSpanElement>(null);
   const last = history[0] ?? null;
@@ -94,8 +124,8 @@ export default function PunchMeter() {
       const r = frame.lastRejection;
       if (r && r.t !== hintedT) {
         hintedT = r.t;
-        const text = hintFor(r);
-        if (text) setHint({ text, t: r.t });
+        const reason = hintFor(r);
+        if (reason) setHint({ reason, t: r.t });
       }
     };
     raf = requestAnimationFrame(tick);
@@ -124,9 +154,9 @@ export default function PunchMeter() {
         <div className={styles.gauge} aria-hidden="true">
           <div className={styles.track}>
             <div ref={fillRef} className={styles.fill} />
-            {TICKS.map((t) => (
-              <div key={t.rank} className={styles.tick} style={{ bottom: `${(t.speed / GAUGE_MAX_MS) * 100}%` }}>
-                <span>{RANK_LABEL[t.rank]}</span>
+            {TICKS.map((tick) => (
+              <div key={tick.rank} className={styles.tick} style={{ bottom: `${(tick.speed / GAUGE_MAX_MS) * 100}%` }}>
+                <span>{t.rank[tick.rank]}</span>
               </div>
             ))}
           </div>
@@ -138,11 +168,11 @@ export default function PunchMeter() {
 
         <div className={styles.readout} aria-live="polite">
           <p className={styles.handState} data-hand={hand}>
-            {HAND_MESSAGE[hand]}
+            {t.hand[hand]}
           </p>
           {/* 항상 자리를 차지해 힌트가 떴다 사라져도 아래 숫자가 흔들리지 않는다. key 로 애니메이션을 다시 시작 */}
           <p key={hint?.t ?? "none"} className={styles.hint}>
-            {hint?.text}
+            {hint && t.hint[hint.reason]}
           </p>
 
           {last ? (
@@ -152,21 +182,21 @@ export default function PunchMeter() {
                 <span className={styles.unit}>N</span>
               </p>
               <p className={styles.detail}>
-                <span className={styles.rank}>{RANK_LABEL[last.rank]}</span>
+                <span className={styles.rank}>{t.rank[last.rank]}</span>
                 <span>{last.kmh.toFixed(0)} km/h</span>
                 <span>{last.peakSpeed.toFixed(1)} m/s</span>
-                {last.lostTracking && <span className={styles.flag}>추적이 끊겨 보정함</span>}
+                {last.lostTracking && <span className={styles.flag}>{t.lostTracking}</span>}
               </p>
             </div>
           ) : (
-            <p className={styles.empty}>아직 측정한 펀치가 없어요</p>
+            <p className={styles.empty}>{t.empty}</p>
           )}
         </div>
       </div>
 
       <footer className={styles.log}>
         <div className={styles.history}>
-          <p className={styles.logLabel}>최근 {HISTORY_SIZE}회</p>
+          <p className={styles.logLabel}>{t.recent(HISTORY_SIZE)}</p>
           <ol className={styles.bars}>
             {Array.from({ length: HISTORY_SIZE }, (_, i) => {
               const p = history[HISTORY_SIZE - 1 - i];
@@ -179,11 +209,11 @@ export default function PunchMeter() {
           </ol>
         </div>
         <div className={styles.best}>
-          <p className={styles.logLabel}>최고 기록</p>
+          <p className={styles.logLabel}>{t.best}</p>
           <p className={styles.bestValue}>{best ? `${fmt.format(best.power)} N` : "-"}</p>
         </div>
         <button type="button" className={styles.reset} onClick={reset} disabled={history.length === 0}>
-          <kbd>R</kbd> 기록 지우기
+          <kbd>R</kbd> {t.reset}
         </button>
       </footer>
     </div>

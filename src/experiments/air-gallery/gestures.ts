@@ -1,6 +1,7 @@
 import { PinchTracker, type PinchOptions, type PinchReleaseReason } from "@/lib/gesture/pinch";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
+import { defineText, type Locale } from "@/lib/i18n";
 import type { HandReadings } from "./hands";
 
 export interface GestureSettings {
@@ -46,19 +47,41 @@ export interface GestureOutput {
   mode: GestureMode;
 }
 
-export function formatJudgment(j: TapJudgment): string {
-  if (j.ok) return `탭 · ${Math.round(j.ms)}ms · ${j.move.toFixed(2)}`;
+const JUDGMENT_TEXT = defineText({
+  ko: {
+    tap: "탭",
+    notTap: "탭 아님",
+    long: "길다",
+    move: "움직임",
+    twoHands: "두 손",
+    lost: "놓침",
+    fling: "관성 멈춤",
+  },
+  en: {
+    tap: "Tap",
+    notTap: "Not a tap",
+    long: "too long",
+    move: "moved",
+    twoHands: "two hands",
+    lost: "hand lost",
+    fling: "stopped a fling",
+  },
+});
+
+export function formatJudgment(j: TapJudgment, locale: Locale = "ko"): string {
+  const t = JUDGMENT_TEXT[locale];
+  if (j.ok) return `${t.tap} · ${Math.round(j.ms)}ms · ${j.move.toFixed(2)}`;
   switch (j.reason) {
     case "long":
-      return `탭 아님 · 길다 ${Math.round(j.ms)}ms`;
+      return `${t.notTap} · ${t.long} ${Math.round(j.ms)}ms`;
     case "move":
-      return `탭 아님 · 움직임 ${j.move.toFixed(2)}`;
+      return `${t.notTap} · ${t.move} ${j.move.toFixed(2)}`;
     case "twoHands":
-      return "탭 아님 · 두 손";
+      return `${t.notTap} · ${t.twoHands}`;
     case "lost":
-      return "탭 아님 · 놓침";
+      return `${t.notTap} · ${t.lost}`;
     case "fling":
-      return "탭 아님 · 관성 멈춤";
+      return `${t.notTap} · ${t.fling}`;
   }
 }
 

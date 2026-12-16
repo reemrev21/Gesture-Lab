@@ -1,3 +1,4 @@
+import { defineText, type Locale } from "../i18n";
 import type { RunnerAction } from "./game";
 import type { MotionRecord } from "./shoo";
 
@@ -23,19 +24,37 @@ export function advanceTutorial(step: TutorialStep, actions: readonly RunnerActi
   }
 }
 
-const FLICK_NOTE: Partial<Record<string, string>> = {
-  slow: "조금 더 빠르게 쳐내 보세요",
-  short: "손목을 조금 더 크게 꺾어 보세요",
-};
-const CHOP_NOTE: Partial<Record<string, string>> = {
-  slow: "조금 더 빠르게 내려쳐 보세요",
-  short: "조금 더 길게 내려쳐 보세요",
-  diagonal: "똑바로 아래로 내려쳐 보세요",
-};
+type Notes = Partial<Record<string, string>>;
+
+const NOTE = defineText<{ flick: Notes; chop: Notes }>({
+  ko: {
+    flick: {
+      slow: "조금 더 빠르게 쳐내 보세요",
+      short: "손목을 조금 더 크게 꺾어 보세요",
+    },
+    chop: {
+      slow: "조금 더 빠르게 내려쳐 보세요",
+      short: "조금 더 길게 내려쳐 보세요",
+      diagonal: "똑바로 아래로 내려쳐 보세요",
+    },
+  },
+  en: {
+    flick: {
+      slow: "Flick a little faster",
+      short: "Bend your wrist a little more",
+    },
+    chop: {
+      slow: "Chop down a little faster",
+      short: "Make the chop a little longer",
+      diagonal: "Chop straight down",
+    },
+  },
+});
 
 /** 지금 단계에서 연습하는 손짓이 인정되지 않았을 때 보여 줄 한마디. 알릴 게 없으면 null */
-export function motionNote(step: TutorialStep, record: MotionRecord): string | null {
-  if (step === "chop") return record.kind === "chop" ? (CHOP_NOTE[record.verdict] ?? null) : null;
+export function motionNote(step: TutorialStep, record: MotionRecord, locale: Locale = "ko"): string | null {
+  const note = NOTE[locale];
+  if (step === "chop") return record.kind === "chop" ? (note.chop[record.verdict] ?? null) : null;
   if (step === "done") return null;
-  return record.kind === "flick" ? (FLICK_NOTE[record.verdict] ?? null) : null;
+  return record.kind === "flick" ? (note.flick[record.verdict] ?? null) : null;
 }

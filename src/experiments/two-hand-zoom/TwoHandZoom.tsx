@@ -7,33 +7,82 @@ import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
 import { percentileBand, type ZoomCounts, type ZoomFrame, type ZoomRecord } from "@/lib/gesture/zoom";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import { requestZoomReset } from "@/lib/zoom-reset";
 import styles from "./two-hand-zoom.module.css";
 
-const HAND_LABEL: Record<Hand, string> = { Left: "왼손", Right: "오른손" };
-
 /** 손 하나의 표시 상태. 집게 유예 중(손은 안 보여도 held)에도 "놓침"을 먼저 보여 준다 */
 type HandState = "open" | "pinched" | "lost";
-const STATE_LABEL: Record<HandState, string> = { open: "편 손", pinched: "집게", lost: "놓침" };
-
-const HINT = {
-  grabbing: "벌리면 커지고 모으면 작아집니다",
-  lost: "손을 놓쳤어요 · 배율은 그대로",
-  idle: "두 손을 집게로 잡고 벌리세요",
-} as const;
 
 /** 손 인식 상태: 아래쪽 안내 문구에 쓴다 (002 와 같은 문구 + 잡는 중) */
 type Seen = "none" | "left" | "right" | "both" | "grabbing" | "duplicate";
 
-const SEEN_MESSAGE: Record<Seen, string> = {
-  none: "손이 보이지 않아요",
-  left: "오른손이 보이지 않아요",
-  right: "왼손이 보이지 않아요",
-  both: "두 손 모두 잡혔어요",
-  grabbing: "두 손으로 잡는 중",
-  duplicate: "두 손이 같은 손으로 잡혔어요. 손을 조금 벌려 보세요",
-};
+const TEXT = defineText({
+  ko: {
+    hand: { Left: "왼손", Right: "오른손" } as Record<Hand, string>,
+    state: { open: "편 손", pinched: "집게", lost: "놓침" } as Record<HandState, string>,
+    pinchedGrabbing: "집게 · 잡음",
+    hint: {
+      grabbing: "벌리면 커지고 모으면 작아집니다",
+      lost: "손을 놓쳤어요 · 배율은 그대로",
+      idle: "두 손을 집게로 잡고 벌리세요",
+    },
+    seen: {
+      none: "손이 보이지 않아요",
+      left: "오른손이 보이지 않아요",
+      right: "왼손이 보이지 않아요",
+      both: "두 손 모두 잡혔어요",
+      grabbing: "두 손으로 잡는 중",
+      duplicate: "두 손이 같은 손으로 잡혔어요. 손을 조금 벌려 보세요",
+    } as Record<Seen, string>,
+    gauges: (hand: string) => `${hand} 집게 측정기`,
+    grabLine: "잡음 경계",
+    pinchRatio: "집게 비율",
+    reset: "기록 지우기",
+    ruler: "두 손 거리 자",
+    rulerTitle: "두 손 거리",
+    band: (lo: number, hi: number) => `흔들린 구간 ${lo}–${hi}%`,
+    touching: "붙음",
+    videoWidth: "영상 폭",
+    drop: "끊김",
+    duplicate: "같은 손",
+    flicker: "집게 깜빡임",
+  },
+  en: {
+    hand: { Left: "Left hand", Right: "Right hand" },
+    state: { open: "Open", pinched: "Pinch", lost: "Lost" },
+    pinchedGrabbing: "Pinch · Holding",
+    hint: {
+      grabbing: "Spread to zoom in, bring together to zoom out",
+      lost: "Lost a hand · Zoom stays put",
+      idle: "Pinch with both hands and pull apart",
+    },
+    seen: {
+      none: "No hands in view",
+      left: "Can't see your right hand",
+      right: "Can't see your left hand",
+      both: "Both hands detected",
+      grabbing: "Holding with both hands",
+      duplicate: "Both hands were read as the same hand. Move them a little apart",
+    },
+    gauges: (hand: string) => `${hand} pinch gauge`,
+    grabLine: "Grab line",
+    pinchRatio: "Pinch ratio",
+    reset: "Clear records",
+    ruler: "Two-hand distance ruler",
+    rulerTitle: "Hand distance",
+    band: (lo: number, hi: number) => `Jitter range ${lo}–${hi}%`,
+    touching: "Touching",
+    videoWidth: "Video width",
+    drop: "Drops",
+    duplicate: "Same hand",
+    flicker: "Pinch flicker",
+  },
+});
+
+type Text = (typeof TEXT)["ko"];
 
 function seenNow(): Seen {
   const { Left, Right, duplicate } = frame.byHand;
@@ -45,7 +94,8 @@ function seenNow(): Seen {
   return "none";
 }
 
-function hintNow(z: ZoomFrame): string {
+function hintNow(z: ZoomFrame, t: Text): string {
+  const HINT = t.hint;
   if (z.grabbing) return HINT.grabbing;
   const { Left, Right } = frame.byHand;
   if ((z.byHand.Left.pinched && !Right.visible) || (z.byHand.Right.pinched && !Left.visible)) return HINT.lost;
@@ -86,12 +136,14 @@ const CHIP_MIN_Y = 220;
 
 /** 게이지 눈금: 집게 비율 r 은 아래에서 (1 − r) 높이 */
 const GAUGE_TICKS = [
-  { ratio: config.pinch.close, label: "잡음 경계", strong: true },
+  { ratio: config.pinch.close, label: "grabLine", strong: true },
   { ratio: config.pinch.open, label: null, strong: false },
-];
+] as const;
 
 /** 007 두 손 확대: 두 손 집게로 거울 영상을 잡아 벌리고, 두 손이 가까울 때 흔들린 거리를 자에 기록한다 */
 export default function TwoHandZoom() {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const stream = useStatus((s) => s.stream);
   const showVideo = useStatus((s) => s.showVideo);
   const [seen, setSeen] = useState<Seen>("none");
@@ -131,6 +183,7 @@ export default function TwoHandZoom() {
     const shownState: Record<Hand, HandState | null> = { Left: null, Right: null };
     const shownSide: Record<Hand, string> = { Left: "", Right: "" };
     const pos: Record<Hand, Vec2> = { Left: { x: 0, y: 0 }, Right: { x: 0, y: 0 } };
+    const tt = TEXT[locale];
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -147,7 +200,7 @@ export default function TwoHandZoom() {
         shownScaleText = scaleText;
         if (scaleRef.current) scaleRef.current.textContent = scaleText;
       }
-      const hint = hintNow(z);
+      const hint = hintNow(z, tt);
       if (hint !== shownHint) {
         shownHint = hint;
         if (hintRef.current) hintRef.current.textContent = hint;
@@ -171,9 +224,9 @@ export default function TwoHandZoom() {
           shownState[hand] = state;
           if (anchor) anchor.dataset.state = state;
           const chipState = chipStateRefs.current[hand];
-          if (chipState) chipState.textContent = STATE_LABEL[state];
+          if (chipState) chipState.textContent = tt.state[state];
         }
-        const sideText = state === "pinched" && z.grabbing ? "집게 · 잡음" : STATE_LABEL[state];
+        const sideText = state === "pinched" && z.grabbing ? tt.pinchedGrabbing : tt.state[state];
         if (sideText !== shownSide[hand]) {
           shownSide[hand] = sideText;
           const sideState = sideStateRefs.current[hand];
@@ -219,7 +272,7 @@ export default function TwoHandZoom() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [locale]);
 
   // 초기화는 파이프라인이 다음 프레임에 처리한다. 화면의 요약은 기다리지 않고 바로 비운다
   const reset = () => {
@@ -238,7 +291,7 @@ export default function TwoHandZoom() {
   }, []);
 
   const bandLabel = summary.band
-    ? `흔들린 구간 ${Math.round(summary.band[0] * 100)}–${Math.round(summary.band[1] * 100)}%`
+    ? t.band(Math.round(summary.band[0] * 100), Math.round(summary.band[1] * 100))
     : "-";
 
   return (
@@ -251,7 +304,7 @@ export default function TwoHandZoom() {
           1.0×
         </div>
         <p ref={hintRef} className={styles.hint}>
-          {HINT.idle}
+          {t.hint.idle}
         </p>
       </div>
 
@@ -261,7 +314,7 @@ export default function TwoHandZoom() {
 
       {/* 좌우 측정기: 거울 화면이라 왼손이 화면 왼쪽에 보인다 */}
       {HANDS.map((hand) => (
-        <section key={hand} className={styles.side} data-hand={hand} aria-label={`${HAND_LABEL[hand]} 집게 측정기`}>
+        <section key={hand} className={styles.side} data-hand={hand} aria-label={t.gauges(t.hand[hand])}>
           <div className={styles.gauge} aria-hidden="true">
             <div className={styles.track}>
               <div
@@ -270,14 +323,14 @@ export default function TwoHandZoom() {
                 }}
                 className={styles.fill}
               />
-              {GAUGE_TICKS.map((t) => (
+              {GAUGE_TICKS.map((tk) => (
                 <div
-                  key={t.ratio}
+                  key={tk.ratio}
                   className={styles.gaugeTick}
-                  data-strong={t.strong || undefined}
-                  style={{ bottom: `${(1 - t.ratio) * 100}%` }}
+                  data-strong={tk.strong || undefined}
+                  style={{ bottom: `${(1 - tk.ratio) * 100}%` }}
                 >
-                  {t.label && <span className={styles.tickLabel}>{t.label}</span>}
+                  {tk.label && <span className={styles.tickLabel}>{t[tk.label]}</span>}
                 </div>
               ))}
             </div>
@@ -285,7 +338,7 @@ export default function TwoHandZoom() {
 
           <div className={styles.readout}>
             <p className={styles.sideHead}>
-              <span className={styles.sideName}>{HAND_LABEL[hand]}</span>
+              <span className={styles.sideName}>{t.hand[hand]}</span>
               <span
                 ref={(el) => {
                   sideStateRefs.current[hand] = el;
@@ -293,7 +346,7 @@ export default function TwoHandZoom() {
                 className={styles.sideState}
                 data-state="lost"
               >
-                {STATE_LABEL.lost}
+                {t.state.lost}
               </span>
             </p>
             <p
@@ -304,7 +357,7 @@ export default function TwoHandZoom() {
             >
               -
             </p>
-            <p className={styles.ratioLabel}>집게 비율</p>
+            <p className={styles.ratioLabel}>{t.pinchRatio}</p>
           </div>
         </section>
       ))}
@@ -321,14 +374,14 @@ export default function TwoHandZoom() {
         >
           <span className={styles.ring} />
           <div className={styles.chip}>
-            <span className={styles.chipName}>{HAND_LABEL[hand]}</span>
+            <span className={styles.chipName}>{t.hand[hand]}</span>
             <span
               ref={(el) => {
                 chipStateRefs.current[hand] = el;
               }}
               className={styles.chipState}
             >
-              {STATE_LABEL.lost}
+              {t.state.lost}
             </span>
           </div>
         </div>
@@ -337,17 +390,17 @@ export default function TwoHandZoom() {
       <footer className={styles.panel}>
         <div className={styles.seenRow}>
           <p className={styles.seen} data-seen={seen} aria-live="polite">
-            {SEEN_MESSAGE[seen]}
+            {t.seen[seen]}
           </p>
           <button type="button" className={styles.reset} onClick={reset}>
-            <kbd>R</kbd> 기록 지우기
+            <kbd>R</kbd> {t.reset}
           </button>
         </div>
 
         <div className={styles.panelBody}>
-          <div className={styles.ruler} aria-label="두 손 거리 자">
+          <div className={styles.ruler} aria-label={t.ruler}>
             <div className={styles.rulerHead}>
-              <span className={styles.rulerTitle}>두 손 거리</span>
+              <span className={styles.rulerTitle}>{t.rulerTitle}</span>
               <span className={styles.bandLabel}>{bandLabel}</span>
             </div>
             <div className={styles.rulerTrack}>
@@ -363,22 +416,22 @@ export default function TwoHandZoom() {
               <div ref={markerRef} className={styles.marker} />
             </div>
             <div className={styles.rulerEnds} aria-hidden="true">
-              <span>붙음</span>
-              <span>영상 폭</span>
+              <span>{t.touching}</span>
+              <span>{t.videoWidth}</span>
             </div>
           </div>
 
           <dl className={styles.stats}>
             <div className={styles.stat}>
-              <dt className={styles.statLabel}>끊김</dt>
+              <dt className={styles.statLabel}>{t.drop}</dt>
               <dd className={styles.statValue}>{summary.counts.drop}</dd>
             </div>
             <div className={styles.stat}>
-              <dt className={styles.statLabel}>같은 손</dt>
+              <dt className={styles.statLabel}>{t.duplicate}</dt>
               <dd className={styles.statValue}>{summary.counts.duplicate}</dd>
             </div>
             <div className={styles.stat}>
-              <dt className={styles.statLabel}>집게 깜빡임</dt>
+              <dt className={styles.statLabel}>{t.flicker}</dt>
               <dd className={styles.statValue}>{summary.counts.flicker}</dd>
             </div>
           </dl>

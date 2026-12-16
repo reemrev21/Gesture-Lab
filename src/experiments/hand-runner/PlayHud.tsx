@@ -4,15 +4,32 @@ import type { ReactNode, RefObject } from "react";
 import type { RunnerMode } from "@/lib/rank/types";
 import type { ClockPhase } from "@/lib/runner/clock";
 import type { HandStatus } from "@/lib/runner/input";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import styles from "./hand-runner.module.css";
 
 export type { HudRefs } from "./useRunnerLoop";
 
-const HAND: Record<HandStatus, string> = {
-  none: "손을 보여 주세요",
-  ready: "",
-  busy: "",
-};
+const TEXT = defineText({
+  ko: {
+    hand: { none: "손을 보여 주세요", ready: "", busy: "" } as Record<HandStatus, string>,
+    showHand: "손을 보여 주세요",
+    timeLeft: "남은 시간",
+    distance: "거리",
+    zeroScore: "0점",
+    zeroBonus: "보너스 0",
+    sound: "소리",
+  },
+  en: {
+    hand: { none: "Show your hand", ready: "", busy: "" },
+    showHand: "Show your hand",
+    timeLeft: "Time left",
+    distance: "Distance",
+    zeroScore: "0 pts",
+    zeroBonus: "Bonus 0",
+    sound: "Sound",
+  },
+});
 
 /**
  * 기록 줄(남은 시간·거리, 점수, 콤보)은 루프가 ref 로 직접 고친다.
@@ -45,15 +62,17 @@ export function PlayHud({
   /** 판 도중 연출 (NEW RECORD) */
   children?: ReactNode;
 }) {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const counting = phase === "countdown" || phase === "resuming";
   return (
     <div className={styles.hud}>
       <div className={styles.readout}>
-        <p className={styles.clock} aria-label={mode === "runner30" ? "남은 시간" : "거리"}>
+        <p className={styles.clock} aria-label={mode === "runner30" ? t.timeLeft : t.distance}>
           <span ref={primaryRef}>{mode === "runner30" ? "30.0" : "0m"}</span>
         </p>
         <p ref={scoreRef} className={styles.score}>
-          {mode === "runner30" ? "0점" : "보너스 0"}
+          {mode === "runner30" ? t.zeroScore : t.zeroBonus}
         </p>
         <p ref={comboRef} className={styles.combo} />
       </div>
@@ -65,16 +84,16 @@ export function PlayHud({
             {countS}
           </p>
         )}
-        {phase === "paused" && <p className={styles.paused}>손을 보여 주세요</p>}
+        {phase === "paused" && <p className={styles.paused}>{t.showHand}</p>}
       </div>
 
       {/* 빈 줄이어도 자리를 차지해 아래가 흔들리지 않는다 */}
       <p className={styles.hand} data-status={hand ?? "busy"} aria-live="polite">
-        {hand && phase !== "paused" ? HAND[hand] : ""}
+        {hand && phase !== "paused" ? t.hand[hand] : ""}
       </p>
       <div className={styles.tools}>
         <button type="button" className={styles.toggle} aria-pressed={!muted} onClick={onToggleMuted}>
-          <kbd>M</kbd> 소리
+          <kbd>M</kbd> {t.sound}
         </button>
       </div>
     </div>

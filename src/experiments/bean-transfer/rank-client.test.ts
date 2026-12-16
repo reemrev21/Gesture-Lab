@@ -105,4 +105,15 @@ describe("describeFailure", () => {
     expect(describeFailure("time10", "network")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
     expect(describeFailure("count30", "unavailable")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
   });
+
+  it("영어", () => {
+    expect(describeFailure("time10", "invalid", "en")).toEqual({
+      message: "This score can't go on the leaderboard (only times between 3s and 10 min)",
+      retry: false,
+    });
+    expect(describeFailure("count30", "invalid", "en").message).toBe(
+      "This score can't go on the leaderboard (1 bean or more only)",
+    );
+    expect(describeFailure("time10", "network", "en")).toEqual({ message: "Can't reach the leaderboard server", retry: true });
+  });
 });

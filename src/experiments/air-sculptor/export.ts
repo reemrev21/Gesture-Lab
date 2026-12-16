@@ -1,16 +1,19 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MeshStandardMaterial } from "three";
 import type { Clay } from "@/lib/sculpt/clay";
+import type { Locale } from "@/lib/i18n";
 import { latheLayout, latheVertexCount, writeLathePositions } from "@/lib/sculpt/lathe";
 
 // GLB 저장 보조 (011). 점토 모양을 회전체 메시로 만들어 내려받는다.
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** 허공조각실-YYYYMMDD-HHMMSS.glb (로컬 시각, 0 채움) */
-export function fileNameFor(date: Date): string {
+const FILE_PREFIX: Record<Locale, string> = { ko: "허공조각실", en: "air-sculptor" };
+
+/** 허공조각실-YYYYMMDD-HHMMSS.glb (로컬 시각, 0 채움). 영어는 air-sculptor-… */
+export function fileNameFor(date: Date, locale: Locale = "ko"): string {
   const ymd = `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}`;
   const hms = `${pad2(date.getHours())}${pad2(date.getMinutes())}${pad2(date.getSeconds())}`;
-  return `허공조각실-${ymd}-${hms}.glb`;
+  return `${FILE_PREFIX[locale]}-${ymd}-${hms}.glb`;
 }
 
 /** 화면과 같은 회전체를 1 단위 = scale 미터로 줄인 새 지오메트리. 법선·인덱스 포함 */

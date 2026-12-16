@@ -1,38 +1,47 @@
 import { connection } from "next/server";
+import { DEFAULT_LOCALE, defineText, isLocale, type Locale } from "../../../../lib/i18n";
 import { RULES_VERSION } from "../../../../lib/smash/damage";
-import { validateRecord, type LeaderboardEntry } from "../../../../lib/smash/record";
+import { RECORD_ERROR, validateRecord, type LeaderboardEntry } from "../../../../lib/smash/record";
 import { getStore, type LeaderboardStore } from "../../../../lib/smash/store";
 
 const TOP_LIMIT = 50;
 const HEADERS = { "Cache-Control": "no-store" };
-const STORE_ERROR = "랭킹 서버에 연결하지 못했어요";
+const STORE_ERROR = defineText({ ko: "랭킹 서버에 연결하지 못했어요", en: "Couldn't reach the leaderboard server" });
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: HEADERS });
 
-function storeFailure(error: unknown) {
-  // 비밀 값이 섞이지 않도록 메시지만 남긴다.
-  console.error("[smash] 랭킹 저장소 오류:", error instanceof Error ? error.message : "알 수 없는 오류");
-  return json({ error: STORE_ERROR }, 503);
+/** 오류 문구 언어: ?lang=en 이면 영어, 없거나 모르는 값이면 한국어 */
+function localeOf(request: Request): Locale {
+  const lang = new URL(request.url).searchParams.get("lang");
+  return isLocale(lang) ? lang : DEFAULT_LOCALE;
 }
 
-export async function GET() {
+function storeFailure(error: unknown, locale: Locale) {
+  // 비밀 값이 섞이지 않도록 메시지만 남긴다.
+  console.error("[smash] 랭킹 저장소 오류:", error instanceof Error ? error.message : "알 수 없는 오류");
+  return json({ error: STORE_ERROR[locale] }, 503);
+}
+
+export async function GET(request: Request) {
   // 메모리 저장소는 네트워크를 타지 않아 빌드 때 미리 그려질 수 있다. 요청 때만 실행하게 막는다.
   await connection();
+  const locale = localeOf(request);
   try {
     return json({ entries: await getStore().top(RULES_VERSION, TOP_LIMIT) });
   } catch (error) {
-    return storeFailure(error);
+    return storeFailure(error, locale);
   }
 }
 
 export async function POST(request: Request) {
+  const locale = localeOf(request);
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return json({ error: "기록 형식이 올바르지 않아요." }, 400);
+    return json({ error: RECORD_ERROR[locale].format }, 400);
   }
-  const result = validateRecord(body);
+  const result = validateRecord(body, locale);
   if (!result.ok) return json({ error: result.error }, 400);
 
   let store: LeaderboardStore;
@@ -41,7 +50,7 @@ export async function POST(request: Request) {
     store = getStore();
     added = await store.add(result.value, Date.now(), result.submitId);
   } catch (error) {
-    return storeFailure(error);
+    return storeFailure(error, locale);
   }
   const { entry, rank } = added;
 

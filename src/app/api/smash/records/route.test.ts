@@ -1,13 +1,19 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RULES_VERSION } from "../../../../lib/smash/damage";
 import { getStore, resetStoreForTests } from "../../../../lib/smash/store";
-import { POST } from "./route";
+import { GET, POST } from "./route";
+
+// GET 이 부르는 connection() 은 요청 범위 밖(테스트)에서 throw 하므로 바로 끝나게 바꾼다.
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {},
+}));
 
 beforeEach(() => resetStoreForTests());
 
-const post = (body: unknown) =>
+const post = (body: unknown, query = "") =>
   POST(
-    new Request("http://x/api/smash/records", {
+    new Request(`http://x/api/smash/records${query}`, {
       method: "POST",
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
@@ -96,5 +102,41 @@ describe("POST /api/smash/records", () => {
   it("잘못된 submitId 는 400", async () => {
     const res = await post({ ...valid, submitId: "nope" });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("오류 문구 언어 (?lang=)", () => {
+  it("lang=en 이면 검증 오류가 영어", async () => {
+    const res = await post({ ...valid, nickname: "" }, "?lang=en");
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/^Nickname must be/);
+  });
+
+  it("lang=en 이면 JSON 오류도 영어", async () => {
+    const res = await post("{oops", "?lang=en");
+    expect(await res.json()).toEqual({ error: "The record is malformed." });
+  });
+
+  it("모르는 lang 은 한국어", async () => {
+    const res = await post("{oops", "?lang=xx");
+    expect(await res.json()).toEqual({ error: "기록 형식이 올바르지 않아요." });
+  });
+
+  it("GET 저장소 예외도 lang=en 이면 영어", async () => {
+    const store = getStore();
+    const original = store.top;
+    store.top = async () => {
+      throw new Error("boom");
+    };
+    const err = console.error;
+    console.error = () => {};
+    try {
+      const res = await GET(new Request("http://x/api/smash/records?lang=en"));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: "Couldn't reach the leaderboard server" });
+    } finally {
+      console.error = err;
+      store.top = original;
+    }
   });
 });

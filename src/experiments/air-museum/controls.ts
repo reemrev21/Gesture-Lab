@@ -1,6 +1,7 @@
 import { formatJudgment, GalleryGestures, type GestureOutput } from "@/experiments/air-gallery/gestures";
 import type { HandReadings } from "@/experiments/air-gallery/hands";
 import { config } from "@/lib/config";
+import type { Locale } from "@/lib/i18n";
 import { HANDS } from "@/lib/gesture/two-hand";
 import type { Size, Vec2 } from "@/lib/gesture/types";
 import { ARTIFACTS } from "./artifacts";
@@ -51,6 +52,8 @@ const fmtRatio = (r: number | null) => (r === null ? "—" : r.toFixed(2).replac
 export class MuseumControls {
   /** 돔 둘러보기 각 (카메라 yaw) */
   yaw = 0;
+  /** 디버그 줄의 언어 */
+  locale: Locale = "ko";
 
   private readonly gestures: GalleryGestures;
   /** 지금 접촉이 전환이 끝난 뒤 이 장면에서 시작했는가 */
@@ -171,11 +174,11 @@ export class MuseumControls {
       cursors: g.cursors,
       backArmed: this.zooming && this.backArmed,
       debug: [
-        `${g.mode}${this.contactValid ? "" : " (무효)"}`,
+        `${g.mode}${this.contactValid ? "" : this.locale === "en" ? " (invalid)" : " (무효)"}`,
         `L ${fmtRatio(g.cursors.Left.ratio)}`,
         `R ${fmtRatio(g.cursors.Right.ratio)}`,
         ...(this.zooming ? [`back ${this.backArmed ? "on" : "off"}`] : []),
-        ...(this.gestures.lastJudgment ? [formatJudgment(this.gestures.lastJudgment)] : []),
+        ...(this.gestures.lastJudgment ? [formatJudgment(this.gestures.lastJudgment, this.locale)] : []),
       ].join(" · "),
     };
   }

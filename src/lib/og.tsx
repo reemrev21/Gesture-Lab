@@ -2,10 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExperimentGlyph } from "./archive/experiments";
 import { FINGERTIPS, HAND_CONNECTIONS, POSES, POSE_VIEWBOX } from "./archive/poses";
+import { defineText, type Locale } from "./i18n";
 import { SITE_HOST } from "./site";
 
 /**
- * 링크 미리보기(OG) 이미지 공용 조각. src/app/opengraph-image.tsx 와 src/app/lab/[slug]/opengraph-image.tsx 가 쓴다.
+ * 링크 미리보기(OG) 이미지 공용 조각. src/components/site/og-images.tsx 가 쓴다.
  * 사이트와 같은 흑백 팔레트에 아카이브 손 뼈대를 크게 그린다.
  *
  * 글꼴은 assets/og/ 의 부분 폰트다 (scripts/build-og-fonts.py 가 만든다).
@@ -86,8 +87,13 @@ export function firstSentence(text: string): string {
   return (m ? m[0] : text).trim();
 }
 
+const FRAME_TEXT = defineText({
+  ko: { footer: "웹캠 손짓으로 다루는 실험실" },
+  en: { footer: "A lab you control with webcam hand gestures" },
+});
+
 /** 모든 OG 이미지에 깔리는 틀: 위쪽 머리말, 아래쪽 주소 */
-export function OgFrame({ eyebrow, children }: { eyebrow: string; children: React.ReactNode }) {
+export function OgFrame({ eyebrow, locale = "ko", children }: { eyebrow: string; locale?: Locale; children: React.ReactNode }) {
   return (
     <div
       style={{
@@ -117,7 +123,7 @@ export function OgFrame({ eyebrow, children }: { eyebrow: string; children: Reac
       </div>
       <div style={{ display: "flex", flex: 1 }}>{children}</div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: OG_COLORS.dim }}>
-        <span>웹캠 손짓으로 다루는 실험실</span>
+        <span>{FRAME_TEXT[locale].footer}</span>
         <span>{SITE_HOST}</span>
       </div>
     </div>

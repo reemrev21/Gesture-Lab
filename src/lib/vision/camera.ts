@@ -1,12 +1,32 @@
 import { config } from "../config";
+import { defineText, type Locale } from "../i18n";
+
+export type CameraFailure = "insecure" | "unsupported" | "denied" | "missing" | "busy" | "overconstrained" | "other";
+
+const TEXT = defineText<Record<CameraFailure, (detail: string) => string>>({
+  ko: {
+    insecure: () => "카메라는 HTTPS 또는 localhost 에서만 사용할 수 있습니다.",
+    unsupported: () => "이 브라우저는 카메라 접근(getUserMedia)을 지원하지 않습니다.",
+    denied: () => "카메라 권한이 거부되었습니다. 주소창의 사이트 설정에서 카메라를 허용해 주세요.",
+    missing: () => "사용할 수 있는 카메라가 없습니다.",
+    busy: () => "다른 앱이 카메라를 사용 중입니다.",
+    overconstrained: () => "요청한 해상도를 지원하는 카메라가 없습니다.",
+    other: (detail) => `카메라를 열 수 없습니다: ${detail}`,
+  },
+  en: {
+    insecure: () => "The camera only works over HTTPS or on localhost.",
+    unsupported: () => "This browser does not support camera access (getUserMedia).",
+    denied: () => "Camera permission was denied. Allow the camera in the site settings next to the address bar.",
+    missing: () => "No camera is available.",
+    busy: () => "Another app is using the camera.",
+    overconstrained: () => "No camera supports the requested resolution.",
+    other: (detail) => `Could not open the camera: ${detail}`,
+  },
+});
 
 export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> {
-  if (!window.isSecureContext) {
-    throw new CameraError("카메라는 HTTPS 또는 localhost 에서만 사용할 수 있습니다.");
-  }
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new CameraError("이 브라우저는 카메라 접근(getUserMedia)을 지원하지 않습니다.");
-  }
+  if (!window.isSecureContext) throw new CameraError("insecure");
+  if (!navigator.mediaDevices?.getUserMedia) throw new CameraError("unsupported");
 
   let stream: MediaStream;
   try {
@@ -20,7 +40,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> 
       },
     });
   } catch (e) {
-    throw new CameraError(describeGetUserMediaError(e));
+    throw new CameraError(getUserMediaFailure(e), e instanceof Error ? e.message : String(e));
   }
 
   video.srcObject = stream;
@@ -32,20 +52,32 @@ export function stopStream(stream: MediaStream | null | undefined): void {
   stream?.getTracks().forEach((t) => t.stop());
 }
 
-export class CameraError extends Error {}
+export class CameraError extends Error {
+  constructor(
+    readonly reason: CameraFailure,
+    readonly detail = "",
+  ) {
+    super(TEXT.ko[reason](detail));
+  }
 
-function describeGetUserMediaError(e: unknown): string {
+  /** 화면에 보여 줄 문장 */
+  describe(locale: Locale): string {
+    return TEXT[locale][this.reason](this.detail);
+  }
+}
+
+function getUserMediaFailure(e: unknown): CameraFailure {
   const name = e instanceof DOMException ? e.name : "";
   switch (name) {
     case "NotAllowedError":
-      return "카메라 권한이 거부되었습니다. 주소창의 사이트 설정에서 카메라를 허용해 주세요.";
+      return "denied";
     case "NotFoundError":
-      return "사용할 수 있는 카메라가 없습니다.";
+      return "missing";
     case "NotReadableError":
-      return "다른 앱이 카메라를 사용 중입니다.";
+      return "busy";
     case "OverconstrainedError":
-      return "요청한 해상도를 지원하는 카메라가 없습니다.";
+      return "overconstrained";
     default:
-      return `카메라를 열 수 없습니다: ${e instanceof Error ? e.message : String(e)}`;
+      return "other";
   }
 }

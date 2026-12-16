@@ -56,4 +56,10 @@ describe("핸드 러너 랭킹 본문", () => {
       expect(describeFailure("runner30", reason)).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
     }
   });
+
+  it("describeFailure 영어", () => {
+    expect(describeFailure("runner30", "invalid", "en").message).toContain("1 pts");
+    expect(describeFailure("runnerEndless", "invalid", "en").message).toContain("1 m");
+    expect(describeFailure("runner30", "network", "en")).toEqual({ message: "Can't reach the leaderboard server", retry: true });
+  });
 });

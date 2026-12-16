@@ -1,5 +1,6 @@
 import type { Size, Vec2 } from "@/lib/gesture/types";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
+import { defineText, type Locale } from "@/lib/i18n";
 import { segmentAngle, segmentHitsCircle } from "./geometry";
 import { isFruit, KINDS, type FruitKind, type Kind } from "./kinds";
 import { BLADE } from "./options";
@@ -7,6 +8,26 @@ import { launch, planWave, waveInterval, type Rng } from "./spawn";
 import type { Segment } from "./swing";
 
 export type Phase = "ready" | "play" | "over" | "done";
+
+/** 디버그(D) 판정 기록 문구. 화면에 그대로 보이므로 언어별로 둔다 */
+const LOG_TEXT = defineText({
+  ko: {
+    startCut: (hand: Hand, speed: string) => `${hand} 시작 수박 베임 ${speed}`,
+    bomb: (hand: Hand) => `${hand} 폭탄!`,
+    cut: (hand: Hand, wide: boolean, fruit: string, speed: string) => `${hand} ${wide ? "손날" : "베임"} ${fruit} ${speed}`,
+    slow: (hand: Hand, speed: string, enter: number) => `${hand} 느림 ${speed} < ${enter}`,
+    notBlade: (hand: Hand) => `${hand} 칼날 아님 (검지만 펴기)`,
+    missed: (fruit: string) => `놓침 ${fruit}`,
+  },
+  en: {
+    startCut: (hand: Hand, speed: string) => `${hand} cut start watermelon ${speed}`,
+    bomb: (hand: Hand) => `${hand} bomb!`,
+    cut: (hand: Hand, wide: boolean, fruit: string, speed: string) => `${hand} ${wide ? "wide cut" : "cut"} ${fruit} ${speed}`,
+    slow: (hand: Hand, speed: string, enter: number) => `${hand} slow ${speed} < ${enter}`,
+    notBlade: (hand: Hand) => `${hand} not cutting (extend index finger only)`,
+    missed: (fruit: string) => `missed ${fruit}`,
+  },
+});
 
 /** 게임이 손 하나에서 받는 것 (BladeTracker 의 HandBlade 가 그대로 맞는다) */
 export interface HandCut {
@@ -129,6 +150,8 @@ export class BladeGame {
   constructor(
     view: Size,
     private readonly rng: Rng = Math.random,
+    /** 디버그 판정 기록(log)의 언어 */
+    private readonly locale: Locale = "ko",
   ) {
     this.viewSize = { width: view.width, height: view.height };
     this.short = Math.min(view.width, view.height);
@@ -208,7 +231,7 @@ export class BladeGame {
       this.slice(f, angle);
       ev.push({ type: "slice", kind: "watermelon", x: f.x, y: f.y, angle, points: 0, hand: h.hand, wide: false });
       ev.push({ type: "start" });
-      this.note(`${h.hand} 시작 수박 베임 ${h.speed.toFixed(2)}`);
+      this.note(LOG_TEXT[this.locale].startCut(h.hand, h.speed.toFixed(2)));
       this.phase = "play";
       this.t = 0;
       this.nextWave = BLADE.spawn.firstWaveS;
@@ -235,7 +258,7 @@ export class BladeGame {
       if (f.ready || !this.hits(seg, f, reach)) continue;
       if (f.kind === "bomb") {
         this.explode(f, ev);
-        this.note(`${h.hand} 폭탄!`);
+        this.note(LOG_TEXT[this.locale].bomb(h.hand));
         if (this.phase !== "play") return;
         continue;
       }
@@ -246,7 +269,7 @@ export class BladeGame {
       st.count += 1;
       st.at = { x: f.x, y: f.y };
       ev.push({ type: "slice", kind: f.kind, x: f.x, y: f.y, angle, points, hand: h.hand, wide });
-      this.note(`${h.hand} ${wide ? "손날" : "베임"} ${KINDS[f.kind].label} ${h.speed.toFixed(2)}`);
+      this.note(LOG_TEXT[this.locale].cut(h.hand, wide, KINDS[f.kind].label[this.locale], h.speed.toFixed(2)));
       this.addStreak(1, ev);
     }
   }
@@ -256,8 +279,9 @@ export class BladeGame {
     const m = h.move;
     if (!m) return;
     if (!this.fruits.some((f) => this.hits(m, f))) return;
-    if (!h.swinging) this.note(`${h.hand} 느림 ${h.speed.toFixed(2)} < ${BLADE.swing.enter}`);
-    else this.note(`${h.hand} 칼날 아님 (검지만 펴기)`);
+    const t = LOG_TEXT[this.locale];
+    if (!h.swinging) this.note(t.slow(h.hand, h.speed.toFixed(2), BLADE.swing.enter));
+    else this.note(t.notBlade(h.hand));
   }
 
   private finishStroke(st: Stroke, ev: GameEvent[]): void {
@@ -360,7 +384,7 @@ export class BladeGame {
       this.remove(f);
       if (this.phase !== "play" || !isFruit(f.kind) || f.fever) continue;
       ev.push({ type: "miss", kind: f.kind, x: f.x });
-      this.note(`놓침 ${KINDS[f.kind].label}`);
+      this.note(LOG_TEXT[this.locale].missed(KINDS[f.kind].label[this.locale]));
       this.streak = 0;
       this.strike(ev);
     }

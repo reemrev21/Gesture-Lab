@@ -20,5 +20,7 @@ describe("핑거 블레이드 랭킹 본문", () => {
     expect(describeFailure("invalid").retry).toBe(false);
     expect(describeFailure("network").retry).toBe(true);
     expect(describeFailure("unavailable").retry).toBe(true);
+    expect(describeFailure("network", "en").message).toBe("Can't reach the leaderboard server");
+    expect(describeFailure("invalid", "en").message).toMatch(/^This score can't go on the leaderboard \(\d+ points? or more only\)$/);
   });
 });

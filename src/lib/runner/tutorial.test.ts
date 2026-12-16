@@ -53,4 +53,10 @@ describe("motionNote", () => {
     expect(motionNote("chop", { kind: "chop", verdict: "chop", t: 0 })).toBeNull();
     expect(motionNote("chop", { kind: "flick", verdict: "slow", dir: 1, t: 0 })).toBeNull();
   });
+
+  it("영어", () => {
+    expect(motionNote("left", { kind: "flick", verdict: "slow", dir: -1, t: 0 }, "en")).toBe("Flick a little faster");
+    expect(motionNote("chop", { kind: "chop", verdict: "diagonal", t: 0 }, "en")).toBe("Chop straight down");
+    expect(motionNote("chop", { kind: "chop", verdict: "chop", t: 0 }, "en")).toBeNull();
+  });
 });

@@ -8,6 +8,8 @@ import type { PokeRejectReason } from "@/lib/gesture/poke";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { PenState, TwoPenFrame } from "@/lib/gesture/two-pen";
 import type { Size, Vec2 } from "@/lib/gesture/types";
+import { defineText } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import styles from "./air-draw.module.css";
 import { drawStroke, fitCanvas, redrawAll } from "./canvas";
@@ -23,6 +25,7 @@ import {
   hoverScales,
   inStrip,
   isMomentary,
+  paletteLabel,
   type PaletteAction,
   type Rect,
   type Tool,
@@ -40,16 +43,6 @@ const BOUNCE_KEYFRAMES: Keyframe[] = [
 ];
 const BOUNCE_OPTIONS: KeyframeAnimationOptions = { duration: 260, easing: "ease-out" };
 
-/** 아래 가운데 안내 문구 */
-const HINT = {
-  noHand: "손이 보이지 않아요",
-  inStrip: "칸 위에 잠깐 멈추면 골라져요",
-  stripNoPoint: "검지만 펴고 칸 위에 멈추면 골라져요",
-  clearDwell: "계속 멈추면 모두 지워요",
-  locked: "주먹을 한 번 쥐었다 펴면 다시 그려져요",
-  drawing: "그리는 중 · 주먹을 쥐면 멈춰요",
-  idle: "검지만 펴면 그려져요",
-} as const;
 
 /** 키 → 팔레트 칸. 1~6 색, Z 되돌리기, E 지우개, S 저장, C 모두 지우기(바로) */
 const KEY_INDEX: Record<string, number> = Object.fromEntries(
@@ -59,28 +52,96 @@ const KEY_INDEX: Record<string, number> = Object.fromEntries(
   ]),
 );
 
-/** 찌르기로 치지 않은 이유 (튜닝용 수치판) */
-const REJECT_LABEL: Record<PokeRejectReason, string> = {
-  drift: "손끝 이동",
-  timeout: "시간 초과",
-  "pointing-off": "가리키기 풀림",
-  lost: "손 사라짐",
-};
-
 /** 수치판 행. 값은 rAF 루프가 손별 <span> 의 textContent 로 직접 고친다 */
-const DEBUG_ROWS = [
-  { key: "pointing", label: "가리키기" },
-  { key: "depth", label: "깊이" },
-  { key: "poke", label: "찌르기" },
-  { key: "reject", label: "마지막 거절" },
-  { key: "pokes", label: "찌른 횟수" },
-  { key: "lock", label: "잠금" },
-] as const;
+const DEBUG_ROWS = ["pointing", "depth", "poke", "reject", "pokes", "lock"] as const;
 
-type DebugKey = (typeof DEBUG_ROWS)[number]["key"];
+type DebugKey = (typeof DEBUG_ROWS)[number];
 
-/** 수치판 열 머리글 */
-const HAND_LABEL: Record<Hand, string> = { Left: "왼손", Right: "오른손" };
+const TEXT = defineText({
+  ko: {
+    /** 아래 가운데 안내 문구 */
+    hint: {
+      noHand: "손이 보이지 않아요",
+      inStrip: "칸 위에 잠깐 멈추면 골라져요",
+      stripNoPoint: "검지만 펴고 칸 위에 멈추면 골라져요",
+      clearDwell: "계속 멈추면 모두 지워요",
+      locked: "주먹을 한 번 쥐었다 펴면 다시 그려져요",
+      drawing: "그리는 중 · 주먹을 쥐면 멈춰요",
+      idle: "검지만 펴면 그려져요",
+    },
+    /** 찌르기로 치지 않은 이유 (튜닝용 수치판) */
+    reject: {
+      drift: "손끝 이동",
+      timeout: "시간 초과",
+      "pointing-off": "가리키기 풀림",
+      lost: "손 사라짐",
+    } as Record<PokeRejectReason, string>,
+    debug: {
+      pointing: "가리키기",
+      depth: "깊이",
+      poke: "찌르기",
+      reject: "마지막 거절",
+      pokes: "찌른 횟수",
+      lock: "잠금",
+    } as Record<DebugKey, string>,
+    /** 수치판 열 머리글 */
+    hand: { Left: "왼손", Right: "오른손" } as Record<Hand, string>,
+    on: "켜짐",
+    off: "꺼짐",
+    yes: "예",
+    duplicate: "같은 손 둘",
+    cleared: "모두 지웠어요",
+    undone: "되돌렸어요",
+    nothingToUndo: "되돌릴 게 없어요",
+    nothingDrawn: "그린 게 없어요",
+    saved: "저장했어요",
+    saveFailed: "저장하지 못했어요",
+    palette: "팔레트",
+    debugPanel: "허공 그림판 튜닝 수치",
+    armed: "한 번 더 찌르면 모두 지워요",
+  },
+  en: {
+    hint: {
+      noHand: "No hands in view",
+      inStrip: "Hold still over a swatch to pick it",
+      stripNoPoint: "Point your index finger and hold over a swatch to pick it",
+      clearDwell: "Keep holding to clear everything",
+      locked: "Make a fist and open it again to keep drawing",
+      drawing: "Drawing · Make a fist to stop",
+      idle: "Point your index finger to draw",
+    },
+    reject: {
+      drift: "Fingertip moved",
+      timeout: "Timed out",
+      "pointing-off": "Stopped pointing",
+      lost: "Hand lost",
+    },
+    debug: {
+      pointing: "Pointing",
+      depth: "Depth",
+      poke: "Poke",
+      reject: "Last rejection",
+      pokes: "Pokes",
+      lock: "Lock",
+    },
+    hand: { Left: "Left hand", Right: "Right hand" },
+    on: "On",
+    off: "Off",
+    yes: "Yes",
+    duplicate: "Same hand twice",
+    cleared: "Cleared everything",
+    undone: "Undone",
+    nothingToUndo: "Nothing to undo",
+    nothingDrawn: "Nothing drawn yet",
+    saved: "Saved",
+    saveFailed: "Couldn't save",
+    palette: "Palette",
+    debugPanel: "Air Draw tuning values",
+    armed: "Poke once more to clear all",
+  },
+});
+
+type Text = (typeof TEXT)["ko"];
 
 /** 손마다 하나씩 만든다 */
 function perHand<T>(make: (hand: Hand) => T): Record<Hand, T> {
@@ -100,7 +161,9 @@ function hintNow(
   tipIn: Record<Hand, boolean>,
   gates: Record<Hand, DrawGate>,
   clearDwell: boolean,
+  t: Text,
 ): string {
+  const HINT = t.hint;
   if (HANDS.every((hand) => !pens[hand].visible)) return HINT.noHand;
   const inStripHands = HANDS.filter((hand) => tipIn[hand]);
   if (inStripHands.length > 0) {
@@ -112,14 +175,14 @@ function hintNow(
   return HINT.idle;
 }
 
-function debugText(pen: PenState, locked: boolean): Record<DebugKey, string> {
+function debugText(pen: PenState, locked: boolean, t: Text): Record<DebugKey, string> {
   return {
     pointing: `${pen.pointing ? "ON" : "OFF"} ${pen.pointScore.toFixed(2)}`,
     depth: `${pen.depth.toFixed(2)} m`,
     poke: `${pen.pokePhase} ${Math.round(pen.pokeProgress * 100)}%`,
-    reject: pen.lastPokeReject ? REJECT_LABEL[pen.lastPokeReject] : "-",
+    reject: pen.lastPokeReject ? t.reject[pen.lastPokeReject] : "-",
     pokes: String(pen.pokes),
-    lock: locked ? "켜짐" : "꺼짐",
+    lock: locked ? t.on : t.off,
   };
 }
 
@@ -165,6 +228,13 @@ interface HandState {
 
 /** 008 허공 그림판: 두 손의 검지 끝을 따라 선을 긋고, 위쪽 팔레트 띠의 칸 위에 손끝을 잠깐 멈추거나 콕 찔러 색·지우개를 고른다 */
 export default function AirDraw() {
+  const locale = useLocale();
+  const t = TEXT[locale];
+  /** rAF 효과가 읽는 언어. 언어가 바뀌면 페이지를 새로 읽으므로 효과를 다시 걸 필요는 없다 */
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const showDebug = useStatus((s) => s.showDebug);
   // 팔레트 선택·모두 지우기 대기는 머무름·찌르기·키·클릭·만료 때만 바뀌므로 React 상태로 둔다
   const [selected, setSelected] = useState(0);
@@ -193,7 +263,7 @@ export default function AirDraw() {
   const colorRef = useRef(PALETTE[0].color);
   // 렌더마다 새로 만들지 않도록 지연 초기화로 한 번만 만든다
   const [gates] = useState(() => perHand(() => new DrawGate()));
-  const [model] = useState(() => new PaletteModel());
+  const [model] = useState(() => new PaletteModel({ locale }));
   /** 확정된 선 목록과 되돌리기 스택. 창 크기가 바뀌거나 되돌리면 이 선들로 다시 그린다 */
   const [history] = useState(() => new History());
 
@@ -210,6 +280,7 @@ export default function AirDraw() {
 
   // 커서·안내·수치판·그리기 모두 매 프레임 frame.pens(왼손·오른손)를 읽어 DOM·캔버스를 직접 고친다 (React 상태로 넘기지 않음)
   useEffect(() => {
+    const tt = TEXT[localeRef.current];
     const committedCanvas = committedRef.current;
     const liveCanvas = liveRef.current;
     const committed = committedCanvas?.getContext("2d");
@@ -335,7 +406,7 @@ export default function AirDraw() {
         showLabel(action.label);
       } else if (action.kind === "clear") {
         clearAll();
-        showLabel("모두 지웠어요");
+        showLabel(tt.cleared);
       } else if (action.kind === "undo") {
         // 확정된 선만 되돌린다. 그리는 중인 선(진행 중 캔버스)은 그대로 둔다
         const ok = history.undo();
@@ -344,17 +415,17 @@ export default function AirDraw() {
           replayEraser();
         }
         swatchRefs.current[index]?.animate(BOUNCE_KEYFRAMES, BOUNCE_OPTIONS);
-        showLabel(ok ? "되돌렸어요" : "되돌릴 게 없어요");
+        showLabel(ok ? tt.undone : tt.nothingToUndo);
       } else if (action.kind === "save") {
         if (history.strokes.length === 0) {
-          showLabel("그린 게 없어요");
+          showLabel(tt.nothingDrawn);
         } else {
           // 화면에 보이는 그대로: 확정된 선 위에 그리는 중인 펜 선(진행 중 캔버스)을 얹는다. 두 캔버스는 layout() 이 같은 비트맵 크기로 맞춘다
           const out = composeForExport(committedCanvas, EXPORT_BACKGROUND, liveCanvas);
-          if (!out) showLabel("저장하지 못했어요");
+          if (!out) showLabel(tt.saveFailed);
           else
-            void downloadPng(out, fileNameFor(new Date())).then((ok) =>
-              showLabel(ok ? "저장했어요" : "저장하지 못했어요"),
+            void downloadPng(out, fileNameFor(new Date(), localeRef.current)).then((ok) =>
+              showLabel(ok ? tt.saved : tt.saveFailed),
             );
         }
         swatchRefs.current[index]?.animate(BOUNCE_KEYFRAMES, BOUNCE_OPTIONS);
@@ -588,16 +659,16 @@ export default function AirDraw() {
         }
       }
 
-      setText(hintRef.current, hintNow(pens, tipIn, gates, clearDwell));
+      setText(hintRef.current, hintNow(pens, tipIn, gates, clearDwell, tt));
 
       // 수치판은 showDebug 일 때만 붙어 있다
       if (debugRef.current) {
         for (const hand of HANDS) {
-          const text = debugText(pens[hand], hands[hand].gate.locked);
+          const text = debugText(pens[hand], hands[hand].gate.locked, tt);
           const refs = valueRefs.current[hand];
-          for (const { key } of DEBUG_ROWS) setText(refs[key], text[key]);
+          for (const key of DEBUG_ROWS) setText(refs[key], text[key]);
         }
-        setText(duplicateRef.current, pens.duplicate ? "예" : "-");
+        setText(duplicateRef.current, pens.duplicate ? tt.yes : "-");
       }
     };
     raf = requestAnimationFrame(tick);
@@ -635,7 +706,7 @@ export default function AirDraw() {
         />
       ))}
 
-      <div ref={stripRef} className={styles.strip} role="toolbar" aria-label="팔레트">
+      <div ref={stripRef} className={styles.strip} role="toolbar" aria-label={t.palette}>
         {PALETTE.map((item, i) => (
           <PaletteCell
             key={item.id}
@@ -659,20 +730,20 @@ export default function AirDraw() {
       </div>
 
       <p ref={hintRef} className={styles.hint} aria-live="polite">
-        {HINT.noHand}
+        {t.hint.noHand}
       </p>
 
       {showDebug && (
-        <div ref={debugRef} className={styles.debug} aria-label="허공 그림판 튜닝 수치">
+        <div ref={debugRef} className={styles.debug} aria-label={t.debugPanel}>
           <div className={`${styles.debugRow} ${styles.debugHead}`}>
             <span />
             {HANDS.map((hand) => (
-              <span key={hand}>{HAND_LABEL[hand]}</span>
+              <span key={hand}>{t.hand[hand]}</span>
             ))}
           </div>
-          {DEBUG_ROWS.map(({ key, label }) => (
+          {DEBUG_ROWS.map((key) => (
             <div key={key} className={styles.debugRow}>
-              <span>{label}</span>
+              <span>{t.debug[key]}</span>
               {HANDS.map((hand) => (
                 <span
                   key={hand}
@@ -686,7 +757,7 @@ export default function AirDraw() {
             </div>
           ))}
           <div className={styles.debugRow}>
-            <span>같은 손 둘</span>
+            <span>{t.duplicate}</span>
             <span />
             <span ref={duplicateRef}>-</span>
           </div>
@@ -724,6 +795,7 @@ function PaletteCell({
   ringRef: (el: HTMLSpanElement | null) => void;
   onClick: () => void;
 }) {
+  const locale = useLocale();
   const item = PALETTE[index];
   const isColor = item.kind === "color";
   return (
@@ -736,7 +808,7 @@ function PaletteCell({
         data-index={index}
         data-selected={selected || undefined}
         data-armed={armed || undefined}
-        aria-label={item.label}
+        aria-label={paletteLabel(item, locale)}
         aria-pressed={isMomentary(item.kind) ? undefined : selected}
         onClick={onClick}
       >
@@ -749,7 +821,7 @@ function PaletteCell({
           {TOOL_GLYPH[item.kind] ?? null}
         </span>
         <span ref={ringRef} className={styles.ring} aria-hidden="true" />
-        {armed && <span className={styles.armed}>한 번 더 찌르면 모두 지워요</span>}
+        {armed && <span className={styles.armed}>{TEXT[locale].armed}</span>}
       </button>
     </>
   );

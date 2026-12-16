@@ -25,6 +25,14 @@ describe("명화 퍼즐 랭킹", () => {
     expect(describePuzzleFailure("puzzle9", "unavailable").retry).toBe(true);
   });
 
+  it("영어 안내", () => {
+    expect(describePuzzleFailure("puzzle25", "invalid", "en")).toEqual({
+      message: "This time can't go on the leaderboard (only times from 25 s to 60 min count)",
+      retry: false,
+    });
+    expect(describePuzzleFailure("puzzle9", "network", "en").message).toBe("Can't reach the leaderboard server");
+  });
+
   it("toPuzzleBody 는 ms 를 정수로 반올림한다", () => {
     expect(toPuzzleBody("a", 12_345.6)).toEqual({ nick: "a", ms: 12_346 });
   });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { frame } from "@/lib/frame";
+import { useLocale } from "@/lib/i18n/react";
 import { useStatus } from "@/lib/status-store";
 import type { BeanGame, GameResult } from "./game";
 import {
@@ -48,6 +49,7 @@ export function useGameLoop(game: BeanGame, loop: LoopState, refs: LoopRefs, han
   });
 
   const { timer, count, debug, zone } = refs;
+  const locale = useLocale();
   useEffect(() => {
     let raf = 0;
     let hint: HandHint | null = null;
@@ -64,10 +66,10 @@ export function useGameLoop(game: BeanGame, loop: LoopState, refs: LoopRefs, han
       input.detectCount = frame.detectCount;
       const out = stepGame(game, input, now, loop, h.onEvent);
 
-      const text = hudText(game, now);
+      const text = hudText(game, now, locale);
       if (timer.current) timer.current.textContent = text.timer;
       if (count.current) count.current.textContent = text.count;
-      if (debug?.current && useStatus.getState().showDebug) debug.current.textContent = debugText(game, input, loop);
+      if (debug?.current && useStatus.getState().showDebug) debug.current.textContent = debugText(game, input, loop, locale);
       // 경계 표시는 손이 보일 때만 고친다. 손이 가장자리에서 사라지면 마지막 접촉이 남아 어디서 나갔는지 보인다
       if (zone?.current && input.visible) {
         applyEdge(zone.current, edgeContact(game.layout.bounds, input.point, game.layout.grabR));
@@ -87,7 +89,7 @@ export function useGameLoop(game: BeanGame, loop: LoopState, refs: LoopRefs, han
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [game, loop, timer, count, debug, zone]);
+  }, [game, loop, timer, count, debug, zone, locale]);
 }
 
 /** 접촉 상태를 요소의 data-side 와 --edge 에 쓴다. 값이 같으면 건드리지 않는다 */

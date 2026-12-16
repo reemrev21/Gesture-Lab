@@ -51,4 +51,14 @@ describe("shareCard", () => {
     expect(shareCard(result("runner30"), null, DATE).footer).toBe("Gesture Lab · 022 Hand Runner · 2026.11.10");
     expect(shareCard(result("runner30"), null, new Date(2027, 0, 5)).footer).toBe("Gesture Lab · 022 Hand Runner · 2027.01.05");
   });
+
+  it("영어: 글·뱃지·날짜를 영어로", () => {
+    const card = shareCard(result("runnerEndless", { firstRecord: true }), null, DATE, "en");
+    expect(card.locale).toBe("en");
+    expect(card.mode).toBe("Endless Run");
+    expect(card.record).toBe("2,450 m");
+    expect(card.lines).toEqual(["Max combo 14", "Dodged 21 · Opened 6 · Crashed 2", "Bonus 3,400 pts"]);
+    expect(card.badge).toBe("FIRST RECORD");
+    expect(card.footer).toBe("Gesture Lab · 022 Hand Runner · Nov 10, 2026");
+  });
 });
