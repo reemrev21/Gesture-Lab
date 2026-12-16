@@ -42,3 +42,8 @@ next-env.d.ts
 
 # mediapipe 런타임/모델 (scripts/setup-mediapipe.mjs 가 생성)
 /public/mediapipe
+
+# 로컬 도구·캐시
+.superpowers/
+__pycache__/
+*.py[cod]

@@ -1,84 +1,188 @@
-# Gesture Lab
+<div align="center">
 
-웹캠으로 손을 추적해 마우스 없이 3D 오브젝트를 조작하는 실험 프로젝트.
+# 🖐️ Gesture Lab
 
-## 실행
+**마우스도 키보드도 없이, 웹캠 앞의 손짓만으로 화면을 다루는 실험실**
+
+브라우저에서 손가락 관절 21개를 실시간으로 따라가, 게임·체험·연구 17가지를 손으로 조작합니다.<br>
+설치할 것도, 서버로 보내는 영상도 없습니다.
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![three.js](https://img.shields.io/badge/three.js-r187-000?logo=three.js)](https://threejs.org/)
+[![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand_Landmarker-0097A7?logo=google)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
+[![Tests](https://img.shields.io/badge/tests-1,426_passing-brightgreen?logo=vitest)](./src/lib/gesture)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+
+**한국어** · [English](./README.en.md)
+
+### [**▶ 라이브 데모 열기**](https://gesture-lab-zeta.vercel.app/)
+
+<!-- TODO: 데모 GIF·영상 (예: docs/media/hero.gif, 가로 960px, 10초 안팎)
+<img src="docs/media/hero.gif" alt="손짓으로 과일을 베고, 지구본을 돌리고, 유물을 돌려 보는 장면" width="720">
+-->
+
+</div>
+
+---
+
+## ✨ 특징
+
+- **🎥 영상은 브라우저를 떠나지 않습니다.** 손 인식은 MediaPipe WASM으로 내 기기 안에서 돌아갑니다. 서버로 가는 것은 랭킹에 올릴 닉네임과 점수뿐입니다.
+- **🖐️ 손짓 17가지 실험.** 집게, 주먹, 편 손, 손날, 검지 찌르기, 두 손 벌리기 등을 게임 6개, 체험 6개, 연구 5개에 나눠 썼습니다.
+- **🧪 테스트로 다진 제스처 엔진.** React와 상관없는 순수 TypeScript 판정기(필터, 상태 머신, 특징 추출)를 Vitest 테스트 1,426개로 검증합니다.
+- **🌏 진짜 데이터.** NASA 위성사진 지구본, 미술관 오픈 액세스 명화, 국가유산청·스미스소니언의 3D 스캔 유물을 손으로 다룹니다.
+- **🏆 온라인 랭킹.** 게임 5개는 Upstash Redis로 공유 랭킹을 겨룹니다. 저장소가 없어도 게임은 그대로 됩니다.
+
+## 🧭 실험 목록
+
+| No. | 실험 | 분류 | 손짓 | 내용 |
+|:---:|---|:---:|---|---|
+| 001 | **손 추적 기초** | 🔬 Research | 집게 | 관절 21개 추적, 좌표 변환·떨림 보정 확인. 모든 실험의 바탕 |
+| 002 | **양손 측정기** | 🔬 Research | 양손 주먹 | 왼손·오른손 펀치를 따로 재고, 두 손이 뒤바뀌지 않는지 확인 |
+| 003 | **펀치 측정기** | 🔬 Research | 주먹 휘두르기 | 손 속도를 재서 "타격력(N)"과 등급으로 바꿈 |
+| 004 | **모니터 부수기** | 🎮 Game | 펀치 | 펀치 궤적으로 맞은 자리를, 타격력으로 파손 정도를 정함 · 🏆 |
+| 005 | **콩 옮기기** | 🎮 Game | 집게 | 콩을 집어 그릇에. 10알 타임어택 · 30초 챌린지 · 🏆 |
+| 006 | **쓸기와 뒤집기** | 🔬 Research | 편 손 쓸기, 손바닥 뒤집기 | 넘기려는 동작과 그냥 손을 옮긴 것을 이유와 함께 구분 |
+| 007 | **두 손 확대** | 🔬 Research | 양손 집게 | 두 손 사이 거리로 확대·축소, 인식이 흔들리는 거리 기록 |
+| 008 | **허공 그림판** 🚧 | ✨ Experience | 검지, 찌르기 | 허공에 선 긋기, 손끝을 멈춰 색 고르기, 두 손 그리기, PNG 저장 |
+| 009 | **명화 퍼즐** | 🎮 Game | 집게 (두 손) | 매 판 다른 명화를 조각 수를 골라 맞춤 · 🏆 |
+| 011 | **허공 조각실** | ✨ Experience | 두 손 감싸기 | 물레 위 점토를 부피를 지키며 빚고 GLB로 저장 |
+| 012 | **핑거 블레이드** | 🎮 Game | 검지 휘두르기, 편 손 | 빠르게 그을 때만 칼날이 됨. 연속으로 베면 피버 · 🏆 |
+| 013 | **허공 미술관** | ✨ Experience | 집게, 두 손 벌리기 | 명화 20점이 걸린 벽을 끌어 넘기고 확대해 감상 |
+| 014 | **손짓 지구본** | ✨ Experience | 편 손, 엄지·검지, 검지 | 위성사진 지구본을 돌리고 나라를 찍어 정보 보기 |
+| 015 | **제스처 탁구** | 🎮 Game | 손 = 라켓 | 휘두른 방향대로 톱스핀·백스핀이 걸리는 11점 경기 |
+| 016 | **입자 우주** | ✨ Experience | 편 손, 집게, 주먹 | 나선 은하를 휘젓고, 끌어모으고, 초신성으로 터뜨림 |
+| 017 | **허공 박물관** 🚧 | ✨ Experience | 집게, 두 손 벌리기 | 세계의 유물 12점(한국 5점)을 손으로 돌려 봄 |
+| 022 | **핸드 러너** | 🎮 Game | 손날 쳐내기·내려치기 | 손날로 레인을 옮기고 장벽을 엶. 30초 · 무한 러닝 · 🏆 |
+
+🚧 다듬는 중 · 🏆 온라인 랭킹 · 번호는 기록을 시작한 순서이고, 비어 있는 번호는 아직 준비 중인 실험입니다.
+
+<!-- TODO: 실험별 썸네일 GIF를 3열 격자로 넣으면 좋습니다 (docs/media/<slug>.gif). -->
+
+## 🚀 시작하기
+
+> 설치 없이 해 보려면 [라이브 데모](https://gesture-lab-zeta.vercel.app/)를 여세요.
 
 ```bash
+git clone https://github.com/reemrev21/Gesture-Lab.git
+cd Gesture-Lab
 pnpm install
-pnpm dev        # MediaPipe WASM/모델을 public/mediapipe 에 준비한 뒤 개발 서버 실행
+pnpm dev        # MediaPipe WASM과 손 모델을 public/mediapipe 에 준비한 뒤 개발 서버를 켭니다
 ```
 
-http://localhost:3000 → "카메라 켜기". 카메라는 HTTPS 또는 localhost 에서만 동작한다.
+http://localhost:3000 에서 실험을 고르고 **카메라 켜기**를 누르세요.
+
+- **필요한 것**: Node.js 20.9 이상, pnpm, 웹캠, WebGL2를 지원하는 최신 브라우저
+- 카메라는 **HTTPS나 localhost**에서만 켜집니다. 같은 와이파이의 휴대폰으로 열려면 HTTPS 터널(예: `vercel` 배포, `ngrok`)을 쓰세요.
+- 카메라에서 **50cm~1m** 떨어져 손 전체가 보이게 하면 가장 잘 잡힙니다. 역광은 피해 주세요.
+
+### 공통 단축키
 
 | 키 | 동작 |
 |---|---|
-| D | 디버그 오버레이 (손 뼈대, 활성 영역, 필터 전/후 커서) |
-| V | 카메라 영상 표시 |
-| 1 · 2 · R · M | 콩 옮기기: 방식 고르기 · 방식 바꾸기 · 소리 끄기 |
+| `D` | 디버그 오버레이 (손 뼈대, 활성 영역, 필터 전후 커서) |
+| `V` | 카메라 영상 보이기·숨기기 |
+| `R` · `M` · `H` | (대부분의 실험) 다시 시작 · 소리 · 사용법 숨기기 |
 
-## 구조
+실험마다 단축키가 더 있습니다. 시작 화면의 사용법을 확인하세요.
+
+## 🧠 동작 원리
+
+```mermaid
+flowchart LR
+    CAM["📷 getUserMedia<br/>(촬영 시각 포함)"] --> HL["MediaPipe<br/>Hand Landmarker<br/>(WASM · GPU, 안 되면 CPU)"]
+    HL --> PIPE
+
+    subgraph PIPE["pipeline · 순수 TypeScript"]
+        direction TB
+        MAP["좌표 매핑<br/>(거울 반전 · object-fit 보정)"] --> EURO["One Euro 필터<br/>(떨림 ↔ 지연)"]
+        EURO --> FEAT["특징 추출<br/>(pinch 비율 · 손 모양 · 속도)"]
+        FEAT --> SM["상태 머신<br/>집게 · 주먹 · 펀치 · 쓸기 · 찌르기 · 두 손"]
+    end
+
+    PIPE --> FRAME[("frame<br/>(매 프레임, React state 밖)")]
+    PIPE --> EV(["이벤트<br/>onPunch · 잡기/놓기 …"])
+    FRAME --> R3F["실험 화면<br/>R3F useFrame"]
+    FRAME --> DBG["DebugOverlay"]
+    FRAME --> HUD["Hud (250ms 폴링)"]
+    EV --> R3F
+```
+
+**제스처 판정의 핵심 아이디어**
+
+- **One Euro 필터** ([Casiez et al., CHI 2012](https://gery.casiez.net/1euro/)): 손이 느리면 떨림을 강하게 깎고, 빠르면 지연을 줄입니다. 커서가 "붙어 있는" 느낌의 바탕입니다.
+- **히스테리시스 상태 머신**: 집게는 잡을 때와 놓을 때의 문턱을 다르게 두고, 몇 프레임 연속으로 넘어야 상태를 바꿉니다. 손이 잠깐 사라져도 짧은 유예 시간 동안 잡은 상태를 유지합니다.
+- **의도 구분**: 쓸기는 *되돌림 → 느림 → 완만 → 비스듬 → 짧음* 순서로 걸러 "넘기려는 동작"만 남기고, 걸러진 동작은 이유를 화면에 남깁니다. 핑거 블레이드는 손가락 속도로 "옮기는 손"과 "베는 손"을 나눕니다.
+- **손바닥 폭을 자로 쓰기**: 웹캠 한 대로는 깊이를 알 수 없어서, 손바닥 폭으로 거리와 속도(m/s)를 어림합니다. 펀치의 "타격력"은 이 속도로 만든 연출용 추정치입니다.
+- **프레임 데이터는 React 밖에**: 30fps로 바뀌는 손 데이터를 React state에 넣지 않고 `frame`에 두어, 화면은 `useFrame`·rAF로 직접 읽습니다. 다시 그리기 폭주가 없습니다.
+
+## 🗂️ 프로젝트 구조
 
 ```
-/                 Archive (Game·Experience·Research 섹션으로 나눈 실험 목록)
+/                 Archive: Game·Experience·Research 섹션으로 나눈 실험 목록
 /lab/[slug]       실험 화면 (공개된 실험만 열림, 준비 중이면 404)
-
-camera → HandLandmarker → pipeline → frame(transient) ─┬─ 실험 화면 (R3F useFrame, rAF)
-        (촬영 시각 포함)   ├ 커서 매핑 + One Euro 필터   ├─ DebugOverlay (rAF)
-                          ├ pinch 비율 → 집게 잡기/놓기  └─ Hud (250ms 폴링)
-                          └ 주먹·속도·펀치 → punch-events (펀치 확정 시 구독자에게 알림)
 ```
 
-- `src/lib/gesture/` — React 와 무관한 순수 TS (필터, 좌표 매핑, 특징 추출, 펀치·집게 판정). 단위 테스트 있음.
-- `src/lib/vision/` — getUserMedia, MediaPipe 래퍼, 비디오 프레임 단위 인식 루프, `useHandTracking` 훅
-- `src/lib/frame.ts` — 매 프레임 데이터. **React state 에 넣지 않는다** (30fps 리렌더 방지)
-- `src/lib/config.ts` — 활성 영역, 커서 기준점, 필터 파라미터 등 튜닝 값
-- `src/lib/archive/` — Archive 목록(`experiments.ts`)과 썸네일용 손 포즈(`poses.ts`)
-- `src/lib/rank/` — 콩 옮기기 랭킹: 점수 부호화·제출 검증(`score.ts`), Upstash Redis sorted set 저장소(`store.ts`)
-- `src/lib/audio/` — WebAudio 로 합성한 효과음(`sfx.ts`), 공유 AudioContext
-- `src/app/api/` — Route Handler. 서버로 가는 것은 닉네임과 점수뿐, 카메라 영상은 브라우저를 떠나지 않는다
-- `src/components/archive/` — Archive 화면 (히어로 손 그림, 목록)
-- `src/components/lab/` — 모든 실험이 공유하는 틀 (시작 화면, 카메라, 상단 막대, 디버그)
-- `src/experiments/<slug>/` — 실험별 화면
+| 경로 | 내용 |
+|---|---|
+| `src/lib/gesture/` | React와 상관없는 순수 TS: 필터, 좌표 매핑, 특징 추출, 집게·주먹·펀치·쓸기·찌르기·두 손 판정 (단위 테스트 있음) |
+| `src/lib/vision/` | getUserMedia, MediaPipe 래퍼, 비디오 프레임 단위 인식 루프, `useHandTracking` 훅 |
+| `src/lib/pipeline.ts` · `frame.ts` | 인식 결과를 `frame`으로 바꾸는 파이프라인과, 매 프레임 데이터 (**React state에 넣지 않음**) |
+| `src/lib/config.ts` | 활성 영역, 커서 기준점, 필터 값 등 튜닝 값 |
+| `src/lib/archive/` | 실험 목록(`experiments.ts`)과 썸네일 손 포즈(`poses.ts`) |
+| `src/lib/rank/` · `src/lib/smash/` | 랭킹: 점수 부호화·제출 검증, Upstash Redis sorted set 저장소 |
+| `src/lib/audio/` | WebAudio로 합성한 효과음 (녹음 파일 없음) |
+| `src/app/api/` | Route Handler: 닉네임과 점수만 받습니다 |
+| `src/components/lab/` | 모든 실험이 함께 쓰는 틀: 시작 화면, 카메라, 상단 막대, 디버그 |
+| `src/experiments/<slug>/` | 실험별 화면과 게임 로직 |
+| `docs/superpowers/` | 실험마다 남긴 설계 문서(`specs/`)와 구현 계획(`plans/`) |
+| `scripts/` | MediaPipe 준비, 지구본·미술관·박물관 에셋을 받고 가공하는 스크립트 |
 
 ### 실험 추가하기
 
-1. `src/lib/archive/experiments.ts` 에 항목을 추가한다. `status: "planned"` 면 목록에만 보인다.
-2. `src/experiments/<slug>/` 에 화면 컴포넌트를 만든다 (`frame` 을 읽거나 `onPunch` 를 구독).
-3. `src/components/lab/ExperimentView.tsx` 에 slug 를 연결하고 `status: "live"` 로 바꾼다.
+1. `src/lib/archive/experiments.ts`에 항목을 추가합니다. `status: "planned"`면 목록에만 보입니다.
+2. `src/experiments/<slug>/`에 화면 컴포넌트를 만듭니다. `frame`을 읽거나 `onPunch`를 구독하면 됩니다.
+3. `src/components/lab/ExperimentView.tsx`에 slug를 연결하고 `status: "live"`로 바꿉니다.
 
-## 스크립트
+## 🛠️ 개발
 
-`pnpm test` · `pnpm typecheck` · `pnpm lint` · `pnpm build`
+```bash
+pnpm test        # Vitest 단위 테스트
+pnpm typecheck   # tsc --noEmit
+pnpm lint        # ESLint
+pnpm build       # 프로덕션 빌드
+```
 
-## 모니터 부수기 랭킹 저장소
+### 랭킹 저장소 (선택)
 
-`/api/smash/records` 는 Upstash Redis(Vercel Marketplace)에 기록을 저장한다. 환경 변수는 `vercel env pull` 로 받는다.
+모니터 부수기(`/api/smash/records`)와 콩 옮기기·명화 퍼즐·핑거 블레이드·핸드 러너(`/api/rank/[mode]`)의 랭킹은 Upstash Redis에 저장합니다.
 
-- `KV_REST_API_URL` · `KV_REST_API_TOKEN` (없으면 `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN`)
-- 둘 다 없으면 서버 메모리 저장소로 동작한다. 로컬 개발·테스트용이라 서버를 다시 켜면 랭킹이 사라진다.
+| 환경 변수 | 설명 |
+|---|---|
+| `KV_REST_API_URL` · `KV_REST_API_TOKEN` | Vercel Marketplace의 Upstash 연동이 넣어 주는 값 |
+| `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | 위 값이 없을 때 대신 읽음 |
 
-콩 옮기기의 `/api/rank/[mode]` 도 같은 저장소·같은 환경 변수를 쓴다. 로컬은 `vercel env pull .env.local` 로 받는다.
-환경 변수가 없으면 랭킹 API 가 503 을 돌려주고 게임은 그대로 된다. production 은 `bean:rank:*`, preview·로컬은
-`bean:dev:rank:*` 키를 써서 기록이 섞이지 않는다.
+- Vercel 프로젝트에 연결했다면 `vercel env pull .env.local`로 받습니다.
+- 환경 변수가 없으면 모니터 부수기는 서버 메모리에 저장하고(다시 켜면 사라짐), 나머지 랭킹 API는 503을 돌려줍니다. 어느 쪽이든 게임은 그대로 됩니다.
+- production은 `bean:rank:*`, preview·로컬은 `bean:dev:rank:*`처럼 키를 나눠 기록이 섞이지 않습니다.
 
-## 손짓 지구본 데이터
+### 에셋 다시 받기
 
-손짓 지구본(014)은 위성사진 지구본을 편 손으로 돌리고, 엄지·검지로 다가가고, 검지로 나라를 찍어 수도·인구·국교·대표 랜드마크를 본다.
+| 실험 | 명령 | 비고 |
+|---|---|---|
+| 손짓 지구본 | `python3 scripts/fetch-globe.py` | NASA Blue Marble, Natural Earth 국경 |
+| 허공 미술관 | `python3 scripts/fetch-gallery.py` | Met·Cleveland 오픈 액세스 |
+| 허공 박물관 | `python3 scripts/build-museum.py` | 원본 목록 `scripts/museum-sources.json`, Blender 4.x 필요 |
 
-- 국경: [Natural Earth](https://www.naturalearthdata.com/) 1:50m (퍼블릭 도메인) → `public/globe/borders.json`
-- 위성사진: NASA Blue Marble Next Generation (퍼블릭 도메인) → `public/globe/earth-8k.jpg` · `earth-4k.jpg`
-- 다시 받기: `python3 scripts/fetch-globe.py`
-- 나라 정보(수도·인구·국교·랜드마크)는 직접 정리한 데이터라 틀린 내용이 있을 수 있다. `src/experiments/gesture-globe/countries.ts` 한 파일만 고치면 된다.
+## 🗺️ 앞으로
 
-## 다음 단계
+- [ ] 손 랜드마크 녹화·재생 하네스: 임계값 튜닝, 회귀 테스트, 카메라 없이 보는 데모 모드
+- [ ] 허공 그림판(008), 허공 박물관(017) 다듬기
+- [ ] 영어 UI
 
-- [x] 펀치 측정기 (002): 주먹 판정, 손 속도, 타격력·등급
-- [x] 모니터 부수기 (004): 펀치 궤적으로 맞은 위치 판정, 타격력으로 파손 정도 결정, 온라인 랭킹
-- [x] 콩 옮기기 (005): 집게손으로 콩을 그릇에, 10알 타임어택 · 30초 챌린지, 공유 랭킹
+## 📜 라이선스와 출처
 
-- [x] Day 4–5: pinch(집기·끌기) 상태 머신 — 콩 옮기기에 적용
-- [x] 손바닥 펼침(정지 판정) 상태 머신 — 쓸기와 뒤집기 (006)
-- [x] Day 6: 스와이프 + 제스처 충돌 해소 — 쓸기와 뒤집기 (006)
-- [ ] Day 7: 두 손 줌
-- [ ] Day 8: 랜드마크 녹화/재생 하네스로 임계값 튜닝
+- 소스 코드: [MIT License](./LICENSE)
+- 명화, 3D 유물, 위성사진, 텍스처 등 `public/` 아래 에셋은 원작자·기관의 라이선스를 따릅니다. 전체 목록은 **[CREDITS.md](./CREDITS.md)**에 있습니다.
+- 손짓 지구본의 나라 정보는 직접 정리한 데이터라 틀린 내용이 있을 수 있습니다. `src/experiments/gesture-globe/countries.ts` 한 파일만 고치면 됩니다.
