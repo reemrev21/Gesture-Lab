@@ -11,7 +11,7 @@ There is nothing to install, and no video ever leaves your device.
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![three.js](https://img.shields.io/badge/three.js-r187-000?logo=three.js)](https://threejs.org/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand_Landmarker-0097A7?logo=google)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
-[![Tests](https://img.shields.io/badge/tests-1,426_passing-brightgreen?logo=vitest)](./src/lib/gesture)
+[![CI](https://github.com/reemrev21/Gesture-Lab/actions/workflows/ci.yml/badge.svg)](https://github.com/reemrev21/Gesture-Lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 [한국어](./README.md) · **English**
@@ -136,10 +136,12 @@ flowchart LR
 
 ```bash
 pnpm test        # Vitest
-pnpm typecheck   # tsc --noEmit
+pnpm typecheck   # next typegen && tsc --noEmit
 pnpm lint        # ESLint
 pnpm build       # production build
 ```
+
+GitHub Actions runs all four on every push and pull request ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)).
 
 ### Leaderboard store (optional)
 
@@ -161,6 +163,7 @@ Monitor Smash (`/api/smash/records`) and Bean Transfer, Masterpiece Puzzle, Fing
 | Gesture Globe | `python3 scripts/fetch-globe.py` | NASA Blue Marble, Natural Earth borders |
 | Air Gallery | `python3 scripts/fetch-gallery.py` | Met and Cleveland open access |
 | Air Museum | `python3 scripts/build-museum.py` | Sources in `scripts/museum-sources.json`, needs Blender 4.x |
+| Link preview (OG) fonts | `python3 scripts/build-og-fonts.py` | Writes Korean font subsets to `assets/og/`, needs fonttools. A test flags any title glyph that is missing |
 
 ## 🗺️ Roadmap
 

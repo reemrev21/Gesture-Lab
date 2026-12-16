@@ -11,7 +11,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![three.js](https://img.shields.io/badge/three.js-r187-000?logo=three.js)](https://threejs.org/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand_Landmarker-0097A7?logo=google)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
-[![Tests](https://img.shields.io/badge/tests-1,426_passing-brightgreen?logo=vitest)](./src/lib/gesture)
+[![CI](https://github.com/reemrev21/Gesture-Lab/actions/workflows/ci.yml/badge.svg)](https://github.com/reemrev21/Gesture-Lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 **한국어** · [English](./README.en.md)
@@ -143,10 +143,12 @@ flowchart LR
 
 ```bash
 pnpm test        # Vitest 단위 테스트
-pnpm typecheck   # tsc --noEmit
+pnpm typecheck   # next typegen && tsc --noEmit
 pnpm lint        # ESLint
 pnpm build       # 프로덕션 빌드
 ```
+
+push·PR마다 GitHub Actions가 이 네 가지를 차례로 돌립니다 ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)).
 
 ### 랭킹 저장소 (선택)
 
@@ -168,6 +170,7 @@ pnpm build       # 프로덕션 빌드
 | 손짓 지구본 | `python3 scripts/fetch-globe.py` | NASA Blue Marble, Natural Earth 국경 |
 | 허공 미술관 | `python3 scripts/fetch-gallery.py` | Met·Cleveland 오픈 액세스 |
 | 허공 박물관 | `python3 scripts/build-museum.py` | 원본 목록 `scripts/museum-sources.json`, Blender 4.x 필요 |
+| 링크 미리보기(OG) 글꼴 | `python3 scripts/build-og-fonts.py` | 한글 부분 폰트를 `assets/og/`에 만듦, fonttools 필요. 새 실험 제목에 없는 글자가 있으면 테스트가 알려 줌 |
 
 ## 🗺️ 앞으로
 

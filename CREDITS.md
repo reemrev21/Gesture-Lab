@@ -77,7 +77,8 @@ Gesture Lab의 **소스 코드**는 [MIT License](./LICENSE)를 따릅니다.
 
 ## 글꼴 · Fonts
 
-[`next/font/google`](https://nextjs.org/docs/app/api-reference/components/font)으로 불러오며, 저장소에는 넣지 않았습니다.
+사이트에서는 [`next/font/google`](https://nextjs.org/docs/app/api-reference/components/font)으로 불러오며, 저장소에는 넣지 않았습니다.
+링크 미리보기(OG) 이미지용으로만 두 글꼴의 부분 폰트(subset)를 `assets/og/`에 두었고, 라이선스 전문도 함께 넣었습니다(`OFL-*.txt`). Hahmlet은 굵기 600으로 고정했습니다. IBM Plex Sans KR은 OFL의 예약 글꼴 이름("Plex")을 수정본에 쓸 수 없어서, 부분 폰트의 이름을 "Gesture Lab OG Sans"로 바꿨습니다.
 
 - [Hahmlet](https://fonts.google.com/specimen/Hahmlet): SIL Open Font License 1.1
 - [IBM Plex Sans KR](https://fonts.google.com/specimen/IBM+Plex+Sans+KR): SIL Open Font License 1.1
