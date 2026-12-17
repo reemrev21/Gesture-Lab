@@ -274,6 +274,45 @@ a.plate:hover .plateGlyph {
   border-radius: 50%;
 }
 
+/* ---------- 문의 ---------- */
+
+.contact {
+  margin-top: clamp(64px, 10vh, 112px);
+  padding: clamp(32px, 5vh, 48px) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.contactTitle {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.contactBody {
+  max-width: 34em;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+.contactLink {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 17px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 0.2s;
+}
+
+.contactLink:hover,
+.contactLink:focus-visible {
+  text-decoration-color: currentColor;
+}
+
 .footer {
   padding: 24px 0 40px;
   border-top: 1px solid var(--rule);
