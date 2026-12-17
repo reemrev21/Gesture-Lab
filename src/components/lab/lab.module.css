@@ -209,6 +209,18 @@
   margin-right: 8px;
 }
 
+/* 실험 중 페이지 제목. 시작할 때 코드로 포커스를 받는 자리라 외곽선은 그리지 않는다 */
+.barHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: inherit;
+}
+
+.barHeading:focus {
+  outline: none;
+}
+
 .toggles {
   display: flex;
   gap: 6px;

@@ -85,7 +85,8 @@
   padding: clamp(72px, 12vh, 140px) var(--gutter) 40px 8px;
   color: var(--level-2);
   font-family: var(--body);
-  opacity: 0.45;
+  /* 평소에도 작은 글자가 읽히게(--muted 기준 대비 4.5:1 이상) 너무 흐리게 두지 않는다 */
+  opacity: 0.8;
   transition: opacity 0.4s;
 }
 
@@ -139,7 +140,7 @@
 
 .foot {
   margin-top: auto;
-  color: var(--level-0);
+  color: var(--muted);
   font-size: 12px;
   letter-spacing: 0.02em;
   line-height: 1.7;
@@ -223,7 +224,7 @@
   margin: 0;
   padding: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   list-style: none;

@@ -234,6 +234,8 @@ export class GlassRenderer {
   private disposed = false;
   private readonly locale: Locale;
   private readonly hpFmt: Intl.NumberFormat;
+  /** 동작 줄이기 설정: 흔들림과 화면 전체 번쩍임을 끈다 */
+  private readonly reduceMotion: boolean;
 
   constructor(opts: GlassRendererOptions) {
     this.locale = opts.locale ?? "ko";
@@ -242,6 +244,7 @@ export class GlassRenderer {
     this.fx = opts.fx;
     this.shakeEl = opts.shake;
     this.rng = opts.rng ?? Math.random;
+    this.reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     this.sg = this.screen.getContext("2d");
     this.fg = this.fx.getContext("2d");
 
@@ -442,8 +445,10 @@ export class GlassRenderer {
     this.clearMarks();
     this.blots = [];
     this.lines = [];
-    pushCapped(this.flashes, { x: 0, y: 0, r: 0, t: 0, max: 0.35, full: true }, MAX_FLASHES);
-    this.fxFlash = { t: 0, max: 0.35 };
+    if (!this.reduceMotion) {
+      pushCapped(this.flashes, { x: 0, y: 0, r: 0, t: 0, max: 0.35, full: true }, MAX_FLASHES);
+      this.fxFlash = { t: 0, max: 0.35 };
+    }
     this.shakePx = COLLAPSE_SHAKE_PX;
     this.dust(x, y, 160, 1.6);
   }
@@ -687,6 +692,10 @@ export class GlassRenderer {
   /* ------------------------------------------------------------ 갱신 */
 
   private updateShake(dt: number): void {
+    if (this.reduceMotion) {
+      this.shakePx = 0;
+      return;
+    }
     if (this.shakePx > 0.3) {
       const s = this.shakePx;
       const tx = this.rand(-1, 1) * s;

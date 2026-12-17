@@ -229,7 +229,7 @@
   top: calc(100% + 8px);
   left: 50%;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   transform: translateX(-50%);
 }
@@ -260,7 +260,7 @@
   top: -0.8em;
   left: 16px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -550,7 +550,7 @@
   top: -2px;
   left: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 

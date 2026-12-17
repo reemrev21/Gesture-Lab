@@ -85,7 +85,7 @@ function PlateContent({ experiment: e, locale }: { experiment: Experiment; local
       <div className={styles.plateMeta}>
         <span className={styles.plateNo}>{e.no}</span>
       </div>
-      <h3 className={styles.plateTitle}>{e.title}</h3>
+      <h4 className={styles.plateTitle}>{e.title}</h4>
       <p className={styles.plateSummary}>{e.summary}</p>
       <p className={styles.plateState} data-live={(live && !e.wip) || undefined} data-wip={(live && e.wip) || undefined}>
         {!live ? t.planned : (e.wip ?? t.live)}

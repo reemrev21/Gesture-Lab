@@ -487,9 +487,9 @@
   color: var(--line);
   font: inherit;
   font-size: 16px;
-  outline: none;
 }
 
+/* 테두리만 밝히면 1px 차이라 잘 안 보인다. 전역 :focus-visible 외곽선도 함께 그린다 */
 .nickInput:focus {
   border-color: var(--line);
 }

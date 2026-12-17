@@ -16,7 +16,7 @@ export function LocaleSwitch({ className }: { className?: string }) {
   const base = stripLocale(pathname ?? "/");
   const others = LOCALES.filter((l) => l !== locale);
   return (
-    <nav className={`${styles.switch} ${className ?? ""}`} aria-label="Language">
+    <nav className={`${styles.switch} ${className ?? ""}`} aria-label={SWITCH_TEXT[locale].label}>
       {others.map((l) => (
         <a key={l} href={localePath(l, base)} hrefLang={l} lang={l} className={styles.switchLink}>
           {LOCALE_NAME[l]}
@@ -25,6 +25,11 @@ export function LocaleSwitch({ className }: { className?: string }) {
     </nav>
   );
 }
+
+const SWITCH_TEXT = defineText({
+  ko: { label: "언어" },
+  en: { label: "Language" },
+});
 
 const HINT_TEXT = defineText({
   ko: { go: "이 페이지는 한국어로도 볼 수 있어요 →", close: "닫기" },

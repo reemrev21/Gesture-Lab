@@ -38,6 +38,7 @@ const TEXT = defineText({
 /** 모든 실험이 공유하는 틀: 시작 화면, 카메라·인식, 상단 막대, 디버그 오버레이. experiment 는 페이지 언어로 바꾼 것 */
 export function ExperimentShell({ experiment }: { experiment: Experiment }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState(0);
   const status = useStatus((s) => s.status);
   const error = useStatus((s) => s.error);
@@ -53,6 +54,13 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
     useStatus.getState().setShowDebug(experiment.defaults?.debug ?? false);
     useStatus.getState().setCursorAnchor(experiment.defaults?.cursorAnchor ?? config.cursorAnchor);
   }, [experiment]);
+
+  // 시작하면 시작 화면(누른 버튼 포함)이 사라져 포커스가 body 로 떨어진다. 실험 제목으로 옮겨 스크린리더가 읽게 한다
+  useEffect(() => {
+    if (!running) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) headingRef.current?.focus();
+  }, [running]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -86,8 +94,10 @@ export function ExperimentShell({ experiment }: { experiment: Experiment }) {
             <Link href={home} className={styles.back}>
               Archive
             </Link>
-            <span className={styles.barNo}>{experiment.no}</span>
-            <span>{experiment.title}</span>
+            <h1 ref={headingRef} className={styles.barHeading} tabIndex={-1}>
+              <span className={styles.barNo}>{experiment.no}</span>
+              <span>{experiment.title}</span>
+            </h1>
           </div>
           <div className={styles.toggles}>
             <button type="button" className={styles.toggle} aria-pressed={showDebug} onClick={() => useStatus.getState().toggleDebug()}>
