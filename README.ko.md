@@ -188,6 +188,6 @@ push·PR마다 GitHub Actions가 이 네 가지를 차례로 돌립니다 ([`.gi
 - 명화, 3D 유물, 위성사진, 텍스처 등 `public/` 아래 에셋은 원작자·기관의 라이선스를 따릅니다. 전체 목록은 [**CREDITS.md**](./CREDITS.md)에 있습니다.
 - 손짓 지구본의 나라 정보는 직접 정리한 데이터라 틀린 내용이 있을 수 있습니다. `src/experiments/gesture-globe/countries.ts`(영어는 `countries.en.ts`)를 고치면 됩니다.
 
-## 📮 문의
+## 📮 협업 및 문의
 
 협업, 전시, 브랜드 체험 등 문의는 [**reemrev21@gmail.com**](mailto:reemrev21@gmail.com)으로 보내 주세요. 새로운 실험 아이디어도 반갑습니다.
