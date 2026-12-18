@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { ReactNode } from "react";
 import "@/app/globals.css";
 import type { Locale } from "@/lib/i18n";
@@ -10,6 +11,8 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
     <html lang={locale} className={fontVariables}>
       <body>
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
+        {/* Vercel Web Analytics: 배포 환경에서만 방문을 보낸다(로컬 개발 중엔 디버그 로그만) */}
+        <Analytics />
       </body>
     </html>
   );
