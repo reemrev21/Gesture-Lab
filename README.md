@@ -1,24 +1,12 @@
-<div align="center" id="english">
+<div id="english"></div>
 
-# 🖐️ Gesture Lab
+# Gesture Lab
 
-**A browser lab for controlling the screen with hand gestures, using only a webcam. No mouse, no keyboard.**
+**Pinch your fingers in front of a webcam to pick up a virtual bean. Then try the other 16 experiments.**
 
-It tracks 21 hand landmarks in real time and lets you play 17 games, experiences and research prototypes with your hands.<br>
-There is nothing to install, and no video ever leaves your device.
+Gesture Lab tracks 21 hand landmarks in real time and turns them into games, experiences and research prototypes you control with your hands—no mouse, no keyboard, and nothing to install. The video is processed on your device and never leaves the browser.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![three.js](https://img.shields.io/badge/three.js-r187-000?logo=three.js)](https://threejs.org/)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-Hand_Landmarker-0097A7?logo=google)](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
-[![CI](https://github.com/reemrev21/Gesture-Lab/actions/workflows/ci.yml/badge.svg)](https://github.com/reemrev21/Gesture-Lab/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-
-<a href="https://gesture-lab-zeta.vercel.app/en"><img alt="Live demo" src="https://img.shields.io/badge/Live%20demo-gesture--lab--zeta.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white"></a>
-
-<sub><b>English</b> · <a href="#korean">한국어</a></sub>
-
-</div>
+[Try Gesture Lab](https://gesture-lab-zeta.vercel.app/en) · [한국어](#korean)
 
 ---
 
@@ -81,6 +69,12 @@ Open http://localhost:3000, pick an experiment and press **Turn on camera**.
 | `R` · `M` · `H` | (most experiments) Restart · Sound · Hide the how-to |
 
 ## 🧠 How it works
+
+### From hand landmarks to a pinch
+
+MediaPipe Hand Landmarker returns 21 landmarks for each hand. The pipeline picks the primary hand, mirrors the coordinates to match the camera view, corrects for `object-fit: cover`, and uses the midpoint between the thumb and index fingertips as the pinch point. A One Euro filter smooths that point without making fast movement feel delayed.
+
+A pinch is not a fixed pixel distance. The code divides the thumb-to-index distance by the larger of the palm’s length and width, so moving your hand closer to or farther from the camera does not by itself change what counts as closed. By default, the state machine grabs when that ratio stays below `0.25` for two consecutive frames and releases only after it rises above `0.40`; the gap between the thresholds prevents flicker. If the hand briefly disappears while holding something, the grab survives for 300 ms before it is released as lost. Individual experiments can tune these values.
 
 ```mermaid
 flowchart LR
@@ -183,20 +177,15 @@ For collaborations, installations, brand experiences or other inquiries, email *
 
 ---
 
-<div align="center" id="korean">
+<div id="korean"></div>
 
-# 🖐️ Gesture Lab · 한국어
+# Gesture Lab · 한국어
 
-**마우스도 키보드도 없이, 웹캠 앞의 손짓만으로 화면을 다루는 실험실**
+**웹캠 앞에서 손가락을 오므려 가상의 콩을 집어 보세요. 나머지 실험 16가지도 손으로만 조작합니다.**
 
-브라우저에서 손가락 관절 21개를 실시간으로 따라가, 게임·체험·연구 17가지를 손으로 조작합니다.<br>
-설치할 것도, 서버로 보내는 영상도 없습니다.
+Gesture Lab은 손가락 관절 21개를 실시간으로 따라가 게임·체험·연구 프로토타입의 입력으로 바꿉니다. 마우스도 키보드도, 설치할 것도 없습니다. 영상은 기기 안에서 처리되며 브라우저를 떠나지 않습니다.
 
-<a href="https://gesture-lab-zeta.vercel.app/ko"><img alt="라이브 데모" src="https://img.shields.io/badge/%EB%9D%BC%EC%9D%B4%EB%B8%8C%20%EB%8D%B0%EB%AA%A8-gesture--lab--zeta.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white"></a>
-
-<sub><a href="#english">English</a> · <b>한국어</b></sub>
-
-</div>
+[Gesture Lab 해보기](https://gesture-lab-zeta.vercel.app/ko) · [English](#english)
 
 ---
 
@@ -261,6 +250,12 @@ http://localhost:3000/ko 에서 실험을 고르고 **카메라 켜기**를 누�
 실험마다 단축키가 더 있습니다. 시작 화면의 사용법을 확인하세요.
 
 ## 🧠 동작 원리
+
+### 손 랜드마크에서 집게 입력으로
+
+MediaPipe Hand Landmarker가 손마다 관절 21개의 좌표를 돌려줍니다. 파이프라인은 주 사용 손을 고르고, 카메라 화면에 맞게 좌표를 좌우 반전한 뒤 `object-fit: cover`로 잘리는 영역을 보정합니다. 집는 지점은 엄지 끝과 검지 끝의 중점이며, One Euro 필터로 떨림을 줄이되 빠른 움직임이 늦게 따라오지 않게 합니다.
+
+집게 판정은 고정된 픽셀 거리가 아닙니다. 엄지 끝과 검지 끝 사이의 거리를 손바닥 길이와 폭 중 더 큰 값으로 나눈 비율을 쓰므로, 손을 카메라에 가까이 대거나 멀리 두는 것만으로 닫힘 기준이 바뀌지 않습니다. 기본값에서는 이 비율이 `0.25` 아래로 두 프레임 연속 유지되면 잡고, `0.40` 위로 올라가야 놓습니다. 두 문턱 사이의 간격이 깜빡임을 막습니다. 무언가를 들고 있는 동안 손이 잠깐 사라지면 300ms까지 잡은 상태를 유지한 뒤 놓친 것으로 처리합니다. 실험마다 이 값은 조정할 수 있습니다.
 
 ```mermaid
 flowchart LR
