@@ -96,8 +96,8 @@ describe("describeScore / isRankMode", () => {
   });
 
   it("describeScore", () => {
-    expect(describeScore("time10", 23_410)).toBe("23.41초");
-    expect(describeScore("count30", encodeCount30(14, 25_300))).toBe("14알");
+    expect(describeScore("time10", 23_410, "ko")).toBe("23.41초");
+    expect(describeScore("count30", encodeCount30(14, 25_300), "ko")).toBe("14알");
   });
 
   it("isRankMode", () => {
@@ -120,14 +120,14 @@ describe("명화 퍼즐 방식", () => {
   });
 
   it("퍼즐 기록은 분·초로 읽는다", () => {
-    expect(describeScore("puzzle9", 48_200)).toBe("48.20초");
-    expect(describeScore("puzzle25", 192_370)).toBe("3분 12.37초");
-    expect(describeScore("puzzle25", 61_050)).toBe("1분 01.05초");
+    expect(describeScore("puzzle9", 48_200, "ko")).toBe("48.20초");
+    expect(describeScore("puzzle25", 192_370, "ko")).toBe("3분 12.37초");
+    expect(describeScore("puzzle25", 61_050, "ko")).toBe("1분 01.05초");
   });
 
   it("콩 방식 표기는 그대로다", () => {
-    expect(describeScore("time10", 23_410)).toBe("23.41초");
-    expect(describeScore("time10", 75_000)).toBe("75.00초");
+    expect(describeScore("time10", 23_410, "ko")).toBe("23.41초");
+    expect(describeScore("time10", 75_000, "ko")).toBe("75.00초");
   });
 
   it("isRankMode 는 퍼즐 방식을 받는다", () => {
@@ -154,8 +154,8 @@ describe("핑거 블레이드 (blade)", () => {
   });
 
   it("describeScore 는 천 단위 쉼표와 '점'", () => {
-    expect(describeScore("blade", 1234)).toBe("1,234점");
-    expect(describeScore("blade", 7)).toBe("7점");
+    expect(describeScore("blade", 1234, "ko")).toBe("1,234점");
+    expect(describeScore("blade", 7, "ko")).toBe("7점");
   });
 });
 
@@ -187,7 +187,7 @@ describe("핸드 러너 (runner)", () => {
   });
 
   it("describeScore: 챌린지는 점, 무한은 m", () => {
-    expect(describeScore("runner30", 12850)).toBe("12,850점");
-    expect(describeScore("runnerEndless", 2450)).toBe("2,450m");
+    expect(describeScore("runner30", 12850, "ko")).toBe("12,850점");
+    expect(describeScore("runnerEndless", 2450, "ko")).toBe("2,450m");
   });
 });

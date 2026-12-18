@@ -1,5 +1,5 @@
 import type { ExperimentGlyph } from "@/lib/archive/experiments";
-import type { Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 import { DECK_EN } from "./deck.en";
 
 /**
@@ -60,7 +60,7 @@ const FACE: Record<Locale, { front: string; back: string }> = {
 };
 
 /** 지금 보이는 면 */
-export function faceOf(angle: number, locale: Locale = "ko"): string {
+export function faceOf(angle: number, locale: Locale = DEFAULT_LOCALE): string {
   const a = ((angle % 360) + 360) % 360;
   return a > 90 && a < 270 ? FACE[locale].back : FACE[locale].front;
 }

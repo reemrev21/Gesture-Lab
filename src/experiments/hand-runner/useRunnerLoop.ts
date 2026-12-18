@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { isTypingTarget } from "@/components/lab/keys";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
-import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/react";
 import { RunClock, type ClockPhase } from "@/lib/runner/clock";
 import type { RunnerAction, RunnerEvent, RunnerGame, RunnerResult } from "@/lib/runner/game";
@@ -48,7 +48,7 @@ const TEXT = defineText({
 });
 
 /** HUD 에 쓰는 글자 */
-export function hudText(game: RunnerGame, locale: Locale = "ko"): { primary: string; score: string; combo: string } {
+export function hudText(game: RunnerGame, locale: Locale = DEFAULT_LOCALE): { primary: string; score: string; combo: string } {
   const t = TEXT[locale];
   const num = (v: number) => v.toLocaleString(INTL_LOCALE[locale]);
   const combo = game.combo > 0 ? t.combo(game.combo, game.mult) : "";

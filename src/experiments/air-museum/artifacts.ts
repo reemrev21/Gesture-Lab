@@ -7,7 +7,7 @@
  * 모델 파일은 scripts/build-museum.py 가 만든다.
  */
 
-import type { Locale, Localized } from "@/lib/i18n";
+import { DEFAULT_LOCALE, type Locale, type Localized } from "@/lib/i18n";
 import { ARTIFACTS_EN } from "./artifacts.en";
 
 export type License = "CC0" | "PDM" | "CC BY 4.0" | "KOGL-1";
@@ -66,7 +66,7 @@ const SOURCE_NAME_EN: Record<string, string> = {
   국립중앙박물관: "National Museum of Korea",
 };
 
-export function creditLine(a: Artifact, locale: Locale = "ko"): string {
+export function creditLine(a: Artifact, locale: Locale = DEFAULT_LOCALE): string {
   if (locale === "en") return `3D model: ${SOURCE_NAME_EN[a.source.name] ?? a.source.name}, ${LICENSE_LABEL.en[a.license]}`;
   return `3D 모델: ${a.source.name}, ${LICENSE_LABEL.ko[a.license]}`;
 }

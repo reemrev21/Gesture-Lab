@@ -1,4 +1,4 @@
-import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
 import { describeScore } from "@/lib/rank/score";
 import { MODE_LABEL } from "@/lib/rank/types";
 import type { RunnerResult } from "@/lib/runner/game";
@@ -39,7 +39,7 @@ const TEXT = defineText({
 });
 
 /** 이미지에 들어갈 글. nick 은 랭킹에 올렸을 때만 넘긴다 */
-export function shareCard(result: RunnerResult, nick: string | null, date: Date, locale: Locale = "ko"): ShareCard {
+export function shareCard(result: RunnerResult, nick: string | null, date: Date, locale: Locale = DEFAULT_LOCALE): ShareCard {
   const t = TEXT[locale];
   const { tally } = result;
   const lines = [t.combo(result.maxCombo), t.tally(tally.dodged, tally.opened, tally.crashed)];

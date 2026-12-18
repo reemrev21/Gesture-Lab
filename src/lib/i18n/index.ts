@@ -1,6 +1,6 @@
 /**
- * 다국어 공통. 언어마다 주소 접두사가 있다 (/ko/lab/air-draw, /en/lab/air-draw).
- * "/" 는 ENTRY_LOCALE(영어)로, 접두사 없는 옛 한국어 주소(/lab/...)는 /ko 로 보낸다 (next.config.ts redirects).
+ * 다국어 공통. 언어마다 주소 접두사가 있다 (/en/lab/air-draw, /ko/lab/air-draw). 영어가 먼저다.
+ * "/" 는 DEFAULT_LOCALE(영어)로, 접두사 없는 옛 한국어 주소(/lab/...)는 /ko 로 보낸다 (next.config.ts redirects).
  *
  * 문구는 쓰는 곳 가까이에 언어별로 둔다:
  *   const TEXT = defineText({ ko: { start: "시작" }, en: { start: "Start" } });
@@ -9,12 +9,10 @@
  * defineText 는 en 이 ko 와 같은 모양(같은 키, 같은 함수 꼴)인지 타입으로 확인한다.
  */
 
-export const LOCALES = ["ko", "en"] as const;
+export const LOCALES = ["en", "ko"] as const;
 export type Locale = (typeof LOCALES)[number];
-/** 문구의 원본 언어. 언어를 모를 때(인자를 안 줬을 때 등) 쓴다 */
-export const DEFAULT_LOCALE: Locale = "ko";
-/** "/" 로 들어온 방문자를 보내는 언어. hreflang x-default 도 이 언어다 */
-export const ENTRY_LOCALE: Locale = "en";
+/** 언어를 모를 때(인자를 안 줬을 때, API 에 lang 이 없을 때 등) 쓰는 언어. "/" 로 들어온 방문자를 보내는 언어이자 hreflang x-default 다 */
+export const DEFAULT_LOCALE: Locale = "en";
 
 export type Localized<T> = Record<Locale, T>;
 
@@ -58,7 +56,7 @@ export function languageAlternates(path: string, locale: Locale) {
     canonical: localePath(locale, path),
     languages: {
       ...Object.fromEntries(LOCALES.map((l) => [l, localePath(l, path)])),
-      "x-default": localePath(ENTRY_LOCALE, path),
+      "x-default": localePath(DEFAULT_LOCALE, path),
     },
   };
 }

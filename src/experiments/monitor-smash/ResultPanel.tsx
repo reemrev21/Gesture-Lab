@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
 import { useLocale, useText } from "@/lib/i18n/react";
 import { NICKNAME_MAX, normalizeNickname, type LeaderboardEntry } from "@/lib/smash/record";
 import type { RunSummary } from "@/lib/smash/run";
@@ -69,7 +69,7 @@ const secFmt = {
 };
 
 /** 기록 시간 표기: `12.34초` (영어는 `12.34s`) */
-export function formatSeconds(ms: number, locale: Locale = "ko"): string {
+export function formatSeconds(ms: number, locale: Locale = DEFAULT_LOCALE): string {
   return TEXT[locale].seconds(secFmt[locale].format(Number.isFinite(ms) ? Math.max(0, ms) / 1000 : 0));
 }
 

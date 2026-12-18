@@ -3,7 +3,7 @@ import { composeForExport, fileNameFor } from "./export";
 
 describe("fileNameFor", () => {
   it("로컬 시각으로 이름을 만든다", () => {
-    expect(fileNameFor(new Date(2026, 10, 6, 9, 5, 3))).toBe("허공그림판-20261106-090503.png");
+    expect(fileNameFor(new Date(2026, 10, 6, 9, 5, 3), "ko")).toBe("허공그림판-20261106-090503.png");
   });
 
   it("영어 이름", () => {
@@ -11,7 +11,7 @@ describe("fileNameFor", () => {
   });
 
   it("자정 직전", () => {
-    expect(fileNameFor(new Date(2026, 0, 1, 23, 59, 59))).toBe("허공그림판-20260101-235959.png");
+    expect(fileNameFor(new Date(2026, 0, 1, 23, 59, 59), "ko")).toBe("허공그림판-20260101-235959.png");
   });
 });
 

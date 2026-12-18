@@ -1,7 +1,7 @@
 import { PinchTracker, type PinchOptions, type PinchReleaseReason } from "@/lib/gesture/pinch";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import type { HandReadings } from "./hands";
 
 export interface GestureSettings {
@@ -68,7 +68,7 @@ const JUDGMENT_TEXT = defineText({
   },
 });
 
-export function formatJudgment(j: TapJudgment, locale: Locale = "ko"): string {
+export function formatJudgment(j: TapJudgment, locale: Locale = DEFAULT_LOCALE): string {
   const t = JUDGMENT_TEXT[locale];
   if (j.ok) return `${t.tap} · ${Math.round(j.ms)}ms · ${j.move.toFixed(2)}`;
   switch (j.reason) {

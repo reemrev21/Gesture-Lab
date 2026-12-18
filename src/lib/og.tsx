@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExperimentGlyph } from "./archive/experiments";
 import { FINGERTIPS, HAND_CONNECTIONS, POSES, POSE_VIEWBOX } from "./archive/poses";
-import { defineText, type Locale } from "./i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "./i18n";
 import { SITE_HOST } from "./site";
 
 /**
@@ -93,7 +93,7 @@ const FRAME_TEXT = defineText({
 });
 
 /** 모든 OG 이미지에 깔리는 틀: 위쪽 머리말, 아래쪽 주소 */
-export function OgFrame({ eyebrow, locale = "ko", children }: { eyebrow: string; locale?: Locale; children: React.ReactNode }) {
+export function OgFrame({ eyebrow, locale = DEFAULT_LOCALE, children }: { eyebrow: string; locale?: Locale; children: React.ReactNode }) {
   return (
     <div
       style={{

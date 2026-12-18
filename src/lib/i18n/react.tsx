@@ -19,7 +19,7 @@ export function useText<T>(text: Localized<T>): T {
   return text[useContext(LocaleContext)];
 }
 
-/** 한국어 기준 경로 → 지금 언어의 주소 */
+/** 언어와 상관없는 경로("/lab/x") → 지금 언어의 주소 */
 export function useLocalePath(): (path: string) => string {
   const locale = useContext(LocaleContext);
   return (path) => localePath(locale, path);

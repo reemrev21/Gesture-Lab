@@ -1,5 +1,5 @@
 import { DEFAULT_PUNCH_OPTIONS, powerFromSpeed } from "../gesture/punch";
-import { defineText, type Locale } from "../i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "../i18n";
 import { RULES_VERSION } from "./damage";
 
 // 서버(Route Handler)와 클라이언트(전송 전 확인)가 함께 쓴다. window·Node 전용 API 금지.
@@ -73,7 +73,7 @@ export const RECORD_ERROR = defineText({
   },
 });
 
-export function validateRecord(body: unknown, locale: Locale = "ko"): Validation {
+export function validateRecord(body: unknown, locale: Locale = DEFAULT_LOCALE): Validation {
   const t = RECORD_ERROR[locale];
   const fail = (error: string): Validation => ({ ok: false, error });
   if (typeof body !== "object" || body === null || Array.isArray(body)) {

@@ -1,5 +1,5 @@
 import type { Vec2 } from "@/lib/gesture/types";
-import type { Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 
 export type Tool = "pen" | "eraser";
 
@@ -117,7 +117,7 @@ export class PaletteModel {
 
   constructor(opts: { clearConfirmS?: number; locale?: Locale } = {}) {
     this.clearConfirmS = opts.clearConfirmS ?? 2;
-    this.locale = opts.locale ?? "ko";
+    this.locale = opts.locale ?? DEFAULT_LOCALE;
   }
 
   get selected(): number {

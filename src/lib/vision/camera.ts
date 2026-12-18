@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { defineText, type Locale } from "../i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "../i18n";
 
 export type CameraFailure = "insecure" | "unsupported" | "denied" | "missing" | "busy" | "overconstrained" | "other";
 
@@ -57,7 +57,7 @@ export class CameraError extends Error {
     readonly reason: CameraFailure,
     readonly detail = "",
   ) {
-    super(TEXT.ko[reason](detail));
+    super(TEXT[DEFAULT_LOCALE][reason](detail));
   }
 
   /** 화면에 보여 줄 문장 */

@@ -46,14 +46,14 @@ describe("핸드 러너 랭킹 본문", () => {
   });
 
   it("describeFailure: invalid 는 재시도 없음 + 방식별 문구, 그 밖은 '랭킹 서버에 연결할 수 없어요' + 재시도", () => {
-    const challenge = describeFailure("runner30", "invalid");
-    const endless = describeFailure("runnerEndless", "invalid");
+    const challenge = describeFailure("runner30", "invalid", "ko");
+    const endless = describeFailure("runnerEndless", "invalid", "ko");
     expect(challenge.retry).toBe(false);
     expect(endless.retry).toBe(false);
     expect(challenge.message).toContain("1점");
     expect(endless.message).toContain("1m");
     for (const reason of ["network", "unavailable"] as const) {
-      expect(describeFailure("runner30", reason)).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
+      expect(describeFailure("runner30", reason, "ko")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
     }
   });
 

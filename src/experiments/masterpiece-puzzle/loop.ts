@@ -1,7 +1,7 @@
 import { type PinchOptions, PinchTracker } from "@/lib/gesture/pinch";
 import { type Hand, HANDS } from "@/lib/gesture/two-hand";
 import type { Vec2 } from "@/lib/gesture/types";
-import type { Locale, Localized } from "@/lib/i18n";
+import { DEFAULT_LOCALE, type Locale, type Localized } from "@/lib/i18n";
 import { formatMs } from "../bean-transfer/game";
 import { GAME_PINCH } from "../bean-transfer/loop";
 import type { PuzzleGame } from "./game";
@@ -118,7 +118,7 @@ export function debugText(
   game: PuzzleGame,
   input: PuzzleInput,
   state: Pick<PuzzleLoopState, "held">,
-  locale: Locale = "ko",
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
   return HANDS.map((hand) => {
     const ratio = input[hand].ratio === null ? "—" : input[hand].ratio.toFixed(2);

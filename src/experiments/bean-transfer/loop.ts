@@ -1,6 +1,6 @@
 import { type PinchOptions, type PinchReleaseReason, PinchTracker } from "@/lib/gesture/pinch";
 import type { Vec2 } from "@/lib/gesture/types";
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import { type BeanGame, formatMs } from "./game";
 import type { Layout } from "./layout";
 
@@ -128,12 +128,12 @@ const TEXT = defineText({
 });
 
 /** count30 HUD 의 넣은 개수 글자 (`3알`). 시작 전 HUD 도 이것을 쓴다 */
-export function beanCount(n: number, locale: Locale = "ko"): string {
+export function beanCount(n: number, locale: Locale = DEFAULT_LOCALE): string {
   return TEXT[locale].beans(n);
 }
 
 /** HUD 글자. time10 은 경과 시간, count30 은 남은 시간 */
-export function hudText(game: BeanGame, now: number, locale: Locale = "ko"): { timer: string; count: string } {
+export function hudText(game: BeanGame, now: number, locale: Locale = DEFAULT_LOCALE): { timer: string; count: string } {
   if (game.mode === "time10") {
     return { timer: formatMs(game.elapsed(now)), count: `${game.inBowl} / ${game.beans.length}` };
   }
@@ -153,7 +153,7 @@ export function debugText(
   game: Pick<BeanGame, "nearestTableDistance" | "layout">,
   input: Pick<GameInput, "ratio" | "point">,
   state: Pick<LoopState, "held" | "lastRelease">,
-  locale: Locale = "ko",
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
   const t = TEXT[locale];
   const ratio = input.ratio === null ? "—" : input.ratio.toFixed(2);

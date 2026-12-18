@@ -46,7 +46,7 @@ function cutOne(g: BladeGame, f: Fruit, strokeId: number): GameEvent[] {
 
 describe("준비 → 시작", () => {
   it("느린 손은 시작 수박을 못 벤다", () => {
-    const g = new BladeGame(VIEW, seeded(1));
+    const g = new BladeGame(VIEW, seeded(1), "ko");
     const w = g.fruits[0];
     const slow: HandCut = { ...idle, move: { a: { x: w.x - 2 * w.r, y: w.y }, b: { x: w.x + 2 * w.r, y: w.y } }, speed: 0.4 };
     expect(g.step(0.016, [slow])).toEqual([]);

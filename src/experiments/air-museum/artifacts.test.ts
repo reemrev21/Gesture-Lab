@@ -93,9 +93,9 @@ test("horse-rider card says which of the pair is shown", () => {
 });
 test("credit lines", () => {
   const crown = ARTIFACTS.find((a) => a.id === "cheonmachong-crown")!;
-  expect(creditLine(crown)).toBe("3D 모델: 국가유산청(Korea Heritage Service), CC BY 4.0");
+  expect(creditLine(crown, "ko")).toBe("3D 모델: 국가유산청(Korea Heritage Service), CC BY 4.0");
   const pieta = ARTIFACTS.find((a) => a.id === "pieta")!;
-  expect(creditLine(pieta)).toBe("3D 모델: SMK – Statens Museum for Kunst, 퍼블릭 도메인 마크 1.0");
+  expect(creditLine(pieta, "ko")).toBe("3D 모델: SMK – Statens Museum for Kunst, 퍼블릭 도메인 마크 1.0");
   expect(creditLine(crown, "en")).toBe("3D model: Korea Heritage Service, CC BY 4.0");
   expect(creditLine(pieta, "en")).toBe("3D model: SMK – Statens Museum for Kunst, Public Domain Mark 1.0");
   const vessel = ARTIFACTS.find((a) => a.id === "horse-rider-vessel")!;

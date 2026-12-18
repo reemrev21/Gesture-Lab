@@ -1,4 +1,4 @@
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import { LIMITS, validateSubmission } from "@/lib/rank/score";
 import type { FailReason } from "@/lib/rank/client";
 import type { BeanMode, SubmitBody } from "@/lib/rank/types";
@@ -35,7 +35,7 @@ const TEXT = defineText({
 });
 
 /** 실패를 화면에 어떻게 보일지. invalid 는 다시 보내도 같은 400 이므로 재시도가 없다 */
-export function describeFailure(mode: BeanMode, reason: FailReason, locale: Locale = "ko"): { message: string; retry: boolean } {
+export function describeFailure(mode: BeanMode, reason: FailReason, locale: Locale = DEFAULT_LOCALE): { message: string; retry: boolean } {
   const t = TEXT[locale];
   if (reason !== "invalid") return { message: t.unreachable, retry: true };
   const range =

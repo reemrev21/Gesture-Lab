@@ -32,7 +32,7 @@ describe("POST /api/smash/records", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
   });
 
-  it("검증 실패는 400 과 한국어 오류", async () => {
+  it("검증 실패는 400 과 오류 문구", async () => {
     const res = await post({ ...valid, nickname: "" });
     expect(res.status).toBe(400);
     expect(typeof (await res.json()).error).toBe("string");
@@ -54,7 +54,7 @@ describe("POST /api/smash/records", () => {
     const err = console.error;
     console.error = () => {};
     try {
-      const res = await post(valid);
+      const res = await post(valid, "?lang=ko");
       expect(res.status).toBe(503);
       expect(await res.json()).toEqual({ error: "랭킹 서버에 연결하지 못했어요" });
       expect(res.headers.get("cache-control")).toContain("no-store");
@@ -117,9 +117,9 @@ describe("오류 문구 언어 (?lang=)", () => {
     expect(await res.json()).toEqual({ error: "The record is malformed." });
   });
 
-  it("모르는 lang 은 한국어", async () => {
+  it("모르는 lang 은 영어", async () => {
     const res = await post("{oops", "?lang=xx");
-    expect(await res.json()).toEqual({ error: "기록 형식이 올바르지 않아요." });
+    expect(await res.json()).toEqual({ error: "The record is malformed." });
   });
 
   it("GET 저장소 예외도 lang=en 이면 영어", async () => {

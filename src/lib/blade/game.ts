@@ -1,6 +1,6 @@
 import type { Size, Vec2 } from "@/lib/gesture/types";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import { segmentAngle, segmentHitsCircle } from "./geometry";
 import { isFruit, KINDS, type FruitKind, type Kind } from "./kinds";
 import { BLADE } from "./options";
@@ -151,7 +151,7 @@ export class BladeGame {
     view: Size,
     private readonly rng: Rng = Math.random,
     /** 디버그 판정 기록(log)의 언어 */
-    private readonly locale: Locale = "ko",
+    private readonly locale: Locale = DEFAULT_LOCALE,
   ) {
     this.viewSize = { width: view.width, height: view.height };
     this.short = Math.min(view.width, view.height);

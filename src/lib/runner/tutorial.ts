@@ -1,4 +1,4 @@
-import { defineText, type Locale } from "../i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "../i18n";
 import type { RunnerAction } from "./game";
 import type { MotionRecord } from "./shoo";
 
@@ -52,7 +52,7 @@ const NOTE = defineText<{ flick: Notes; chop: Notes }>({
 });
 
 /** 지금 단계에서 연습하는 손짓이 인정되지 않았을 때 보여 줄 한마디. 알릴 게 없으면 null */
-export function motionNote(step: TutorialStep, record: MotionRecord, locale: Locale = "ko"): string | null {
+export function motionNote(step: TutorialStep, record: MotionRecord, locale: Locale = DEFAULT_LOCALE): string | null {
   const note = NOTE[locale];
   if (step === "chop") return record.kind === "chop" ? (note.chop[record.verdict] ?? null) : null;
   if (step === "done") return null;

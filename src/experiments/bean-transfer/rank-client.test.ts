@@ -91,19 +91,19 @@ describe("isRankable", () => {
 
 describe("describeFailure", () => {
   it("invalid 는 기록 범위를 알려 주고 재시도가 없다 — 다시 보내도 같은 400 이므로", () => {
-    expect(describeFailure("time10", "invalid")).toEqual({
+    expect(describeFailure("time10", "invalid", "ko")).toEqual({
       message: "이 기록은 랭킹에 올릴 수 없어요 (3초~10분 안의 기록만)",
       retry: false,
     });
-    expect(describeFailure("count30", "invalid")).toEqual({
+    expect(describeFailure("count30", "invalid", "ko")).toEqual({
       message: "이 기록은 랭킹에 올릴 수 없어요 (1알 이상만)",
       retry: false,
     });
   });
 
   it("network·unavailable 은 연결 문구와 재시도", () => {
-    expect(describeFailure("time10", "network")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
-    expect(describeFailure("count30", "unavailable")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
+    expect(describeFailure("time10", "network", "ko")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
+    expect(describeFailure("count30", "unavailable", "ko")).toEqual({ message: "랭킹 서버에 연결할 수 없어요", retry: true });
   });
 
   it("영어", () => {

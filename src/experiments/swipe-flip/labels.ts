@@ -1,7 +1,7 @@
 import { config } from "@/lib/config";
 import type { CardHandState, CardRecord, CardsFrame, CountKey } from "@/lib/gesture/cards";
 import { HANDS } from "@/lib/gesture/two-hand";
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 
 /** 손바닥 뒤집기를 확정하는 기울기(°). commitFacing 0.17 → 약 100° */
 export const COMMIT_DEG = Math.round((Math.acos(-config.cards.turn.commitFacing) * 180) / Math.PI);
@@ -74,7 +74,7 @@ const TEXT = defineText({
 });
 
 /** 판정 표시줄 한 줄. 인정(accepted)은 밝게, 무시는 흐리게 쓴다 */
-export function recordLine(r: CardRecord, locale: Locale = "ko"): { text: string; accepted: boolean } {
+export function recordLine(r: CardRecord, locale: Locale = DEFAULT_LOCALE): { text: string; accepted: boolean } {
   const t = TEXT[locale];
   if (r.kind === "stroke") {
     if (r.verdict === "swipe") {
@@ -105,17 +105,17 @@ export function handState(h: CardHandState): HandState {
   return "other";
 }
 
-export function stateLabel(state: HandState, locale: Locale = "ko"): string {
+export function stateLabel(state: HandState, locale: Locale = DEFAULT_LOCALE): string {
   return TEXT[locale].state[state];
 }
 
 /** 손 칩과 측정기의 상태 글자 */
-export function handLabel(h: CardHandState, locale: Locale = "ko"): string {
+export function handLabel(h: CardHandState, locale: Locale = DEFAULT_LOCALE): string {
   return stateLabel(handState(h), locale);
 }
 
 /** 아래 판 안내 문구. 보이는 손 가운데 가장 앞선 단계를 따른다 */
-export function hintFor(f: CardsFrame, locale: Locale = "ko"): string {
+export function hintFor(f: CardsFrame, locale: Locale = DEFAULT_LOCALE): string {
   const t = TEXT[locale].hint;
   if (f.duplicate) return t.duplicate;
   const seen = HANDS.map((hand) => f[hand]).filter((h) => h.visible);
@@ -132,7 +132,7 @@ export interface CountGroup {
 }
 
 /** 아래 판 오른쪽 개수 */
-export function countGroups(c: Record<CountKey, number>, locale: Locale = "ko"): CountGroup[] {
+export function countGroups(c: Record<CountKey, number>, locale: Locale = DEFAULT_LOCALE): CountGroup[] {
   const t = TEXT[locale];
   return [
     {

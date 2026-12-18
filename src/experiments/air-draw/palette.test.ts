@@ -59,7 +59,7 @@ describe("PaletteModel", () => {
     expect(m.selected).toBe(0);
   });
   it("색을 찌르면 선택된다", () => {
-    const m = new PaletteModel();
+    const m = new PaletteModel({ locale: "ko" });
     expect(m.poke(2, 0)).toEqual({
       kind: "select",
       index: 2,
@@ -69,7 +69,7 @@ describe("PaletteModel", () => {
     });
   });
   it("지우개를 찌르면 도구가 바뀐다", () => {
-    const m = new PaletteModel();
+    const m = new PaletteModel({ locale: "ko" });
     const a = m.poke(7, 0);
     expect(a).toMatchObject({ kind: "select", tool: "eraser", label: "지우개 선택" });
     expect(m.tool).toBe("eraser");

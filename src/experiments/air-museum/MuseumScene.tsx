@@ -7,7 +7,7 @@ import { GalleryHands } from "@/experiments/air-gallery/hands";
 import { config } from "@/lib/config";
 import { frame } from "@/lib/frame";
 import { HANDS, type Hand } from "@/lib/gesture/two-hand";
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import type { Size } from "@/lib/gesture/types";
 import { ArtifactModel, ModelBoundary, preloadModel, toThreeQuat, useRestOffset } from "./ArtifactModel";
 import { ARTIFACTS, localizeArtifact } from "./artifacts";
@@ -77,7 +77,7 @@ export interface MuseumUiRefs {
 }
 
 /** AirMuseum 이 useState(() => createMuseumSim(...)) 로 한 번 만든다. 장면이 바뀌면 조작 묶음 → onScene 순으로 알린다 */
-export function createMuseumSim(onScene: (s: Scene, prev: Scene) => void, locale: Locale = "ko"): MuseumSim {
+export function createMuseumSim(onScene: (s: Scene, prev: Scene) => void, locale: Locale = DEFAULT_LOCALE): MuseumSim {
   const ball = new Trackball(M.view, { x: 0, y: 0, z: 0, w: 1 });
   const hooks: { controls: MuseumControls | null } = { controls: null };
   const flow = new MuseumFlow({ transitionS: M.flow.transitionS, backCooldownS: M.flow.backCooldownS }, (s, prev) => {

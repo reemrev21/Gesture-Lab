@@ -112,8 +112,8 @@ describe("submitId", () => {
 });
 
 describe("오류 문구 언어", () => {
-  it("기본은 한국어", () =>
-    expect(validateRecord({ ...good, nickname: "" })).toEqual({ ok: false, error: RECORD_ERROR.ko.nickname }));
+  it("기본은 영어", () =>
+    expect(validateRecord({ ...good, nickname: "" })).toEqual({ ok: false, error: RECORD_ERROR.en.nickname }));
   it("en 이면 영어", () => {
     expect(validateRecord({ ...good, nickname: "" }, "en")).toEqual({ ok: false, error: RECORD_ERROR.en.nickname });
     expect(validateRecord({ ...good, hits: 20, timeMs: 0 }, "en")).toEqual({

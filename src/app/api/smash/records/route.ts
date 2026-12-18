@@ -10,7 +10,7 @@ const STORE_ERROR = defineText({ ko: "랭킹 서버에 연결하지 못했어요
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: HEADERS });
 
-/** 오류 문구 언어: ?lang=en 이면 영어, 없거나 모르는 값이면 한국어 */
+/** 오류 문구 언어: ?lang=ko 면 한국어, 없거나 모르는 값이면 영어(DEFAULT_LOCALE) */
 function localeOf(request: Request): Locale {
   const lang = new URL(request.url).searchParams.get("lang");
   return isLocale(lang) ? lang : DEFAULT_LOCALE;

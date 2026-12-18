@@ -182,7 +182,7 @@ describe("GalleryGestures", () => {
     expect(d.out.cursors.Right.state).toBe("grace");
     const ops = d.release("Left", { x: 100, y: 300 }); // 왼손을 폄: 오른손 유예가 끝나기를 기다리지 않고 묶음이 끝난다
     expect(find(ops, "release")).toEqual({ kind: "release", velocity: null });
-    expect(formatJudgment(d.out.judgment!)).toBe("탭 아님 · 두 손");
+    expect(formatJudgment(d.out.judgment!, "ko")).toBe("탭 아님 · 두 손");
     expect(d.out.mode).toBe("idle");
     expect(d.out.cursors.Right.state).toBe("hidden");
     d.grab({ Left: { x: 120, y: 320 } }); // 바로 왼손으로 탭
@@ -221,7 +221,7 @@ describe("GalleryGestures", () => {
     expect(find(ops, "tap")).toEqual({ kind: "tap", point: { x: 100, y: 100 } });
     const j = d.out.judgment;
     expect(j).toEqual({ ok: true, ms: 132, move: 0.05 });
-    expect(formatJudgment(j!)).toBe("탭 · 132ms · 0.05");
+    expect(formatJudgment(j!, "ko")).toBe("탭 · 132ms · 0.05");
   });
 
   it("tap long", () => {
@@ -231,7 +231,7 @@ describe("GalleryGestures", () => {
     const ops = d.release("Right", { x: 100, y: 100 });
     expect(find(ops, "tap")).toBeUndefined();
     expect(d.out.judgment).toEqual({ ok: false, reason: "long", ms: 429 });
-    expect(formatJudgment(d.out.judgment!)).toBe("탭 아님 · 길다 429ms");
+    expect(formatJudgment(d.out.judgment!, "ko")).toBe("탭 아님 · 길다 429ms");
   });
 
   it("tap move", () => {
@@ -240,7 +240,7 @@ describe("GalleryGestures", () => {
     d.frame({ Right: { x: 130, y: 100 } });
     d.release("Right", { x: 130, y: 100 });
     expect(d.out.judgment).toEqual({ ok: false, reason: "move", move: 0.3 });
-    expect(formatJudgment(d.out.judgment!)).toBe("탭 아님 · 움직임 0.30");
+    expect(formatJudgment(d.out.judgment!, "ko")).toBe("탭 아님 · 움직임 0.30");
   });
 
   it("tap after zoom is twoHands", () => {
@@ -249,7 +249,7 @@ describe("GalleryGestures", () => {
     d.release("Right", { x: 300, y: 300 }, { Left: { x: 100, y: 300 } });
     const ops = d.release("Left", { x: 100, y: 300 });
     expect(find(ops, "tap")).toBeUndefined();
-    expect(formatJudgment(d.out.judgment!)).toBe("탭 아님 · 두 손");
+    expect(formatJudgment(d.out.judgment!, "ko")).toBe("탭 아님 · 두 손");
   });
 
   it("fling stop is not a tap", () => {
@@ -258,11 +258,11 @@ describe("GalleryGestures", () => {
     expect(find(g.ops, "stop")).toBeDefined();
     const ops = d.release("Right", { x: 100, y: 100 });
     expect(find(ops, "tap")).toBeUndefined();
-    expect(formatJudgment(d.out.judgment!)).toBe("탭 아님 · 관성 멈춤");
+    expect(formatJudgment(d.out.judgment!, "ko")).toBe("탭 아님 · 관성 멈춤");
   });
 
   it("lost judgment text", () => {
-    expect(formatJudgment({ ok: false, reason: "lost" })).toBe("탭 아님 · 놓침");
+    expect(formatJudgment({ ok: false, reason: "lost" }, "ko")).toBe("탭 아님 · 놓침");
   });
 
   it("judgment text in english", () => {

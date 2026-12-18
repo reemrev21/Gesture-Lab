@@ -39,17 +39,17 @@ describe("advanceTutorial", () => {
 
 describe("motionNote", () => {
   it("쳐내기 단계: 느림·덜 꺾음만 알려 주고 되돌림과 인정은 조용하다", () => {
-    expect(motionNote("left", { kind: "flick", verdict: "slow", dir: -1, t: 0 })).toBe("조금 더 빠르게 쳐내 보세요");
-    expect(motionNote("right", { kind: "flick", verdict: "short", dir: 1, t: 0 })).toBe("손목을 조금 더 크게 꺾어 보세요");
+    expect(motionNote("left", { kind: "flick", verdict: "slow", dir: -1, t: 0 }, "ko")).toBe("조금 더 빠르게 쳐내 보세요");
+    expect(motionNote("right", { kind: "flick", verdict: "short", dir: 1, t: 0 }, "ko")).toBe("손목을 조금 더 크게 꺾어 보세요");
     expect(motionNote("left", { kind: "flick", verdict: "return", dir: 1, t: 0 })).toBeNull();
     expect(motionNote("left", { kind: "flick", verdict: "flick", dir: 1, t: 0 })).toBeNull();
     expect(motionNote("left", { kind: "chop", verdict: "slow", t: 0 })).toBeNull();
   });
 
   it("내려치기 단계: 느림·짧음·비스듬을 알려 주고 쳐내기 기각은 조용하다", () => {
-    expect(motionNote("chop", { kind: "chop", verdict: "slow", t: 0 })).toBe("조금 더 빠르게 내려쳐 보세요");
-    expect(motionNote("chop", { kind: "chop", verdict: "short", t: 0 })).toBe("조금 더 길게 내려쳐 보세요");
-    expect(motionNote("chop", { kind: "chop", verdict: "diagonal", t: 0 })).toBe("똑바로 아래로 내려쳐 보세요");
+    expect(motionNote("chop", { kind: "chop", verdict: "slow", t: 0 }, "ko")).toBe("조금 더 빠르게 내려쳐 보세요");
+    expect(motionNote("chop", { kind: "chop", verdict: "short", t: 0 }, "ko")).toBe("조금 더 길게 내려쳐 보세요");
+    expect(motionNote("chop", { kind: "chop", verdict: "diagonal", t: 0 }, "ko")).toBe("똑바로 아래로 내려쳐 보세요");
     expect(motionNote("chop", { kind: "chop", verdict: "chop", t: 0 })).toBeNull();
     expect(motionNote("chop", { kind: "flick", verdict: "slow", dir: 1, t: 0 })).toBeNull();
   });

@@ -1,5 +1,5 @@
 import type { CursorAnchor } from "../gesture/features";
-import type { Locale } from "../i18n";
+import { DEFAULT_LOCALE, type Locale } from "../i18n";
 import { EXPERIMENTS_EN } from "./experiments.en";
 import type { PoseName } from "./poses";
 
@@ -385,7 +385,7 @@ export function listExperiments(locale: Locale): Experiment[] {
   return experiments.map((e) => localizeExperiment(e, locale));
 }
 
-export function getExperiment(slug: string, locale: Locale = "ko"): Experiment | undefined {
+export function getExperiment(slug: string, locale: Locale = DEFAULT_LOCALE): Experiment | undefined {
   const experiment = experiments.find((e) => e.slug === slug);
   return experiment && localizeExperiment(experiment, locale);
 }

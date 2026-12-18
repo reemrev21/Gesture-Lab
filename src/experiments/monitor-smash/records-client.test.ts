@@ -73,12 +73,12 @@ describe("submitRecord", () => {
 
   it("네트워크가 끊기면 고정 문구로 throw", async () => {
     const { f } = fakeFetch([offline]);
-    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR.ko);
+    await expect(submitRecord(input, f, undefined, "ko")).rejects.toThrow(RANKING_ERROR.ko);
   });
 
   it("JSON 이 아닌 오류 응답도 고정 문구로 throw", async () => {
     const { f } = fakeFetch([() => new Response("bad gateway", { status: 502 })]);
-    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR.ko);
+    await expect(submitRecord(input, f, undefined, "ko")).rejects.toThrow(RANKING_ERROR.ko);
   });
 });
 
@@ -95,14 +95,14 @@ describe("submitRecord 본문", () => {
 
   it("200 본문이 깨지면 한국어 오류", async () => {
     const { f } = fakeFetch([() => new Response("<html>oops", { status: 200 })]);
-    await expect(submitRecord(input, f)).rejects.toThrow(RANKING_ERROR.ko);
+    await expect(submitRecord(input, f, undefined, "ko")).rejects.toThrow(RANKING_ERROR.ko);
   });
 });
 
 describe("fetchTop", () => {
   it("200 본문이 깨지면 한국어 오류", async () => {
     const { f } = fakeFetch([() => new Response("<html>oops", { status: 200 })]);
-    await expect(fetchTop(f)).rejects.toThrow(RANKING_ERROR.ko);
+    await expect(fetchTop(f, "ko")).rejects.toThrow(RANKING_ERROR.ko);
   });
 
   it("목록을 돌려준다", async () => {
@@ -117,13 +117,22 @@ describe("fetchTop", () => {
   });
 });
 
-describe("영어", () => {
-  it("en 이면 ?lang=en 을 붙여 서버가 영어 문구를 주게 한다", async () => {
+describe("언어", () => {
+  it("en(기본)이면 ?lang 을 붙이지 않는다", async () => {
     const { f, calls } = fakeFetch([ok({ entry, rank: 1, entries: [] }), ok({ entries: [entry] })]);
     await submitRecord(input, f, undefined, "en");
     expect(calls).toEqual([
-      { url: `${RECORDS_API}?lang=en`, method: "POST" },
-      { url: `${RECORDS_API}?lang=en`, method: "GET" },
+      { url: RECORDS_API, method: "POST" },
+      { url: RECORDS_API, method: "GET" },
+    ]);
+  });
+
+  it("ko 면 ?lang=ko 를 붙여 서버가 한국어 문구를 주게 한다", async () => {
+    const { f, calls } = fakeFetch([ok({ entry, rank: 1, entries: [] }), ok({ entries: [entry] })]);
+    await submitRecord(input, f, undefined, "ko");
+    expect(calls).toEqual([
+      { url: `${RECORDS_API}?lang=ko`, method: "POST" },
+      { url: `${RECORDS_API}?lang=ko`, method: "GET" },
     ]);
   });
 

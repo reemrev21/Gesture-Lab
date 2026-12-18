@@ -1,7 +1,7 @@
 import { getAudioContext } from "@/lib/audio/context";
 import { frame } from "@/lib/frame";
 import type { Hand } from "@/lib/gesture/two-hand";
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import { useStatus } from "@/lib/status-store";
 import { INPUT } from "@/lib/table-tennis/constants";
 import { TableTennisGame, type GameEvent, type PaddleInput } from "@/lib/table-tennis/game";
@@ -99,16 +99,16 @@ const TEXT = defineText({
   },
 });
 
-export function shotText(e: { by: Player; kind: ShotKind; kmh: number }, locale: Locale = "ko"): string {
+export function shotText(e: { by: Player; kind: ShotKind; kmh: number }, locale: Locale = DEFAULT_LOCALE): string {
   return `${e.by === "opp" ? TEXT[locale].opp : ""}${Math.round(e.kmh)} km/h · ${SPIN_LABEL[locale][e.kind]}!`;
 }
 
 /** 실점한 쪽 기준 이유. 상대가 실점했으면 "상대 " 를 붙인다 */
-export function reasonText(e: { winner: Player; reason: PointReason }, locale: Locale = "ko"): string {
+export function reasonText(e: { winner: Player; reason: PointReason }, locale: Locale = DEFAULT_LOCALE): string {
   return `${e.winner === "player" ? TEXT[locale].reasonOpp : ""}${REASON_LABEL[locale][e.reason]}`;
 }
 
-export function scoreText(s: Record<Player, number>, locale: Locale = "ko"): string {
+export function scoreText(s: Record<Player, number>, locale: Locale = DEFAULT_LOCALE): string {
   return TEXT[locale].score(s.player, s.opp);
 }
 
@@ -155,7 +155,7 @@ export class MatchRunner {
   private readonly locale: Locale;
   private readonly t: (typeof TEXT)[Locale];
 
-  constructor(setup: TTSetup, seed = Math.floor(Math.random() * 2 ** 32), locale: Locale = "ko") {
+  constructor(setup: TTSetup, seed = Math.floor(Math.random() * 2 ** 32), locale: Locale = DEFAULT_LOCALE) {
     this.locale = locale;
     this.t = TEXT[locale];
     this.game = new TableTennisGame({ difficulty: setup.difficulty, rng: mulberry32(seed) });

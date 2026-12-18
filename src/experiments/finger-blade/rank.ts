@@ -1,4 +1,4 @@
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import type { FailReason } from "@/lib/rank/client";
 import { LIMITS, validateSubmission } from "@/lib/rank/score";
 import type { SubmitBody } from "@/lib/rank/types";
@@ -25,7 +25,7 @@ const TEXT = defineText({
   },
 });
 
-export function describeFailure(reason: FailReason, locale: Locale = "ko"): { message: string; retry: boolean } {
+export function describeFailure(reason: FailReason, locale: Locale = DEFAULT_LOCALE): { message: string; retry: boolean } {
   const t = TEXT[locale];
   if (reason !== "invalid") return { message: t.unreachable, retry: true };
   return { message: t.invalid(LIMITS.blade.minScore), retry: false };

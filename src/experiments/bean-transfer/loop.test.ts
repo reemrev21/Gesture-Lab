@@ -301,10 +301,10 @@ describe("hudText", () => {
 
   it("count30: 남은 시간과 '넣은 수알'", () => {
     const game = new BeanGame("count30", layout([BEAN0]));
-    expect(hudText(game, 500)).toEqual({ timer: "00:30.00", count: "0알" });
+    expect(hudText(game, 500, "ko")).toEqual({ timer: "00:30.00", count: "0알" });
     game.grab(BEAN0, 1000);
     game.release(BOWL, 2500, "released");
-    expect(hudText(game, 11_000)).toEqual({ timer: "00:20.00", count: "1알" });
+    expect(hudText(game, 11_000, "ko")).toEqual({ timer: "00:20.00", count: "1알" });
   });
 
   it("count30 영어: 단수·복수", () => {
@@ -333,15 +333,15 @@ describe("debugText", () => {
     const state = createLoopState();
     /** BEAN0 까지 300px */
     const far = { x: 400, y: 100 };
-    expect(debugText(game, input({ ratio: null, point: far }), state)).toBe("집게 — ○ · 콩 300/24px");
-    expect(debugText(game, input({ ratio: 0.1834, point: { x: 110, y: 100 } }), state)).toBe("집게 0.18 ○ · 콩 10/24px");
+    expect(debugText(game, input({ ratio: null, point: far }), state, "ko")).toBe("집게 — ○ · 콩 300/24px");
+    expect(debugText(game, input({ ratio: 0.1834, point: { x: 110, y: 100 } }), state, "ko")).toBe("집게 0.18 ○ · 콩 10/24px");
     state.held = true;
-    expect(debugText(game, input({ ratio: 0.2, point: far }), state)).toBe("집게 0.20 ● · 콩 300/24px");
+    expect(debugText(game, input({ ratio: 0.2, point: far }), state, "ko")).toBe("집게 0.20 ● · 콩 300/24px");
     state.held = false;
     state.lastRelease = "lost";
-    expect(debugText(game, input({ ratio: null, point: far }), state)).toBe("집게 — ○ · 콩 300/24px · 놓기 lost");
+    expect(debugText(game, input({ ratio: null, point: far }), state, "ko")).toBe("집게 — ○ · 콩 300/24px · 놓기 lost");
     state.lastRelease = "released";
-    expect(debugText(game, input({ ratio: 0.5, point: far }), state)).toBe("집게 0.50 ○ · 콩 300/24px · 놓기 released");
+    expect(debugText(game, input({ ratio: 0.5, point: far }), state, "ko")).toBe("집게 0.50 ○ · 콩 300/24px · 놓기 released");
   });
 
   it("탁자에 콩이 없으면 거리 대신 —", () => {
@@ -349,7 +349,7 @@ describe("debugText", () => {
     game.grab(BEAN0, 1000);
     const state = createLoopState();
     state.held = true;
-    expect(debugText(game, input({ ratio: 0.2, point: BEAN0 }), state)).toBe("집게 0.20 ● · 콩 —");
+    expect(debugText(game, input({ ratio: 0.2, point: BEAN0 }), state, "ko")).toBe("집게 0.20 ● · 콩 —");
   });
 
   it("영어", () => {

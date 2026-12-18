@@ -6,7 +6,7 @@
  * 무작위 값은 고정 시드의 난수로 만든다.
  */
 
-import { defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, INTL_LOCALE, type Locale } from "@/lib/i18n";
 
 /** 시안의 화면 폭(CSS px). 시안에서 px 로 쓴 크기를 이 폭에 대한 비율로 옮긴다. */
 const SPIKE_W = 1056;
@@ -59,7 +59,7 @@ function deviceScale(ctx: CanvasRenderingContext2D): number {
 }
 
 /** 컴퓨터 화면을 (0,0)–(w,h) 논리 좌표로 그린다. 해상도 배율은 호출자가 ctx 변환으로 정한다. */
-export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number, locale: Locale = "ko"): void {
+export function drawDesk(ctx: CanvasRenderingContext2D, w: number, h: number, locale: Locale = DEFAULT_LOCALE): void {
   if (!(Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0)) return;
   const t = TEXT[locale];
   const fmt = new Intl.NumberFormat(INTL_LOCALE[locale]);

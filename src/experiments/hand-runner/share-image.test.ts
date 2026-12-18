@@ -21,7 +21,7 @@ const DATE = new Date(2026, 10, 10, 9, 30);
 
 describe("shareCard", () => {
   it("챌린지: mode '30초 챌린지', record '12,850점', 보너스 줄 없음", () => {
-    const card = shareCard(result("runner30"), null, DATE);
+    const card = shareCard(result("runner30"), null, DATE, "ko");
     expect(card.title).toBe("Hand Runner");
     expect(card.mode).toBe("30초 챌린지");
     expect(card.record).toBe("12,850점");
@@ -29,7 +29,7 @@ describe("shareCard", () => {
   });
 
   it("무한: record '2,450m', 보너스 점수 줄 있음", () => {
-    const card = shareCard(result("runnerEndless"), null, DATE);
+    const card = shareCard(result("runnerEndless"), null, DATE, "ko");
     expect(card.mode).toBe("무한 러닝");
     expect(card.record).toBe("2,450m");
     expect(card.lines).toEqual(["최대 콤보 14", "피하기 21 · 열기 6 · 충돌 2", "보너스 3,400점"]);
@@ -42,14 +42,14 @@ describe("shareCard", () => {
   });
 
   it("badge: newRecord → 'NEW RECORD', firstRecord → '첫 기록', 둘 다 아니면 null", () => {
-    expect(shareCard(result("runner30", { newRecord: true }), null, DATE).badge).toBe("NEW RECORD");
-    expect(shareCard(result("runner30", { firstRecord: true }), null, DATE).badge).toBe("첫 기록");
-    expect(shareCard(result("runner30"), null, DATE).badge).toBeNull();
+    expect(shareCard(result("runner30", { newRecord: true }), null, DATE, "ko").badge).toBe("NEW RECORD");
+    expect(shareCard(result("runner30", { firstRecord: true }), null, DATE, "ko").badge).toBe("첫 기록");
+    expect(shareCard(result("runner30"), null, DATE, "ko").badge).toBeNull();
   });
 
   it("footer 는 'Gesture Lab · 022 Hand Runner · 2026.11.10'", () => {
-    expect(shareCard(result("runner30"), null, DATE).footer).toBe("Gesture Lab · 022 Hand Runner · 2026.11.10");
-    expect(shareCard(result("runner30"), null, new Date(2027, 0, 5)).footer).toBe("Gesture Lab · 022 Hand Runner · 2027.01.05");
+    expect(shareCard(result("runner30"), null, DATE, "ko").footer).toBe("Gesture Lab · 022 Hand Runner · 2026.11.10");
+    expect(shareCard(result("runner30"), null, new Date(2027, 0, 5), "ko").footer).toBe("Gesture Lab · 022 Hand Runner · 2027.01.05");
   });
 
   it("영어: 글·뱃지·날짜를 영어로", () => {

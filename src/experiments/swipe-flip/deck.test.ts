@@ -35,11 +35,11 @@ describe("deck", () => {
   });
 
   it("faceOf reads the shown side", () => {
-    expect(faceOf(0)).toBe("앞면");
-    expect(faceOf(180)).toBe("뒷면");
-    expect(faceOf(-180)).toBe("뒷면");
-    expect(faceOf(360)).toBe("앞면");
-    expect(faceOf(-540)).toBe("뒷면");
+    expect(faceOf(0, "ko")).toBe("앞면");
+    expect(faceOf(180, "ko")).toBe("뒷면");
+    expect(faceOf(-180, "ko")).toBe("뒷면");
+    expect(faceOf(360, "ko")).toBe("앞면");
+    expect(faceOf(-540, "ko")).toBe("뒷면");
   });
 
   it("counter going down resyncs without firing", () => {

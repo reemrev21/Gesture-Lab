@@ -173,6 +173,7 @@ test("entrance: a door hovered long before the pinch is not picked by a tap on e
 
 test("debug line keeps the last tap judgment so a failed pick says why", () => {
   const { c, t } = make();
+  c.locale = "ko";
   const r = feed(c, t, 60, () => ({ hands: one(reading({ x: 520, y: 100 }, PINCH)), targets: DOORS }));
   const e = feed(c, r.t, 5, () => ({ hands: one(reading({ x: 520, y: 100 }, OPEN)), targets: DOORS }));
   expect(e.last.debug).toContain("탭 아님 · 길다");

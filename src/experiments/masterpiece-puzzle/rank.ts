@@ -1,4 +1,4 @@
-import { defineText, type Locale } from "@/lib/i18n";
+import { DEFAULT_LOCALE, defineText, type Locale } from "@/lib/i18n";
 import type { FailReason } from "@/lib/rank/client";
 import { LIMITS, validateSubmission } from "@/lib/rank/score";
 import { PUZZLE_PIECES, type PuzzleMode } from "@/lib/rank/types";
@@ -29,7 +29,7 @@ const FAIL_TEXT = defineText({
 export function describePuzzleFailure(
   mode: PuzzleMode,
   reason: FailReason,
-  locale: Locale = "ko",
+  locale: Locale = DEFAULT_LOCALE,
 ): { message: string; retry: boolean } {
   const t = FAIL_TEXT[locale];
   if (reason !== "invalid") return { message: t.network, retry: true };

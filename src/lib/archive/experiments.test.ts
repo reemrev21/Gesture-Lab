@@ -36,8 +36,8 @@ describe("영어 문구", () => {
 
   it("getExperiment 는 언어에 맞는 문구를 준다", () => {
     expect(getExperiment("air-draw", "en")?.title).toBe("Air Draw");
-    expect(getExperiment("air-draw")?.title).toBe("허공 그림판");
-    expect(getExperiment("air-draw", "en")?.glyph).toEqual(getExperiment("air-draw")?.glyph);
+    expect(getExperiment("air-draw", "ko")?.title).toBe("허공 그림판");
+    expect(getExperiment("air-draw", "en")?.glyph).toEqual(getExperiment("air-draw", "ko")?.glyph);
   });
 });
 

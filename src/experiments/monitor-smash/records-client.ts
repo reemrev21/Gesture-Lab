@@ -8,7 +8,7 @@ import { RULES_VERSION } from "../../lib/smash/damage";
 export const RECORDS_API = "/api/smash/records";
 export const RANKING_ERROR = defineText({ ko: "랭킹 서버에 연결하지 못했어요", en: "Couldn't reach the leaderboard server" });
 
-/** 서버가 오류 문구를 이 언어로 주도록 ?lang= 을 붙인다. 한국어(기본)는 붙이지 않는다. */
+/** 서버가 오류 문구를 이 언어로 주도록 ?lang= 을 붙인다. 기본 언어(영어)는 붙이지 않는다. */
 export function recordsUrl(locale: Locale): string {
   return locale === DEFAULT_LOCALE ? RECORDS_API : `${RECORDS_API}?lang=${locale}`;
 }

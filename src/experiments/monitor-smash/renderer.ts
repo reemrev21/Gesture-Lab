@@ -1,5 +1,5 @@
 import type { Vec2 } from "@/lib/gesture/types";
-import { INTL_LOCALE, type Locale, type Localized } from "@/lib/i18n";
+import { DEFAULT_LOCALE, INTL_LOCALE, type Locale, type Localized } from "@/lib/i18n";
 import type { DamageGrid } from "@/lib/smash/damage";
 import type { BreakStyle, FinaleStyle, PunchOutcome } from "@/lib/smash/run";
 import { GRID_COLS, GRID_ROWS, SCREEN_H, SCREEN_W, impactRadius } from "../../lib/smash/damage";
@@ -200,7 +200,7 @@ export interface GlassRendererOptions {
   /** 흔들 요소 (모니터 전체). style.transform 만 쓴다. */
   shake: HTMLElement;
   rng?: Rng;
-  /** 화면 속 글자(메뉴·창 제목·디버그 체력)의 언어. 기본 한국어 */
+  /** 화면 속 글자(메뉴·창 제목·디버그 체력)의 언어. 기본 영어 */
   locale?: Locale;
 }
 
@@ -238,7 +238,7 @@ export class GlassRenderer {
   private readonly reduceMotion: boolean;
 
   constructor(opts: GlassRendererOptions) {
-    this.locale = opts.locale ?? "ko";
+    this.locale = opts.locale ?? DEFAULT_LOCALE;
     this.hpFmt = new Intl.NumberFormat(INTL_LOCALE[this.locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     this.screen = opts.screen;
     this.fx = opts.fx;
