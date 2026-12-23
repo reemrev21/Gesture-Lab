@@ -1,27 +1,91 @@
-MIT License
+Copyright (c) 2026 reemrev21. All rights reserved.
 
-Copyright (c) 2026 이승민 (reemrev21)
+================================================================================
+한국어
+================================================================================
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+이 저장소는 읽고 참고할 수 있도록 공개한 것이며, 오픈소스 라이선스로 배포하는
+것이 아닙니다.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+적용 대상
+  이 프로젝트를 위해 직접 만든 소스 코드, 스크립트, 문서, 화면 문구와 번역,
+  직접 정리한 설명과 데이터, 그리고 코드로 만든 3D 장면과 효과음입니다.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+허락 없이 할 수 있는 것
+  - 이 저장소의 내용을 보고 읽는 것
+  - 개인적으로 살펴보기 위해 내려받아 자신의 컴퓨터에서 실행해 보는 것
+  - GitHub 서비스 약관이 공개 저장소에 허용하는 범위에서 GitHub 안에서 포크하는 것
 
----
+저작권자의 사전 서면 허락이 필요한 것
+  - 전부 또는 일부를 복사, 수정, 재배포, 재허락하는 것
+  - 상업적이든 아니든 다른 제품, 서비스, 사이트에 쓰는 것
 
-This license covers the source code only. Images, 3D models, textures and
-data files under public/ are third-party works distributed under their own
-licenses. See CREDITS.md.
+허락을 받으려면 이 저장소에 이슈를 남겨 주세요.
+
+적용되지 않는 것
+  제3자 자료는 각자의 이용조건을 그대로 따르며, 이 고지로 제한되지 않습니다.
+  public/ 아래에 크기를 줄이거나 다듬어 넣은 파일도 마찬가지입니다.
+  - 허공 박물관의 3D 유물: 국가유산청 (CC BY 4.0), 국립중앙박물관 (공공누리
+    제1유형, 출처표시), SMK (Public Domain Mark 1.0), 스미스소니언 (CC0 1.0)
+  - 허공 미술관의 명화: 메트로폴리탄 미술관과 클리블랜드 미술관 오픈 액세스, CC0
+  - 명화 퍼즐의 명화: Wikimedia Commons 의 퍼블릭 도메인 이미지
+  - 손짓 지구본의 위성사진(NASA)과 국경 데이터(Natural Earth): 퍼블릭 도메인
+  - 핸드 러너의 Quaternius 로봇 모델과 Poly Haven 모델·재질·HDRI: CC0
+  - 글꼴 Hahmlet, IBM Plex Sans KR 과 assets/og/ 의 부분 폰트: SIL OFL 1.1
+  - MediaPipe Tasks Vision 과 Hand Landmarker 모델, Draco 디코더: Apache-2.0
+  - three.js, React, Next.js 및 그 밖의 의존 패키지: 각자의 라이선스
+  자료별 출처와 원본 링크는 CREDITS.md 에, 직접 쓰는 의존 패키지는 package.json 에
+  있습니다.
+
+이 저작물은 어떠한 보증도 없이 "있는 그대로" 제공됩니다. 저작권자는 이 저작물의
+이용으로 생기는 어떠한 손해에도 책임을 지지 않습니다.
+
+================================================================================
+English
+================================================================================
+
+This repository is public so that it can be read and referenced. It is not
+released under an open-source license.
+
+What this covers
+  The source code, scripts, documentation, interface text and translations,
+  the descriptions and data compiled by hand, and the 3D scenes and sound
+  effects generated in code, all created for this project.
+
+What you may do without asking
+  - View and read the contents of this repository.
+  - Download it and run it on your own computer for personal evaluation.
+  - Fork it on GitHub, to the extent GitHub's Terms of Service allow for public
+    repositories.
+
+What requires prior written permission from the copyright holder
+  - Copying, modifying, redistributing or sublicensing this work, in whole or
+    in part.
+  - Using it in another product, service or site, whether commercial or not.
+
+To ask for permission, open an issue in this repository.
+
+What this does not cover
+  Third-party material keeps its own terms and is not restricted by this notice.
+  This includes the resized or processed copies under public/.
+  - 3D artifacts in Air Museum: Korea Heritage Service (CC BY 4.0), National
+    Museum of Korea (Korea Open Government License (KOGL) Type 1, attribution),
+    SMK (Public Domain Mark 1.0), Smithsonian Institution (CC0 1.0)
+  - Paintings in Air Gallery: The Metropolitan Museum of Art and The Cleveland
+    Museum of Art open access, CC0
+  - Paintings in Masterpiece Puzzle: public domain images from Wikimedia Commons
+  - Satellite imagery (NASA) and border data (Natural Earth) in Gesture Globe:
+    public domain
+  - The Quaternius robot model and the Poly Haven models, textures and HDRI in
+    Hand Runner: CC0
+  - The Hahmlet and IBM Plex Sans KR typefaces and the font subsets in
+    assets/og/: SIL OFL 1.1
+  - MediaPipe Tasks Vision, the Hand Landmarker model and the Draco decoder:
+    Apache-2.0
+  - three.js, React, Next.js and other dependencies: their own licenses
+  The source and original link of each item are listed in CREDITS.md, and direct
+  dependencies are listed in package.json.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR ITS USE.

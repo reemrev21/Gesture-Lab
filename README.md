@@ -167,8 +167,11 @@ Monitor Smash (`/api/smash/records`) and Bean Transfer, Masterpiece Puzzle, Fing
 
 ## 📜 License & credits
 
-- Source code: [MIT License](./LICENSE)
-- Assets under `public/` (paintings, 3D artifacts, satellite imagery, textures and so on) keep their creators' and institutions' licenses. See **[CREDITS.md](./CREDITS.md)** for the full list.
+Copyright © 2026 reemrev21. All rights reserved.
+
+This repository is public so that it can be read and referenced. It is not released under an open-source license. You may view the code, scripts and documentation made for this project and run them on your own computer, but you may not copy, modify or redistribute them, or use them in another product or service, without permission. If you would like to use something, open an issue. The full text is in [LICENSE](./LICENSE).
+
+- Third-party material is not covered by these terms. Assets under `public/` (paintings, 3D artifacts, satellite imagery, textures and so on), fonts and libraries keep their creators' and institutions' licenses. See **[CREDITS.md](./CREDITS.md)** for the full list.
 - Country facts in Gesture Globe were compiled by hand and may contain mistakes. They live in `src/experiments/gesture-globe/countries.ts` (English in `countries.en.ts`).
 
 ## 📮 Contact
@@ -357,8 +360,11 @@ push·PR마다 GitHub Actions가 이 네 가지를 차례로 돌립니다 ([`.gi
 
 ## 📜 라이선스와 출처
 
-- 소스 코드: [MIT License](./LICENSE)
-- 명화, 3D 유물, 위성사진, 텍스처 등 `public/` 아래 에셋은 원작자·기관의 라이선스를 따릅니다. 전체 목록은 [**CREDITS.md**](./CREDITS.md)에 있습니다.
+Copyright © 2026 reemrev21. All rights reserved.
+
+이 저장소는 읽고 참고할 수 있도록 공개한 것이며, 오픈소스 라이선스로 배포하는 것이 아닙니다. 직접 만든 코드·스크립트·문서는 보거나 자신의 컴퓨터에서 실행해 볼 수 있지만, 허락 없이 복사·수정·재배포하거나 다른 제품·서비스에 쓸 수 없습니다. 쓰고 싶다면 이슈로 알려 주세요. 전문은 [LICENSE](./LICENSE)에 있습니다.
+
+- 제3자 자료는 이 조건의 대상이 아닙니다. 명화, 3D 유물, 위성사진, 텍스처 등 `public/` 아래 에셋과 글꼴, 라이브러리는 원작자·기관의 라이선스를 따릅니다. 전체 목록은 [**CREDITS.md**](./CREDITS.md)에 있습니다.
 - 손짓 지구본의 나라 정보는 직접 정리한 데이터라 틀린 내용이 있을 수 있습니다. `src/experiments/gesture-globe/countries.ts`(영어는 `countries.en.ts`)를 고치면 됩니다.
 
 ## 📮 협업 및 문의

@@ -2,6 +2,7 @@
   "name": "gesture-lab",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "setup:mediapipe": "node scripts/setup-mediapipe.mjs",
     "dev": "node scripts/setup-mediapipe.mjs && next dev",

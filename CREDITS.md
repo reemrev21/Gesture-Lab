@@ -1,10 +1,10 @@
 # Credits · 출처
 
-Gesture Lab의 **소스 코드**는 [MIT License](./LICENSE)를 따릅니다.
+Gesture Lab의 **소스 코드**는 오픈소스가 아니며, 모든 권리를 보유합니다(All rights reserved). 조건은 [LICENSE](./LICENSE)에 있습니다.
 `public/` 아래의 이미지·3D 모델·텍스처·데이터는 아래 원작자와 기관의 저작물이며, **각자의 라이선스**를 따릅니다.
 다시 배포하거나 고쳐 쓸 때는 해당 라이선스를 확인해 주세요.
 
-> The source code is MIT-licensed. Assets under `public/` belong to the creators and institutions listed below and keep their own licenses.
+> The source code is not open source; all rights are reserved (see [LICENSE](./LICENSE)). Assets under `public/` belong to the creators and institutions listed below and keep their own licenses.
 
 ---
 
