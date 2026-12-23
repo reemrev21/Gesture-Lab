@@ -23,9 +23,9 @@ Gesture Lab의 **소스 코드**는 오픈소스가 아니며, 모든 권리를 
 
 | 유물 | 원본 | 출처 · 라이선스 |
 |---|---|---|
-| 금동 반가사유상 | [Sketchfab](https://sketchfab.com/3d-models/e989b930c7474232a5b52d43b1abd89e) | 국가유산청(Korea Heritage Service), **CC BY 4.0** |
-| 천마총 금관 | [Sketchfab](https://sketchfab.com/3d-models/d9b3c2ddf8464605a8dd9e9b0f2b5f3e) | 국가유산청(Korea Heritage Service), **CC BY 4.0** |
-| 성덕대왕신종 | [Sketchfab](https://sketchfab.com/3d-models/3dd09cf0a6f848b3acfb33926fd53791) | 국가유산청(Korea Heritage Service), **CC BY 4.0** |
+| 금동 반가사유상 | [Sketchfab](https://sketchfab.com/3d-models/e989b930c7474232a5b52d43b1abd89e) | 국가유산청(Korea Heritage Service), **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** |
+| 천마총 금관 | [Sketchfab](https://sketchfab.com/3d-models/d9b3c2ddf8464605a8dd9e9b0f2b5f3e) | 국가유산청(Korea Heritage Service), **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** |
+| 성덕대왕신종 | [Sketchfab](https://sketchfab.com/3d-models/3dd09cf0a6f848b3acfb33926fd53791) | 국가유산청(Korea Heritage Service), **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** |
 | 기마 인물형 토기 | [국립중앙박물관](https://www.museum.go.kr/MUSEUM/contents/M0505000000.do?schM=view&searchId=search&relicId=3802) | 국립중앙박물관, **공공누리 제1유형** (출처표시) |
 | 청자 투각 칠보무늬 향로 | [국립중앙박물관](https://www.museum.go.kr/MUSEUM/contents/M0505000000.do?schM=view&searchId=search&relicId=1227) | 국립중앙박물관, **공공누리 제1유형** (출처표시) |
 | 피에타 | [SMK](https://open.smk.dk/) (석고 캐스트 스캔) | SMK – Statens Museum for Kunst, Public Domain Mark 1.0 |
@@ -36,7 +36,7 @@ Gesture Lab의 **소스 코드**는 오픈소스가 아니며, 모든 권리를 
 | 아폴로 11호 사령선 컬럼비아 | [Smithsonian 3D](https://3d.si.edu/) | Smithsonian Institution, CC0 1.0 |
 | 링컨 라이프 마스크 | [Smithsonian 3D](https://3d.si.edu/) | Smithsonian Institution, CC0 1.0 |
 
-`public/museum/draco/`: [Draco](https://github.com/google/draco) 디코더 (Google), Apache 2.0.
+`public/museum/draco/`: [Draco](https://github.com/google/draco) 디코더 (Google), Apache 2.0. 라이선스 전문은 [`public/museum/draco/LICENSE`](./public/museum/draco/LICENSE)에 있습니다.
 
 ## 허공 미술관 (013) · 명화 20점
 
